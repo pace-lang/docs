@@ -1,0 +1,18 @@
+---
+title: Process
+description: Access CLI arguments, current working directory, and process exit.
+---
+
+The built-in `process` module exposes CLI arguments (`argc`/`argv`), working directory inspection, and clean process termination.
+
+```pace
+import process as process
+
+let argv = process.args() // List<string>
+println("Program: ${argv[0]}")
+println("CWD: ${process.cwd()}")
+
+if argv.len() < 1 {
+    process.exit(1) // Returns Never
+}
+```

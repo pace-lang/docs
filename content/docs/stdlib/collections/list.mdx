@@ -92,3 +92,20 @@ Off-by-one errors and buffer overruns are eliminated, as Pace handles iteration 
 1. **64-bit Inline Words**: For primitive types (`int`, `float`, `bool`), elements are stored directly as contiguous 64-bit words without pointer chasing or object boxing overhead.
 2. **Deterministic ARC Cleanup**: When a list stores reference-counted elements (`string`, `class` instances, or nested collections), mutating an index (`xs[i] = newObj`), calling `.pop()`, or calling `.clear()` automatically decrements the reference count of the old objects.
 3. **Zero Garbage Collection Pauses**: When a list goes out of scope, its backing storage and all contained reference objects are freed deterministically.
+
+
+## Extended Node / Dart-Style Properties & Methods
+
+- **Properties**: `isEmpty`, `isNotEmpty`, `first` (`T?`), `last` (`T?`)
+- **Mutation**: `add(val)` (alias for `push`), `insert(index, val)`, `removeAt(index) -> T`
+- **Query & Transform**: `contains(val) -> bool`, `indexOf(val) -> int`, `slice(start, end) -> List<T>`, `reversed() -> List<T>`, `join(sep: string) -> string`
+- **Higher-Order**: `forEach`, `map`, `filter`, `find`, `any`, `every`, `reduce`
+
+```pace
+let nums = [1, 2, 3, 4, 5]
+let evens = nums.filter((n: int) -> bool => n % 2 == 0)
+let doubled = evens.map((n: int) -> int => n * 2)
+let sum = doubled.reduce(0, (acc: int, n: int) -> int => acc + n) // 12
+
+println("first=${nums.first ?? 0}, last=${nums.last ?? 0}, sum=$sum")
+```

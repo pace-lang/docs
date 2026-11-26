@@ -1,4 +1,4 @@
 {
   "title": "Standard Library",
-  "pages": ["collections", "datetime", "io", "http", "math", "os", "strings"]
+  "pages": ["collections", "env", "io", "math", "os", "process", "strings", "test", "time", "datetime", "http"]
 }

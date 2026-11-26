@@ -1,0 +1,37 @@
+---
+title: Test
+description: Structured test groups, assertions with diffs, and auto-import in *.test.pace files.
+---
+
+The built-in `test` module is **auto-imported** in all `*.test.pace` files—no `import` statement required.
+
+## Writing Tests
+
+```pace
+fn main() {
+    group("math", () => {
+        test("addition", () => {
+            assertEq<int>(2 + 3, 5)
+            assertNotEq<int>(2 + 2, 5)
+        })
+
+        test("booleans and optionals", () => {
+            assertTrue(10 > 5)
+            assertFalse(10 < 5)
+            let missing: string? = null
+            assertNull<string>(missing)
+        })
+    })
+
+    finishTests()
+}
+```
+
+## Available Helpers
+
+- `group(name: string, body: () -> Unit)` — Group related tests under a heading.
+- `test(description: string, body: () -> Unit)` — Run a test with per-test pass/fail & duration reporting (`✓` / `✗`).
+- `assertEq<T>(actual: T, expected: T)` / `assertNotEq<T>(actual: T, unexpected: T)`
+- `assertTrue(cond: bool)` / `assertFalse(cond: bool)`
+- `assertNull<T>(val: T?)` / `assertNotNull<T>(val: T?)`
+- `fail(message: string)` / `finishTests()`

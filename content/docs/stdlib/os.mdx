@@ -1,16 +1,14 @@
 ---
 title: OS
-description: Interface with the underlying operating system.
+description: Query host operating system information.
 ---
 
-The `pace:os` module allows you to interact with operating system-level features safely.
+The built-in `os` module exposes host operating system metadata.
 
 ## System Information
 
-You can retrieve basic system information using the `OS` namespace.
-
 ```pace
-import "pace:os"
+import os
 
-println("Running on: ${OS.name()}") // e.g. "linux", "windows", "macos"
+println("Running on: ${OS.name()}") // "linux", "macos", or "windows"
 ```

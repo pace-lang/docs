@@ -1,0 +1,15 @@
+---
+title: Time
+description: Measure elapsed milliseconds and sleep cleanly.
+---
+
+The built-in `time` module provides millisecond-precision timestamps and sleeping.
+
+```pace
+import time as time
+
+let start = time.now()
+time.sleep(25)
+let ms = time.elapsed(start)
+println("Elapsed: ${ms}ms")
+```

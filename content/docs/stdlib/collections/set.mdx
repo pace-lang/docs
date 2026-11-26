@@ -1,31 +1,49 @@
 ---
 title: Set<T>
-description: A collection of unique values backed by a hash set.
+description: A collection of unique values backed by an open-addressing hash set.
 ---
 
-> [!NOTE]
-> `Set<T>` is currently in active development on the Pace standard library roadmap. For native collections supported in Pace v0.3.0, see [`List<T>`](/docs/stdlib/collections/list) and [`Map<K, V>`](/docs/stdlib/collections/map).
+`Set<T>` is a built-in prelude collection storing unique values (`int` or `string`) with $O(1)$ average lookup, insertion, and removal.
 
-`Set<T>` stores unique values without any duplicate elements, backed by an open-addressing hash table.
-
-## Planned API & Syntax
+## Initialization & Mutation
 
 ```pace
-// Empty set creation
 var numbers = Set<int>()
+println(numbers.isEmpty) // true
 
-// Adding elements (duplicates are ignored)
-numbers.add(10)
-numbers.add(20)
-numbers.add(10) // Ignored
+numbers.add(10)          // true
+numbers.add(20)          // true
+numbers.add(10)          // false (already present)
 
-// Membership queries
-if numbers.contains(20) {
+if numbers.has(20) {     // or numbers.contains(20)
     println("Found 20!")
 }
 
-// Length and removal
-println("Count: ${numbers.len()}")
+println("Count: ${numbers.len()}") // 2
 numbers.remove(10)
 numbers.clear()
+```
+
+## Iteration & Set Operations
+
+`Set<T>` supports `for ... in` iteration, `.toList()`, and set algebra (`union`, `intersection`, `difference`):
+
+```pace
+var a = Set<int>()
+a.add(1)
+a.add(2)
+
+var b = Set<int>()
+b.add(2)
+b.add(3)
+
+let u = a.union(b)        // {1, 2, 3}
+let i = a.intersection(b) // {2}
+let d = a.difference(b)   // {1}
+
+for item in u {
+    println(item)
+}
+
+let list = u.toList()
 ```

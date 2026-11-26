@@ -98,3 +98,20 @@ println("Cache size: ${cache.len()}") // 0
 2. **64-bit Word Slot Storage**: Keys and values of primitive types (`int`, `float`, `bool`) are stored directly as raw 64-bit words without pointer indirection or heap boxing.
 3. **Automated ARC Lifetime Management**: When keys or values are reference types (`string`, classes, or nested collections), the map automatically retains them on insertion and releases them upon removal, replacement, or clearing.
 4. **Multi-Language Benchmarks**: In multi-language benchmarks ($N=10,000$ operations), Pace's native map executes in **5.04 ms**, providing nearly 3x the speed of Python and approaching Go and Rust.
+
+
+## Extended Properties, Views & Iteration
+
+- **Properties**: `isEmpty`, `isNotEmpty`
+- **Lookup & Views**: `containsKey(key)` (alias for `has`), `getOrDefault(key, fallback) -> V`, `keys() -> List<K>`, `values() -> List<V>`
+- **Iteration**: `forEach((k: K, v: V) => ...)` and `for key in map`
+
+```pace
+let scores = {"alice": 10, "bob": 20}
+let charlie = scores.getOrDefault("charlie", 0)
+let allKeys = scores.keys()
+
+for k in scores {
+    println("$k => ${scores[k] ?? 0}")
+}
+```

@@ -1,69 +1,57 @@
 ---
-title: Strings
-description: string manipulation and interpolation in Pace.
+title: Strings & StringBuilder
+description: Native string properties, methods, interpolation, and StringBuilder.
 ---
 
-The `pace:string` module provides robust utilities for string operations. Strings in Pace are immutable, UTF-8 encoded text sequences.
+Strings in Pace are UTF-8 encoded, ARC-managed, and available directly in the prelude (no import required).
 
 ## Interpolation
 
-You can embed variables directly into strings using the `${}` syntax. This is the preferred way to build strings.
+Embed variables or expressions directly using Dart-style `$var` and `${expr}` syntax:
 
 ```pace
-import "pace:string"
-
-let name = "Alice"
-let greeting = "Hello, ${name}!"
-println(greeting)
+let name = "Pace"
+let ver = 5
+println("Hello, $name v0.$ver! 2+3=${2 + 3}")
 ```
 
-## `StringUtil` Methods
+## Properties & Methods
 
-The `StringUtil` namespace contains all string manipulation functions.
-
-### `substring`
-Extract a portion of a string using `StringUtil.substring(s: string, start: int, end: int) -> string`.
 ```pace
-let sub = StringUtil.substring("hello world", 0, 5) // "hello"
+let s = "  Hello, Pace World!  "
+
+println(s.len())                 // 22
+println(s.isEmpty)               // false
+println(s.isNotEmpty)            // true
+
+let clean = s.trim()             // "Hello, Pace World!"
+println(clean.startsWith("Hello")) // true
+println(clean.endsWith("World!"))  // true
+println(clean.contains("Pace"))    // true
+println(clean.indexOf("Pace"))     // 7
+println(clean.slice(7, 11))        // "Pace"
+println(clean.toLower())           // "hello, pace world!"
+println(clean.toUpper())           // "HELLO, PACE WORLD!"
+println(clean.replace("World", "Lang")) // "Hello, Pace Lang!"
+
+let parts = "a,b,c".split(",")     // ["a", "b", "c"]
 ```
 
-### `replace`
-Replace occurrences of a substring using `StringUtil.replace(s: string, from: string, to: string) -> string`.
-```pace
-let replaced = StringUtil.replace("hello world", "world", "pace") // "hello pace"
-```
+## `StringBuilder`
 
-### `split`
-Split a string into an array of strings based on a delimiter.
-```pace
-let fruits = StringUtil.split("apple,banana,cherry", ",")
-```
+Use `StringBuilder` for $O(N)$ incremental string construction:
 
-### `trim`
-Remove leading and trailing whitespace from a string.
 ```pace
-let trimmed = StringUtil.trim("   hello   ") // "hello"
-```
+let sb = StringBuilder()
+sb.append("Fast")
+sb.append(" + ")
+sb.append("Safe")
 
-### Search Operations
-You can use `indexOf` to find the position of a substring, or check prefixes/suffixes.
-```pace
-let idx = StringUtil.indexOf("hello world", "world") // 6
-let starts = StringUtil.startsWith("pace is fast", "pace") // true
+let result = sb.toString() // "Fast + Safe"
+println("len=${sb.len()}, empty=${sb.isEmpty}")
+sb.clear()
 ```
 
 ## String Equality
 
-Starting in Pace v0.4.0, string equality operators (`==` and `!=`) compare **UTF-8 byte content** rather than object memory pointers.
-
-```pace
-let a = "hello"
-let b = "he" + "llo"
-let c = "world"
-
-println(a == b) // true (same content)
-println(a != c) // true
-```
-
-The runtime performs an $O(1)$ fast check on memory addresses and byte lengths before running memory comparison (`memcmp`). Two distinct string instances with identical characters evaluate to `true`.
-
+String equality (`==` and `!=`) compares UTF-8 byte content in $O(1)$ fast-path length/pointer check followed by `memcmp`.
