@@ -1,0 +1,109 @@
+---
+title: "Pace v0.5.0 - Result<T, E>, Annotations, Standard Library, RAII & Escape Analysis"
+description: Announcing Pace v0.5.0! Featuring first-class Result<T, E> and ? error propagation, block-level lexical RAII, @annotation syntax, built-in stdlib modules, Set<T> and StringBuilder, Escape Analysis with 44x faster allocations, and expanded LSP & CLI tooling.
+date: 2026-11-26
+tags: ["release", "v0.5", "stdlib", "raii", "optimizer", "lsp"]
+draft: false
+---
+
+We are excited to announce **Pace v0.5.0**! 🎉
+
+This is the largest release in Pace's history—delivering first-class error handling with `Result<T, E>`, deterministic block-level RAII, a unified `@annotation` system, an embedded standard library (`io`, `math`, `os`, `env`, `process`, `time`, `test`), `Set<T>` and `StringBuilder`, MIR Escape Analysis & Devirtualization, and major upgrades to `pace test`, `pace-fmt`, and `pace-lsp`.
+
+---
+
+## 🛡️ First-Class `Result<T, E>` & `?` Error Propagation
+
+Pace v0.5.0 introduces `Result<T, E>` (`ok(value)` / `error(err)`), `.isOk()`, `.isError()`, and control-flow `?` propagation across both `Result<T, E>` and `T?` optionals:
+
+```pace title="src/config.pace"
+fn parsePort(raw: string) -> Result<int, string> {
+    if raw == "" {
+        return error("port cannot be empty")
+    }
+    return ok(8080)
+}
+
+fn loadPort(raw: string) -> Result<int, string> {
+    let port = parsePort(raw)?
+    return ok(port)
+}
+```
+
+### Tagged Primitive Optionals & `Unit` / `Never`
+- **Tagged `Option<T>` for Primitives**: `int?`, `float?`, and `bool?` now compile to tagged structs (`{ int has_value; T value; }`) in the C backend so `0`, `0.0`, and `false` are preserved as present values (`0 ?? 5` evaluates to `0`).
+- **`Unit` & `Never` Types**: `Unit` and `Never` are now first-class types across `pace-ty` and `pace-codegen` (aliasing `Unit` with `void` for backwards compatibility).
+
+---
+
+## 🧹 Block-Level Lexical Scope RAII
+
+In v0.5.0, `pace-mir` tracks lexical scopes (`scope_stack`), automatically releasing `Class`, `List`, `Map`, `Set`, and `StringBuilder` locals and temporaries at block exit, loop exit (`break` / `continue`), and early `return`, while preserving proper retain semantics on `let` collection bindings.
+
+---
+
+## 🏷️ `@annotation` System & Modernized Syntax
+
+- **`@annotation` Syntax**: `@override`, `@deprecated(...)`, `@inline`, and `@test` (both stacked and inline) are now supported across the lexer, parser, HIR, typechecker, formatter, and LSP.
+- **Breaking Change — `override` Keyword Removed**: `override fn` has been replaced by `@override fn` (the compiler emits a clear deprecation diagnostic to guide migration).
+- **Function Types & Unary Operators**: Added `(T1, T2) -> R` function type syntax (alongside Dart-style `$var` / `${expr}` string interpolation) and unary `-` / `!` operators across the full compiler pipeline.
+
+---
+
+## 📚 Embedded Standard Library & Rich Collections
+
+Pace v0.5.0 ships with built-in standard library modules—importable directly without a `std.` prefix:
+
+- **`io`**, **`math`**, **`os`**, **`env`**, **`process`**, **`time`**, and auto-imported **`test`** for `*.test.pace` files.
+- **`Set<T>` & `StringBuilder`**: Native hash-set collections and mutable string buffers backed by `pace-rt`.
+- **Expanded `string`, `List<T>`, and `Map<K, V>` APIs**:
+  - `string`: `len`, `isEmpty`, `isNotEmpty`, `contains`, `startsWith`, `endsWith`, `indexOf`, `split`, `trim`, `slice`, `replace`, `toLower`, `toUpper`.
+  - `List<T>` & `Map<K, V>`: `first`, `last`, `isEmpty`, `isNotEmpty`, `insert`, `removeAt`, `contains`, `indexOf`, `slice`, `reversed`, `join`, `forEach`, `map`, `filter`, `find`, `any`, `every`, `reduce`, `keys`, `values`, `getOrDefault`.
+- **`for ... in` Iteration**: Unified `for ... in` loops across `List<T>`, `Set<T>`, and `Map<K, V>`.
+- **Automatic Value Boxing**: `struct` and `enum` values (including `Option<struct/enum>`) are automatically boxed/unboxed inside `List` and `Map`.
+
+---
+
+## ⚡ Compiler Optimizations: Escape Analysis, Devirtualization & DCE
+
+`pace-mir` now runs intra-procedural + constructor/method-summary **Escape Analysis** (`Rvalue::StackInstantiate` + ARC `Retain`/`Release` elision), **Method Devirtualization** (`Devirtualizer`), and **Dead Code Elimination** (`DceOptimizer`):
+
+- **Classes (`N = 1,000,000`)** benchmark dropped from **46.2 ms / 65.9 MB** to **1.04 ms / 12.9 MB** (~44x faster, ~5x less memory).
+
+### Runtime & Concurrency Improvements
+- **Lazy Actor Thread Pool**: POSIX actor worker threads now spawn lazily on the first `pace_send_actor_message`, eliminating startup thread overhead for non-actor programs.
+- **Leaner Fibers**: `FIBER_STACK_SIZE` reduced from `1 MB` to `64 KB` in `concurrency.c`.
+
+---
+
+## 🛠️ CLI, Testing & LSP Upgrades
+
+- **Parallel `pace test --fail-fast`**: Runs `.test.pace` suites in parallel using namespaced temporary build directories (now verified across **30 `.test.pace` suites**).
+- **Execution Profiles**: `pace run --release` and `pace build --debug` flags for explicit optimization control.
+- **LSP (`pace-lsp`)**: Added `@annotation` autocomplete & hover, `List`/`Map`/`Set`/`string`/`StringBuilder` dot-completions, trait resolution alignment, and spanned `TypeChecker` diagnostics.
+
+---
+
+## 🔒 Correctness & Type-System Fixes
+
+- Enforced top-level `private` visibility for `struct`, `class`, `actor`, `enum`, and `fn` across wildcard and aliased module imports.
+- Enforced exhaustiveness checking on `enum` `match` expressions.
+- Rewrote binary operator precedence in `pace-parser` with Pratt precedence climbing and lowered `&&`/`||` to short-circuiting MIR `Branch` blocks.
+- Fixed standalone generic function monomorphization (`instantiate_generic_named`), suppressed spurious lint warnings on monomorphized generics, preserved `float` arithmetic return types in MIR, and fixed `Result<Unit, E>` void unwrapping in C codegen.
+
+---
+
+## 🚀 Upgrade Today
+
+### Linux & macOS
+```bash
+curl -fsSL https://raw.githubusercontent.com/pace-lang/pace/main/installer/install.sh | bash
+```
+
+### From an Existing Installation
+```bash
+pace upgrade
+```
+
+Explore the updated [Standard Library Reference](/docs/stdlib/io), [Error Handling Guide](/docs/safety/error-handling), and [Memory Management & RAII](/docs/safety/memory-management) to get started with Pace v0.5.0!
+

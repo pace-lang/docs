@@ -39,13 +39,13 @@ function Home() {
               <div className="min-w-0 mt-10 xl:mt-0">
                 <a
                   className="group inline-flex max-w-full items-center gap-2 rounded-full border border-border bg-card/50 py-1 pl-1 pr-3 text-sm leading-none text-muted-foreground hover:border-emerald-500/50 transition-colors"
-                  href="/blog/v0-4-0-release"
+                  href="/blog/v0-5-0-release"
                 >
                   <span className="shrink-0 rounded-full bg-emerald-500 px-2.5 py-0.5 font-mono text-[0.7rem] font-medium uppercase tracking-wider text-white shadow-[0_0_10px_rgba(52,211,153,0.8)]">
                     New
                   </span>
                   <span className="min-w-0 truncate text-foreground">
-                    Pace v0.4.0
+                    Pace v0.5.0
                   </span>
                   <ArrowRight className="w-3 h-3 text-muted-foreground group-hover:translate-x-0.5 transition-transform" />
                 </a>
