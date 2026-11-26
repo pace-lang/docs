@@ -3,11 +3,15 @@
   "scopeName": "source.pace",
   "patterns": [
     {
-      "match": "\\b(func|let|var|if|else|while|for|in|return|class|interface|implements|enum|match|break|continue|weak|init|const)\\b",
+      "match": "@[a-zA-Z_][a-zA-Z0-9_]*",
+      "name": "entity.name.function.decorator.pace"
+    },
+    {
+      "match": "\\b(let|const|var|fn|struct|class|trait|enum|type|static|if|else|while|for|loop|in|match|break|continue|return|is|as|with|extends|extend|super|import|actor|defer|weak|async|await|extern|unsafe|private)\\b",
       "name": "keyword.control.pace"
     },
     {
-      "match": "\\b(Int|Float|Bool|String|Void|Array|Option|Result)\\b",
+      "match": "\\b(int|float|bool|string|bytes|char|uint|Int|Float|Bool|String|Unit|Never|List|Array|Map|Option|Result)\\b",
       "name": "support.type.pace"
     },
     {
@@ -15,8 +19,46 @@
       "name": "constant.language.pace"
     },
     {
-      "match": "\".*?\"",
-      "name": "string.quoted.double.pace"
+      "begin": "\"",
+      "end": "\"",
+      "name": "string.quoted.double.pace",
+      "patterns": [
+        {
+          "begin": "\\$\\{",
+          "beginCaptures": {
+            "0": {
+              "name": "punctuation.definition.template-expression.begin.pace"
+            }
+          },
+          "end": "\\}",
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.template-expression.end.pace"
+            }
+          },
+          "name": "meta.template.expression.pace",
+          "patterns": [
+            {
+              "include": "$self"
+            }
+          ]
+        },
+        {
+          "match": "\\$([a-zA-Z_][a-zA-Z0-9_]*)",
+          "captures": {
+            "0": {
+              "name": "punctuation.definition.variable.pace"
+            },
+            "1": {
+              "name": "variable.other.readwrite.pace"
+            }
+          }
+        },
+        {
+          "match": "\\\\.",
+          "name": "constant.character.escape.pace"
+        }
+      ]
     },
     {
       "match": "//.*",

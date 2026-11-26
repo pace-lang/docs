@@ -167,15 +167,15 @@ function Home() {
                     {"  "}
                     {"}\n\n"}
                     {"  "}
-                    <span className="text-[#ff7b72] font-semibold">
-                      override fn
-                    </span>{" "}
+                    <span className="text-[#d2a8ff]">@override</span>
+                    {"\n  "}
+                    <span className="text-[#ff7b72] font-semibold">fn</span>{" "}
                     <span className="text-[#d2a8ff]">toJson</span>() -{">"}{" "}
                     <span className="text-[#79c0ff]">string</span> {"{\n"}
                     {"    "}
                     <span className="text-[#ff7b72] font-semibold">return</span>{" "}
                     <span className="text-[#a5d6ff]">
-                      {'"{ \\"name\\": \\"{self.name}\\" }"'}
+                      {'"{ \\"name\\": \\"${self.name}\\" }"'}
                     </span>
                     {";\n"}
                     {"  "}

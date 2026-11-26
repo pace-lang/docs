@@ -65,7 +65,7 @@ fn fetchAndProcess() -> Result<string, int> {
 }
 ```
 
-**Note:** The `?` operator can only be used inside a function that itself returns a `Result`.
+**Note:** The `?` operator works on both `Result<T, E>` and `T?` (Optional) inside functions returning a matching `Result` or `T?`.
 
 ### Enum variants are not instance methods
 Remember that enum variants must be constructed using their namespace. You cannot call an enum variant like `.Ok()` on an instance of a `Result`:

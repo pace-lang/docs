@@ -87,18 +87,20 @@ The Pace CLI provides commands to compile your code into native machine code.
 
 ### `pace run`
 
-Compiles and immediately runs the current Pace project. This is the recommended command for local development and testing.
+Compiles and immediately runs a Pace file in **debug** mode by default for a fast edit-compile-run loop. Pass `--release` to run with `-O3` optimizations.
 
 ```bash title="Terminal"
 pace run
+pace run --release
 ```
 
 ### `pace build`
 
-Compiles the project into a native executable and places it in the `target/release/` or `target/debug/` directory.
+Compiles the project into a native executable in **release** mode (`-O3`) by default and places it in `./build/`. Pass `--debug` to compile without optimizations.
 
 ```bash title="Terminal"
 pace build
+pace build --debug
 ```
 
 ### `pace check`
@@ -119,11 +121,14 @@ pace lint
 
 ### `pace test`
 
-Discovers and executes all test suites (`*.test.pace` files) in `tests/`, `src/`, or the project root. Tests run in isolated sandboxed processes with per-test duration reporting.
+Discovers and executes all test suites (`*.test.pace` files) in `tests/`, `src/`, or the project root in parallel across CPU cores with per-file duration reporting.
 
 ```bash title="Terminal"
 # Run all tests
 pace test
+
+# Stop on first failure
+pace test --fail-fast
 
 # Run tests matching a filter pattern
 pace test collections
@@ -136,11 +141,13 @@ For full details on assertions, package imports in tests, and test structure, se
 
 ### Useful Flags
 
-- `--release`: Build the project with aggressive compiler optimizations enabled. This will take longer to compile but produce a significantly faster executable (e.g., stripping debug symbols and enabling `speed_and_size` opts).
-- `--verbose`: Enable detailed logging during compilation.
+- `--release` (on `pace run`): Compile and run with `-O3` optimizations enabled.
+- `--debug` (on `pace build`): Compile an unoptimized binary for debugging.
+- `--fail-fast` (on `pace test`): Abort test execution on the first failing test suite.
 
 ```bash title="Terminal"
-pace build --release
+pace run --release
+pace build --debug
 ```
 
 ---

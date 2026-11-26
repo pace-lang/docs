@@ -31,10 +31,10 @@ Type aliases are incredibly useful for simplifying long, complex type signatures
 
 ```pace
 // Without type aliases
-fn registerCallback(cb: fn(string, int) -> Result<string, Error>) { ... }
+fn registerCallback(cb: (string, int) -> Result<string, Error>) { ... }
 
 // With type aliases
-type ResponseHandler = fn(string, int) -> Result<string, Error>
+type ResponseHandler = (string, int) -> Result<string, Error>
 
 fn registerCallback(cb: ResponseHandler) { ... }
 ```

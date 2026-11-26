@@ -20,7 +20,7 @@ The `async` keyword marks a function that can suspend its execution without bloc
 
 ```pace
 async fn fetchUser(id: int) -> User {
-    let response = await http.get("/users/{id}")
+    let response = await http.get("/users/${id}")
     return response.json()
 }
 ```
