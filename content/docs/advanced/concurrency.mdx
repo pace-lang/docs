@@ -1,85 +1,78 @@
 ---
-title: Concurrency
-description: Master Async/Await, Actors, and Multithreading in Pace.
+title: Concurrency (Async/Await & Actors)
+description: Isolated actors, batch mailbox draining, async functions returning Future<T>, and stackful cooperative fibers in Pace.
 ---
 
-Pace is designed from the ground up for safe, efficient multithreaded execution. Normal developers should not need to manually manage OS threads. Pace provides high-level abstractions like `async`/`await`, `spawn`, and `actor`s to handle concurrent work effortlessly.
+Pace provides two complementary concurrency abstractions backed by `runtime/src/concurrency.c`:
+1. **Stackful `async fn` / `await` Fibers** (`Future<T>`) for suspending workflows and waiting on futures or timers (`await sleep(ms)`).
+2. **Thread-Safe `actor` Types** for isolated mutable state executed concurrently across worker threads without manual locks or data races.
 
-## The Concurrency Model
+---
 
-Pace provides several tools for different concurrency needs:
-- `async` / `await` -> Asynchronous suspension
-- `spawn` -> Parallel work
-- `actor` -> Isolated mutable state
-- `Channel` -> Message passing
-- `Atomic` & `Mutex` -> Advanced synchronization
+## `async fn` & `await`
 
-## Async / Await
+Declare an asynchronous function with `async fn ... -> Future<T>`, suspend with `await`, and await the future from another `async fn`:
 
-The `async` keyword marks a function that can suspend its execution without blocking the underlying OS thread. You use `await` to wait for an asynchronous operation to complete.
+```pace title="src/main.pace"
+async fn fetchData(id: int) -> Future<string> {
+    println("Fetching ${id}...")
+    await sleep(25)
+    return "payload-${id}"
+}
 
-```pace
-async fn fetchUser(id: int) -> User {
-    let response = await http.get("/users/${id}")
-    return response.json()
+async fn main() -> Future<Unit> {
+    let payload = await fetchData(42)
+    println("Received: ${payload}")
 }
 ```
 
-To call an `async` function, you must `await` it:
+Async functions can safely return primitives (`int`, `float`, `bool`), `string`, `struct`, `enum`, and optional primitives (`int?`). Under the hood, stackful fibers allocate `64 KB` stacks lazily on demand so programs that don't spawn fibers incur zero fiber allocation overhead.
 
-```pace
-let user = await fetchUser(id: 42)
-```
+---
 
-> [!NOTE]
-> `async` means the function can suspend; it does not mean a new OS thread is created. The Pace runtime schedules `async` work across available threads.
+## Isolated Actors (`actor`)
 
-## Multithreading with `spawn`
+An `actor` encapsulates mutable fields behind a serialized mailbox executed on Pace's background pthread worker pool. Multiple actors process messages in parallel across CPU cores, while messages sent to a single actor execute sequentially with zero data races:
 
-To run heavy computations in parallel, use the `spawn` block. The Pace runtime will schedule this work across its thread pool.
+```pace title="src/main.pace"
+actor MathWorker {
+    var total: int = 0
+    var id: int = 0
 
-```pace
-spawn {
-    heavyWork() // Runs in parallel
+    init(id: int) {
+        self.id = id
+    }
+
+    fn add(val: int) {
+        self.total = self.total + val
+    }
+
+    fn getTotal() -> int {
+        return self.total
+    }
+}
+
+async fn main() -> Future<Unit> {
+    let w1 = MathWorker(id: 1)
+    let w2 = MathWorker(id: 2)
+
+    var i = 0
+    while i < 5000 {
+        // Detached fire-and-forget void actor calls
+        w1.add(val: 2)
+        w2.add(val: 3)
+        i = i + 1
+    }
+
+    // Await queues after all earlier messages, ensuring ordering
+    let t1 = await w1.getTotal() // 10000
+    let t2 = await w2.getTotal() // 15000
+    println("Totals: ${t1}, ${t2}")
 }
 ```
 
-## Actors (Isolated State)
-
-Sharing mutable state across threads is notoriously dangerous and leads to data races. Pace solves this with **Actors**. 
-
-An `actor` isolates mutable state. It guarantees that only one task can access its state at a time, making concurrent access perfectly safe without the need for manual `Mutex` locking. More importantly, **Actors are the foundation of Multi-Threading in Pace.** 
-
-When you instantiate an actor and send it a message (by calling a method), that method call is pushed to a background thread pool managed by **libuv**. The actor processes messages sequentially, but multiple actors can run in parallel across all available CPU cores.
-
-```pace
-actor Counter {
-    count: int
-
-    init() {
-        self.count = 0
-    }
-
-    fn increment() {
-        self.count = self.count + 1
-    }
-
-    fn get() -> int {
-        return self.count
-    }
-}
-```
-
-Because an actor's state is isolated, you must `await` its methods from the outside to ensure safe asynchronous access:
-
-```pace
-let counter = Counter()
-
-// These calls are dispatched to a multi-threaded worker pool
-await counter.increment()
-
-let value = await counter.get()
-println(value)
-```
-
-By combining single-threaded `async`/`await` for I/O operations and multi-threaded `actor`s for CPU-heavy tasks, you can build highly concurrent applications that are immune to traditional data races!
+### v0.6.0 Runtime Architecture & Speedups
+- **Lazy Thread Pool**: Worker threads spawn on the first actor message rather than at process startup (**0.96 ms** cold startup for CLI apps).
+- **Detached `void` Dispatch**: Fire-and-forget `void` actor calls use `pace_send_actor_message_detached`, eliminating future heap allocations.
+- **Batch Mailbox Draining & Single-`self` Fast Path**: `Actors (N=100K messages)` runs in **30.555 ms** at **17.65 MB RSS** (~3.27M messages/second).
+- **Cross-Platform**: Supported on Linux, macOS (`ucontext_t` + pthreads), and Windows (`CreateFiber` + Win32 threads).

@@ -7,19 +7,25 @@ The built-in `test` module is **auto-imported** in all `*.test.pace` files—no 
 
 ## Writing Tests
 
-```pace
+```pace title="tests/example.test.pace"
+import io
+
+fn checkRead(path: string) -> Result<string, string> {
+    return File.readText(path)
+}
+
 fn main() {
-    group("math", () => {
-        test("addition", () => {
+    group("assertions", () => {
+        test("equality and strings", () => {
             assertEq<int>(2 + 3, 5)
             assertNotEq<int>(2 + 2, 5)
+            assertContains("Pace v0.6", "v0.6")
         })
 
-        test("booleans and optionals", () => {
-            assertTrue(10 > 5)
-            assertFalse(10 < 5)
+        test("optionals and results", () => {
             let missing: string? = null
             assertNull<string>(missing)
+            assertErr<string, string>(checkRead("/nonexistent/file.txt"))
         })
     })
 
@@ -28,10 +34,11 @@ fn main() {
 ```
 
 ## Available Helpers
-
 - `group(name: string, body: () -> Unit)` — Group related tests under a heading.
-- `test(description: string, body: () -> Unit)` — Run a test with per-test pass/fail & duration reporting (`✓` / `✗`).
+- `test(description: string, body: () -> Unit)` — Run a test with per-test pass/fail and duration reporting (`✓` / `✗`).
 - `assertEq<T>(actual: T, expected: T)` / `assertNotEq<T>(actual: T, unexpected: T)`
 - `assertTrue(cond: bool)` / `assertFalse(cond: bool)`
 - `assertNull<T>(val: T?)` / `assertNotNull<T>(val: T?)`
+- `assertOk<T, E>(res: Result<T, E>)` / `assertErr<T, E>(res: Result<T, E>)`
+- `assertContains(haystack: string, needle: string)`
 - `fail(message: string)` / `finishTests()`

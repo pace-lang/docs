@@ -1,16 +1,287 @@
-import { baseOptions } from "@/lib/layout.shared";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { HomeLayout } from "fumadocs-ui/layouts/home";
-import { ArrowRight, Copy, Terminal } from "lucide-react";
+import {
+  ArrowRight,
+  Check,
+  Copy,
+  Cpu,
+  Layers,
+  Package,
+  ShieldCheck,
+  Terminal,
+  Zap,
+} from "lucide-react";
 import { useState } from "react";
+import { BenchmarkShowcase } from "@/components/docs/BenchmarkShowcase";
+import { baseOptions } from "@/lib/layout.shared";
 
 export const Route = createFileRoute("/")({
   component: Home,
 });
 
+type TourTab = "oop" | "safety" | "actors" | "modules";
+
+const HIGHLIGHTS = [
+  {
+    metric: "0.96 ms",
+    label: "Cold Startup",
+    sub: "Native binary, lazy actor pool",
+  },
+  {
+    metric: "0.96 ms",
+    label: "1M Class Ops",
+    sub: "26.9x faster via Escape Analysis",
+  },
+  {
+    metric: "17.9 ms",
+    label: "Fibonacci(35)",
+    sub: "#1 across 7 tested languages",
+  },
+  {
+    metric: "30.6 ms",
+    label: "100K Actor Msgs",
+    sub: "17.65 MB RSS (~3.27M msgs/s)",
+  },
+];
+
+const TOUR_TABS: {
+  id: TourTab;
+  label: string;
+  file: string;
+  summary: string;
+}[] = [
+  {
+    id: "oop",
+    label: "Classes & Traits",
+    file: "src/user.pace",
+    summary:
+      "Reference-counted classes, strict traits with with, optional types (T?), and @override polymorphism.",
+  },
+  {
+    id: "safety",
+    label: "Null Safety & Result",
+    file: "src/config.pace",
+    summary:
+      "Compile-time T? guards, Result<T, E> with ? propagation, and exhaustive enum pattern matching.",
+  },
+  {
+    id: "actors",
+    label: "Actors & Async",
+    file: "src/worker.pace",
+    summary:
+      "State-isolated actor mailboxes paired with stackful async/await fibers (~3.27M msgs/sec).",
+  },
+  {
+    id: "modules",
+    label: "Selective Imports & Stdlib",
+    file: "src/main.pace",
+    summary:
+      "Clean show/hide import filters, export import barrels, and built-in io, Path, OS, env, and process APIs.",
+  },
+];
+
+const COMPARISON_ROWS = [
+  {
+    feature: "Memory Model",
+    pace: "ARC + Escape Analysis + structs (Zero GC pauses)",
+    rust: "Ownership & lifetimes",
+    go: "Tracing Garbage Collector",
+    dart: "Generational GC",
+  },
+  {
+    feature: "Null Safety",
+    pace: "Strict T?, ?., ??, ! at compile time",
+    rust: "Option<T>",
+    go: "Nil pointers at runtime",
+    dart: "Sound null safety",
+  },
+  {
+    feature: "Error Handling",
+    pace: "Result<T, E>, ok()/error(), ? propagation",
+    rust: "Result<T, E> + ?",
+    go: "Multiple return values",
+    dart: "Unchecked exceptions",
+  },
+  {
+    feature: "Generics",
+    pace: "True monomorphization (zero boxing overhead)",
+    rust: "Monomorphized",
+    go: "Stencil / dict hybrid",
+    dart: "Reified heap objects",
+  },
+  {
+    feature: "Concurrency",
+    pace: "Actors + async/await fibers",
+    rust: "Send/Sync + async runtimes",
+    go: "Goroutines + channels",
+    dart: "Single-thread isolates",
+  },
+  {
+    feature: "Compilation",
+    pace: "~100 ms native C (-O3) binary",
+    rust: "Slow LLVM builds",
+    go: "Very fast native binary",
+    dart: "~1.7 s AOT snapshot",
+  },
+];
+
+function TourCodeBlock({ tab }: { tab: TourTab }) {
+  if (tab === "oop") {
+    return (
+      <code>
+        <span className="text-[#ff7b72] font-semibold">trait</span>{" "}
+        <span className="text-[#79c0ff]">Serializable</span> {"{\n"}
+        {"  "}
+        <span className="text-[#ff7b72] font-semibold">fn</span>{" "}
+        <span className="text-[#d2a8ff]">toJson</span>() -&gt;{" "}
+        <span className="text-[#79c0ff]">string</span>
+        {"\n}\n\n"}
+        <span className="text-[#ff7b72] font-semibold">class</span>{" "}
+        <span className="text-[#79c0ff]">User</span>{" "}
+        <span className="text-[#ff7b72] font-semibold">with</span> Serializable{" "}
+        {"{\n"}
+        {"  "}name: <span className="text-[#79c0ff]">string</span>
+        {"\n  "}role: <span className="text-[#79c0ff]">string</span>?{"\n\n  "}
+        <span className="text-[#ff7b72] font-semibold">init</span>(name:{" "}
+        <span className="text-[#79c0ff]">string</span>, role:{" "}
+        <span className="text-[#79c0ff]">string</span>?) {"{\n"}
+        {"    "}
+        <span className="text-[#79c0ff]">self</span>.name = name{"\n    "}
+        <span className="text-[#79c0ff]">self</span>.role = role{"\n  }\n\n  "}
+        <span className="text-[#d2a8ff]">@override</span>
+        {"\n  "}
+        <span className="text-[#ff7b72] font-semibold">fn</span>{" "}
+        <span className="text-[#d2a8ff]">toJson</span>() -&gt;{" "}
+        <span className="text-[#79c0ff]">string</span> {"{\n"}
+        {"    "}
+        <span className="text-[#ff7b72] font-semibold">let</span> tag ={" "}
+        <span className="text-[#79c0ff]">self</span>.role ??{" "}
+        <span className="text-[#a5d6ff]">"member"</span>
+        {"\n    "}
+        <span className="text-[#ff7b72] font-semibold">return</span>{" "}
+        <span className="text-[#a5d6ff]">{'"${self.name} (${tag})"'}</span>
+        {"\n  }\n}"}
+      </code>
+    );
+  }
+
+  if (tab === "safety") {
+    return (
+      <code>
+        <span className="text-[#ff7b72] font-semibold">import</span> io{"\n\n"}
+        <span className="text-[#ff7b72] font-semibold">enum</span>{" "}
+        <span className="text-[#79c0ff]">LinkState</span>{" "}
+        {"{ Connected, Offline }\n\n"}
+        <span className="text-[#ff7b72] font-semibold">fn</span>{" "}
+        <span className="text-[#d2a8ff]">readConfigPort</span>(path:{" "}
+        <span className="text-[#79c0ff]">string</span>) -&gt;{" "}
+        <span className="text-[#79c0ff]">Result</span>&lt;
+        <span className="text-[#79c0ff]">int</span>,{" "}
+        <span className="text-[#79c0ff]">string</span>&gt; {"{\n"}
+        {"  "}
+        <span className="text-[#ff7b72] font-semibold">let</span> raw = File.
+        <span className="text-[#d2a8ff]">readText</span>(path)?{"\n  "}
+        <span className="text-[#ff7b72] font-semibold">return</span> raw.
+        <span className="text-[#d2a8ff]">trim</span>().
+        <span className="text-[#d2a8ff]">toInt</span>(){"\n}\n\n"}
+        <span className="text-[#ff7b72] font-semibold">fn</span>{" "}
+        <span className="text-[#d2a8ff]">statusLabel</span>(s: LinkState) -&gt;{" "}
+        <span className="text-[#79c0ff]">string</span> {"{\n"}
+        {"  "}
+        <span className="text-[#ff7b72] font-semibold">return</span>{" "}
+        <span className="text-[#ff7b72] font-semibold">match</span> s {"{\n"}
+        {"    "}LinkState.Connected =&gt;{" "}
+        <span className="text-[#a5d6ff]">"online"</span>,{"\n    "}
+        LinkState.Offline =&gt;{" "}
+        <span className="text-[#a5d6ff]">"offline"</span>
+        {"\n  }\n}"}
+      </code>
+    );
+  }
+
+  if (tab === "actors") {
+    return (
+      <code>
+        <span className="text-[#ff7b72] font-semibold">actor</span>{" "}
+        <span className="text-[#79c0ff]">Counter</span> {"{\n"}
+        {"  "}
+        <span className="text-[#ff7b72] font-semibold">var</span> total:{" "}
+        <span className="text-[#79c0ff]">int</span> ={" "}
+        <span className="text-[#79c0ff]">0</span>
+        {"\n\n  "}
+        <span className="text-[#ff7b72] font-semibold">fn</span>{" "}
+        <span className="text-[#d2a8ff]">increment</span>() {"{"}{" "}
+        <span className="text-[#79c0ff]">self</span>.total ={" "}
+        <span className="text-[#79c0ff]">self</span>.total +{" "}
+        <span className="text-[#79c0ff]">1</span> {"}"}
+        {"\n  "}
+        <span className="text-[#ff7b72] font-semibold">fn</span>{" "}
+        <span className="text-[#d2a8ff]">get</span>() -&gt;{" "}
+        <span className="text-[#79c0ff]">int</span> {"{"}{" "}
+        <span className="text-[#ff7b72] font-semibold">return</span>{" "}
+        <span className="text-[#79c0ff]">self</span>.total {"}"}
+        {"\n}\n\n"}
+        <span className="text-[#ff7b72] font-semibold">async</span>{" "}
+        <span className="text-[#ff7b72] font-semibold">fn</span>{" "}
+        <span className="text-[#d2a8ff]">main</span>() -&gt;{" "}
+        <span className="text-[#79c0ff]">Future</span>&lt;
+        <span className="text-[#79c0ff]">Unit</span>&gt; {"{\n"}
+        {"  "}
+        <span className="text-[#ff7b72] font-semibold">let</span> c = Counter()
+        {"\n  "}c.<span className="text-[#d2a8ff]">increment</span>(){" "}
+        <span className="text-[#8b949e] italic">
+          {"// Detached fire-and-forget dispatch"}
+        </span>
+        {"\n  "}
+        <span className="text-[#ff7b72] font-semibold">let</span> n ={" "}
+        <span className="text-[#ff7b72] font-semibold">await</span> c.
+        <span className="text-[#d2a8ff]">get</span>(){"\n  "}
+        <span className="text-[#d2a8ff]">println</span>(
+        <span className="text-[#a5d6ff]">{'"Count: ${n}"'}</span>){"\n}"}
+      </code>
+    );
+  }
+
+  return (
+    <code>
+      <span className="text-[#ff7b72] font-semibold">import</span> io{"\n"}
+      <span className="text-[#ff7b72] font-semibold">import</span> os{"\n"}
+      <span className="text-[#ff7b72] font-semibold">import</span> process{" "}
+      <span className="text-[#ff7b72] font-semibold">as</span> process{"\n"}
+      <span className="text-[#ff7b72] font-semibold">import</span> domain{" "}
+      <span className="text-[#ff7b72] font-semibold">show</span> User,
+      UserConfig{"\n\n"}
+      <span className="text-[#ff7b72] font-semibold">fn</span>{" "}
+      <span className="text-[#d2a8ff]">main</span>() -&gt;{" "}
+      <span className="text-[#79c0ff]">Result</span>&lt;
+      <span className="text-[#79c0ff]">Unit</span>,{" "}
+      <span className="text-[#79c0ff]">string</span>&gt; {"{\n"}
+      {"  "}
+      <span className="text-[#ff7b72] font-semibold">let</span> out = process.
+      <span className="text-[#d2a8ff]">run</span>(
+      <span className="text-[#a5d6ff]">"uname -s"</span>)?{"\n  "}
+      <span className="text-[#ff7b72] font-semibold">let</span> logFile = Path.
+      <span className="text-[#d2a8ff]">join</span>(OS.
+      <span className="text-[#d2a8ff]">tempDir</span>(),{" "}
+      <span className="text-[#a5d6ff]">"pace.log"</span>){"\n  "}
+      <span className="text-[#ff7b72] font-semibold">let</span> _ = File.
+      <span className="text-[#d2a8ff]">writeText</span>(logFile, out.stdout)?
+      {"\n  "}
+      <span className="text-[#d2a8ff]">println</span>(
+      <span className="text-[#a5d6ff]">
+        {'"Arch ${OS.arch()} (${OS.cpus()} CPUs)"'}
+      </span>
+      ){"\n  "}
+      <span className="text-[#ff7b72] font-semibold">return</span>{" "}
+      <span className="text-[#d2a8ff]">ok</span>(){"\n}"}
+    </code>
+  );
+}
+
 function Home() {
   const [os, setOs] = useState<"linux" | "windows">("linux");
   const [copied, setCopied] = useState(false);
+  const [tourTab, setTourTab] = useState<TourTab>("oop");
 
   const handleCopy = (text: string) => {
     navigator.clipboard.writeText(text);
@@ -23,6 +294,8 @@ function Home() {
       ? "curl -fsSL https://pace-lang.org/install.sh | bash"
       : "iwr https://pace-lang.org/install.ps1 -useb | iex";
 
+  const activeTour = TOUR_TABS.find((t) => t.id === tourTab) ?? TOUR_TABS[0];
+
   return (
     <HomeLayout {...baseOptions()}>
       <main className="flex-1 flex flex-col overflow-x-hidden bg-background">
@@ -33,22 +306,23 @@ function Home() {
 
         {/* Hero Section */}
         <section className="relative w-full border-b border-border z-10">
-          <div className="mx-auto flex min-h-[calc(100vh-3.5rem)] w-full max-w-352 items-center px-6 py-16 sm:px-8">
-            <div className="grid w-full items-center gap-12 xl:grid-cols-[minmax(0,1fr)_minmax(640px,1fr)] xl:gap-12">
+          <div className="mx-auto flex min-h-[calc(100vh-3.5rem)] w-full max-w-352 items-center px-6 py-14 sm:px-8">
+            <div className="grid w-full items-center gap-12 xl:grid-cols-[minmax(0,1fr)_minmax(560px,1fr)] xl:gap-12">
               {/* Left: Text & Install */}
-              <div className="min-w-0 mt-10 xl:mt-0">
-                <a
+              <div className="min-w-0">
+                <Link
                   className="group inline-flex max-w-full items-center gap-2 rounded-full border border-border bg-card/50 py-1 pl-1 pr-3 text-sm leading-none text-muted-foreground hover:border-emerald-500/50 transition-colors"
-                  href="/blog/v0-5-0-release"
+                  to="/blog/$"
+                  params={{ _splat: "v0-6-0-release" }}
                 >
                   <span className="shrink-0 rounded-full bg-emerald-500 px-2.5 py-0.5 font-mono text-[0.7rem] font-medium uppercase tracking-wider text-white shadow-[0_0_10px_rgba(52,211,153,0.8)]">
-                    New
+                    v0.6.0
                   </span>
                   <span className="min-w-0 truncate text-foreground">
-                    Pace v0.5.0
+                    Selective Imports, Stdlib Expansion &amp; 3.7x Faster Actors
                   </span>
                   <ArrowRight className="w-3 h-3 text-muted-foreground group-hover:translate-x-0.5 transition-transform" />
-                </a>
+                </Link>
 
                 <h1 className="text-balance font-bold leading-[1.1] tracking-tight text-foreground mt-6 text-4xl md:text-5xl xl:text-[clamp(2.3rem,3vw,3rem)]">
                   The compiled systems language that feels like{" "}
@@ -56,23 +330,28 @@ function Home() {
                 </h1>
 
                 <p className="text-balance text-lg leading-[1.75] text-muted-foreground md:text-xl mt-6">
-                  A meticulously designed, statically typed language. Build
-                  robust, hyper-fast applications with{" "}
+                  A statically typed, natively compiled language built for speed
+                  and clarity. Deliver predictable native binaries with{" "}
                   <span className="text-foreground font-medium">
                     zero GC pauses
-                  </span>{" "}
-                  and{" "}
+                  </span>
+                  ,{" "}
                   <span className="text-foreground font-medium">
                     strict null safety
+                  </span>
+                  , and{" "}
+                  <span className="text-foreground font-medium">
+                    isolated actors
                   </span>
                   .
                 </p>
 
                 {/* Install Widget */}
-                <div className="mt-10">
+                <div className="mt-8">
                   <div className="w-full max-w-xl text-left">
                     <div className="flex items-center gap-1 rounded-t-lg border-x border-t border-border bg-card/60 p-1.5 backdrop-blur">
                       <button
+                        type="button"
                         onClick={() => setOs("linux")}
                         className={`rounded-md px-3.5 py-1.5 font-mono text-xs leading-none transition-colors ${
                           os === "linux"
@@ -80,9 +359,10 @@ function Home() {
                             : "text-muted-foreground hover:text-foreground"
                         }`}
                       >
-                        Linux/macOS
+                        Linux / macOS
                       </button>
                       <button
+                        type="button"
                         onClick={() => setOs("windows")}
                         className={`rounded-md px-3.5 py-1.5 font-mono text-xs leading-none transition-colors ${
                           os === "windows"
@@ -94,6 +374,7 @@ function Home() {
                       </button>
                     </div>
                     <button
+                      type="button"
                       onClick={() => handleCopy(installCommand)}
                       className="group flex w-full items-center gap-3 rounded-b-lg border border-border bg-card/60 px-5 py-4 text-left font-mono text-[0.95rem] text-foreground backdrop-blur hover:border-emerald-500/50 hover:bg-emerald-500/5 transition-colors"
                     >
@@ -101,7 +382,11 @@ function Home() {
                       <span className="min-w-0 flex-1 truncate">
                         {installCommand}
                       </span>
-                      <Copy className="w-4 h-4 shrink-0 text-muted-foreground group-hover:text-emerald-500 transition-colors" />
+                      {copied ? (
+                        <Check className="w-4 h-4 shrink-0 text-emerald-500" />
+                      ) : (
+                        <Copy className="w-4 h-4 shrink-0 text-muted-foreground group-hover:text-emerald-500 transition-colors" />
+                      )}
                     </button>
                     {copied && (
                       <p className="text-xs text-emerald-500 mt-2 font-mono">
@@ -111,96 +396,91 @@ function Home() {
                   </div>
                 </div>
 
-                <div className="mt-6 flex flex-wrap items-center gap-4">
+                <div className="mt-6 flex flex-wrap items-center gap-5">
                   <Link
                     to="/docs/$"
                     params={{ _splat: "" }}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-600 transition-colors shadow-sm"
+                  >
+                    Read the Docs
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                  <Link
+                    to="/docs/$"
+                    params={{ _splat: "benchmarks" }}
                     className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground hover:text-emerald-500 transition-colors underline underline-offset-4 decoration-border hover:decoration-emerald-500"
                   >
-                    Read the documentation
+                    Benchmarks
+                  </Link>
+                  <Link
+                    to="/docs/$"
+                    params={{ _splat: "comparisons" }}
+                    className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground hover:text-emerald-500 transition-colors underline underline-offset-4 decoration-border hover:decoration-emerald-500"
+                  >
+                    Compare Languages
                   </Link>
                   <a
                     href="https://github.com/pace-lang/pace"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors underline underline-offset-4 decoration-transparent hover:decoration-border"
+                    className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
                   >
-                    View repo
+                    GitHub
                   </a>
                 </div>
               </div>
 
-              {/* Right: Code Block */}
+              {/* Right: Compact Hero Snippet */}
               <div className="overflow-hidden rounded-xl border border-border bg-card w-full min-w-0 shadow-2xl">
                 <div className="flex items-center border-b border-border gap-2.5 px-5 py-3.5 bg-muted/50">
-                  <span className="h-3 w-3 rounded-full bg-[#ff5f56]"></span>
-                  <span className="h-3 w-3 rounded-full bg-[#ffbd2e]"></span>
-                  <span className="h-3 w-3 rounded-full bg-[#27c93f]"></span>
+                  <span className="h-3 w-3 rounded-full bg-[#ff5f56]" />
+                  <span className="h-3 w-3 rounded-full bg-[#ffbd2e]" />
+                  <span className="h-3 w-3 rounded-full bg-[#27c93f]" />
                   <div className="ml-2 text-xs font-mono text-muted-foreground flex items-center gap-2">
                     <Terminal className="w-3 h-3" />
-                    main.pace
+                    hello.pace
                   </div>
                 </div>
                 <pre className="overflow-x-auto font-mono px-6 py-5 text-[0.9rem] leading-loose">
                   <code>
-                    <span className="text-[#ff7b72] font-semibold">trait</span>{" "}
-                    <span className="text-[#79c0ff]">Serializable</span> {"{\n"}
-                    {"  "}
+                    <span className="text-[#ff7b72] font-semibold">import</span>{" "}
+                    env <span className="text-[#ff7b72] font-semibold">as</span>{" "}
+                    env{"\n\n"}
                     <span className="text-[#ff7b72] font-semibold">fn</span>{" "}
-                    <span className="text-[#d2a8ff]">toJson</span>() -{">"}{" "}
-                    <span className="text-[#79c0ff]">string</span>
-                    {"\n"}
-                    {"}\n\n"}
-                    <span className="text-[#ff7b72] font-semibold">class</span>{" "}
-                    <span className="text-[#79c0ff]">User</span>{" "}
-                    <span className="text-[#ff7b72] font-semibold">with</span>{" "}
-                    Serializable {"{\n"}
-                    {"  "}name: <span className="text-[#79c0ff]">string</span>
-                    {";\n\n"}
-                    {"  "}
-                    <span className="text-[#ff7b72] font-semibold">init</span>
-                    (name: <span className="text-[#79c0ff]">string</span>){" "}
-                    {"{\n"}
-                    {"    "}
-                    <span className="text-[#79c0ff]">self</span>.name = name
-                    {";\n"}
-                    {"  "}
-                    {"}\n\n"}
-                    {"  "}
-                    <span className="text-[#d2a8ff]">@override</span>
-                    {"\n  "}
-                    <span className="text-[#ff7b72] font-semibold">fn</span>{" "}
-                    <span className="text-[#d2a8ff]">toJson</span>() -{">"}{" "}
-                    <span className="text-[#79c0ff]">string</span> {"{\n"}
-                    {"    "}
-                    <span className="text-[#ff7b72] font-semibold">return</span>{" "}
-                    <span className="text-[#a5d6ff]">
-                      {'"{ \\"name\\": \\"${self.name}\\" }"'}
-                    </span>
-                    {";\n"}
-                    {"  "}
-                    {"}\n"}
-                    {"}\n\n"}
-                    <span className="text-[#ff7b72] font-semibold">fn</span>{" "}
-                    <span className="text-[#d2a8ff]">fetchUser</span>(id:{" "}
-                    <span className="text-[#79c0ff]">int</span>) -{">"}{" "}
+                    <span className="text-[#d2a8ff]">loadPort</span>() -&gt;{" "}
                     <span className="text-[#79c0ff]">Result</span>&lt;
-                    <span className="text-[#79c0ff]">User</span>,{" "}
+                    <span className="text-[#79c0ff]">int</span>,{" "}
                     <span className="text-[#79c0ff]">string</span>&gt; {"{\n"}
                     {"  "}
-                    <span className="text-[#ff7b72] font-semibold">if</span> id
-                    &lt; <span className="text-[#79c0ff]">0</span> {"{\n"}
-                    {"    "}
+                    <span className="text-[#ff7b72] font-semibold">let</span>{" "}
+                    raw = env.<span className="text-[#d2a8ff]">get</span>(
+                    <span className="text-[#a5d6ff]">"PORT"</span>) ??{" "}
+                    <span className="text-[#a5d6ff]">"8080"</span>
+                    {"\n  "}
                     <span className="text-[#ff7b72] font-semibold">return</span>{" "}
-                    <span className="text-[#d2a8ff]">error</span>(
-                    <span className="text-[#a5d6ff]">"Invalid ID"</span>){";\n"}
+                    raw.<span className="text-[#d2a8ff]">toInt</span>()
+                    {"\n}\n\n"}
+                    <span className="text-[#ff7b72] font-semibold">fn</span>{" "}
+                    <span className="text-[#d2a8ff]">main</span>() -&gt;{" "}
+                    <span className="text-[#79c0ff]">Result</span>&lt;
+                    <span className="text-[#79c0ff]">Unit</span>,{" "}
+                    <span className="text-[#79c0ff]">string</span>&gt; {"{\n"}
                     {"  "}
-                    {"}\n"}
-                    {"  "}
+                    <span className="text-[#ff7b72] font-semibold">let</span>{" "}
+                    port = <span className="text-[#d2a8ff]">loadPort</span>()?
+                    {"\n  "}
+                    <span className="text-[#ff7b72] font-semibold">let</span>{" "}
+                    who = env.<span className="text-[#d2a8ff]">get</span>(
+                    <span className="text-[#a5d6ff]">"USER"</span>) ??{" "}
+                    <span className="text-[#a5d6ff]">"Pace"</span>
+                    {"\n  "}
+                    <span className="text-[#d2a8ff]">println</span>(
+                    <span className="text-[#a5d6ff]">
+                      {'"Hello ${who}, ready on port ${port}!"'}
+                    </span>
+                    ){"\n  "}
                     <span className="text-[#ff7b72] font-semibold">return</span>{" "}
-                    <span className="text-[#d2a8ff]">ok</span>(User(
-                    <span className="text-[#a5d6ff]">"Alice"</span>)){";\n"}
-                    {"}"}
+                    <span className="text-[#d2a8ff]">ok</span>(){"\n}"}
                   </code>
                 </pre>
               </div>
@@ -208,257 +488,433 @@ function Home() {
           </div>
         </section>
 
-        {/* Alternating Features Section */}
-        <section className="border-b border-border relative z-10">
-          <div className="mx-auto w-full max-w-7xl px-6 py-28 md:py-30">
+        {/* Key Performance Metrics Strip */}
+        <section className="relative z-10 border-b border-border bg-card/30">
+          <div className="mx-auto w-full max-w-352 px-6 py-12 sm:px-8">
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+              {HIGHLIGHTS.map((item) => (
+                <div
+                  key={item.label}
+                  className="rounded-xl border border-border/80 bg-card/70 px-6 py-5 text-center"
+                >
+                  <div className="font-mono text-3xl font-bold text-emerald-500">
+                    {item.metric}
+                  </div>
+                  <div className="mt-1.5 font-semibold text-foreground text-sm">
+                    {item.label}
+                  </div>
+                  <div className="mt-1 text-xs text-muted-foreground">
+                    {item.sub}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Separated Language Tour Section */}
+        <section className="relative z-10 border-b border-border">
+          <div className="mx-auto w-full max-w-352 px-6 py-24 sm:px-8">
             <div className="mx-auto max-w-3xl text-center">
-              <h2 className="mt-6 text-balance font-bold text-4xl leading-[1.05] tracking-tight md:text-5xl text-foreground">
-                Built for the Modern Era
+              <p className="text-sm font-semibold tracking-widest uppercase text-emerald-500">
+                Code Showcase
+              </p>
+              <h2 className="mt-2 text-balance font-bold text-3xl md:text-4xl tracking-tight text-foreground">
+                Expressive Across Every Paradigm
               </h2>
-              <p className="mx-auto mt-5 max-w-2xl text-balance text-lg leading-relaxed text-muted-foreground">
-                Pace gets out of your way. With advanced type inference, clean
-                syntax, and strict safety guarantees, you can focus on writing
-                logic rather than fighting the compiler.
+              <p className="mt-4 text-balance text-muted-foreground text-lg">
+                Switch between examples to inspect real Pace v0.6.0 code—zero
+                boilerplate, strict compile-time safety, and native C
+                performance.
               </p>
             </div>
 
-            <div className="mt-16 divide-y divide-border/60">
-              {/* Feature 1 */}
-              <div className="grid items-center gap-12 py-14 lg:grid-cols-2">
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold tracking-widest uppercase text-emerald-500">
-                    Safety
-                  </p>
-                  <h3 className="mt-3 text-balance font-bold text-2xl leading-snug md:text-3xl text-foreground">
-                    Strict Null Safety & Error Handling
-                  </h3>
-                  <p className="mt-4 text-pretty text-lg leading-relaxed text-muted-foreground">
-                    Catch errors before you even run the code. Pace enforces
-                    strict null safety using the
-                    <code className="mx-1 rounded-md border border-border bg-muted px-1.5 py-0.5 font-mono text-[0.85em] text-foreground">
-                      T?
-                    </code>
-                    syntax. Combined with algebraic Result types and exhaustive
-                    pattern matching, NullPointerExceptions are a thing of the
-                    past.
-                  </p>
-                </div>
-                <div className="min-w-0">
-                  <div className="overflow-hidden rounded-xl border border-border bg-card shadow-lg">
-                    <div className="flex items-center border-b border-border gap-2 px-4 py-2.5 bg-muted/50">
-                      <span className="h-2.5 w-2.5 rounded-full bg-[#ff5f56]"></span>
-                      <span className="h-2.5 w-2.5 rounded-full bg-[#ffbd2e]"></span>
-                      <span className="h-2.5 w-2.5 rounded-full bg-[#27c93f]"></span>
-                    </div>
-                    <pre className="overflow-x-auto font-mono px-5 py-4 text-[0.85rem] leading-loose">
-                      <code>
-                        <span className="text-[#8b949e] italic">
-                          // Nullable types require explicit handling
+            <div className="mt-12 grid gap-8 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] items-stretch">
+              {/* Left Column: Example Name & Summary */}
+              <div className="flex flex-col gap-3">
+                {TOUR_TABS.map((t) => {
+                  const isActive = tourTab === t.id;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setTourTab(t.id)}
+                      className={`group text-left rounded-xl border p-5 transition-all ${
+                        isActive
+                          ? "border-emerald-500/60 bg-emerald-500/8 shadow-sm"
+                          : "border-border bg-card/60 hover:border-border/80 hover:bg-card"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-3">
+                        <span
+                          className={`font-bold text-base transition-colors ${
+                            isActive
+                              ? "text-emerald-500"
+                              : "text-foreground group-hover:text-emerald-500"
+                          }`}
+                        >
+                          {t.label}
                         </span>
-                        {"\n"}
-                        <span className="text-[#ff7b72] font-semibold">fn</span>{" "}
-                        <span className="text-[#d2a8ff]">getCity</span>(user:
-                        User) -{">"}{" "}
-                        <span className="text-[#79c0ff]">string</span> {"{\n"}
-                        {"  "}
-                        <span className="text-[#ff7b72] font-semibold">
-                          return
-                        </span>{" "}
-                        user.address?.city ??{" "}
-                        <span className="text-[#a5d6ff]">"Unknown"</span>
-                        {"\n"}
-                        {"}"}
-                        {"\n\n"}
-                        <span className="text-[#8b949e] italic">
-                          // Exhaustive Pattern Matching
+                        <span className="rounded-md border border-border bg-muted/60 px-2 py-0.5 font-mono text-[11px] text-muted-foreground">
+                          {t.file}
                         </span>
-                        {"\n"}
-                        <span className="text-[#ff7b72] font-semibold">
-                          match
-                        </span>{" "}
-                        result {"{\n"}
-                        {"  "}Ok(val) {`=>`}{" "}
-                        <span className="text-[#d2a8ff]">println</span>(val),
-                        {"\n"}
-                        {"  "}Err(e) {`=>`}{" "}
-                        <span className="text-[#d2a8ff]">log</span>(e){"\n"}
-                        {"}"}
-                      </code>
-                    </pre>
-                  </div>
-                </div>
+                      </div>
+                      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                        {t.summary}
+                      </p>
+                    </button>
+                  );
+                })}
               </div>
 
-              {/* Feature 2 */}
-              <div className="grid items-center gap-12 py-14 lg:grid-cols-2">
-                <div className="min-w-0 lg:order-2">
-                  <p className="text-sm font-semibold tracking-widest uppercase text-indigo-500">
-                    Performance
-                  </p>
-                  <h3 className="mt-3 text-balance font-bold text-2xl leading-snug md:text-3xl text-foreground">
-                    Zero GC Pauses with Value Types
-                  </h3>
-                  <p className="mt-4 text-pretty text-lg leading-relaxed text-muted-foreground">
-                    Pace compiles directly to heavily optimized native machine
-                    code. Manage memory predictably using Automatic Reference
-                    Counting (ARC) for classes, or bypass the heap entirely by
-                    using stack-allocated
-                    <code className="mx-1 rounded-md border border-border bg-muted px-1.5 py-0.5 font-mono text-[0.85em] text-foreground">
-                      structs
-                    </code>
-                    for maximum performance.
-                  </p>
-                </div>
-                <div className="min-w-0 lg:order-1">
-                  <div className="overflow-hidden rounded-xl border border-border bg-card shadow-lg">
-                    <div className="flex items-center border-b border-border gap-2 px-4 py-2.5 bg-muted/50">
-                      <span className="h-2.5 w-2.5 rounded-full bg-[#ff5f56]"></span>
-                      <span className="h-2.5 w-2.5 rounded-full bg-[#ffbd2e]"></span>
-                      <span className="h-2.5 w-2.5 rounded-full bg-[#27c93f]"></span>
-                    </div>
-                    <pre className="overflow-x-auto font-mono px-5 py-4 text-[0.85rem] leading-loose">
-                      <code>
-                        <span className="text-[#ff7b72] font-semibold">
-                          struct
-                        </span>{" "}
-                        <span className="text-[#79c0ff]">Vector3</span> {"{\n"}
-                        {"  "}x: <span className="text-[#79c0ff]">float</span>
-                        {"\n"}
-                        {"  "}y: <span className="text-[#79c0ff]">float</span>
-                        {"\n"}
-                        {"  "}z: <span className="text-[#79c0ff]">float</span>
-                        {"\n"}
-                        {"}"}
-                        {"\n\n"}
-                        <span className="text-[#8b949e] italic">
-                          // Passed by value. No heap allocation.
-                        </span>
-                        {"\n"}
-                        <span className="text-[#ff7b72] font-semibold">
-                          let
-                        </span>{" "}
-                        v1 = Vector3(x:{" "}
-                        <span className="text-[#79c0ff]">1.0</span>, y:{" "}
-                        <span className="text-[#79c0ff]">0.0</span>, z:{" "}
-                        <span className="text-[#79c0ff]">0.0</span>)
-                      </code>
-                    </pre>
+              {/* Right Column: Program Code */}
+              <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-xl flex flex-col">
+                <div className="flex items-center border-b border-border gap-2.5 px-5 py-3.5 bg-muted/50">
+                  <span className="h-3 w-3 rounded-full bg-[#ff5f56]" />
+                  <span className="h-3 w-3 rounded-full bg-[#ffbd2e]" />
+                  <span className="h-3 w-3 rounded-full bg-[#27c93f]" />
+                  <div className="ml-2 text-xs font-mono text-muted-foreground flex items-center gap-2">
+                    <Terminal className="w-3 h-3" />
+                    {activeTour.file}
                   </div>
                 </div>
-              </div>
-
-              {/* Feature 3 */}
-              <div className="grid items-center gap-12 py-14 lg:grid-cols-2">
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold tracking-widest uppercase text-rose-500">
-                    Concurrency
-                  </p>
-                  <h3 className="mt-3 text-balance font-bold text-2xl leading-snug md:text-3xl text-foreground">
-                    Effortless Multi-threading
-                  </h3>
-                  <p className="mt-4 text-pretty text-lg leading-relaxed text-muted-foreground">
-                    Sharing mutable state across threads is notoriously
-                    dangerous. Pace solves this elegantly with
-                    <code className="mx-1 rounded-md border border-border bg-muted px-1.5 py-0.5 font-mono text-[0.85em] text-foreground">
-                      actors
-                    </code>
-                    which isolate state and guarantee safe concurrent access.
-                    Combine it with
-                    <code className="mx-1 rounded-md border border-border bg-muted px-1.5 py-0.5 font-mono text-[0.85em] text-foreground">
-                      async/await
-                    </code>
-                    and you have a powerhouse for highly concurrent apps.
-                  </p>
-                </div>
-                <div className="min-w-0">
-                  <div className="overflow-hidden rounded-xl border border-border bg-card shadow-lg">
-                    <div className="flex items-center border-b border-border gap-2 px-4 py-2.5 bg-muted/50">
-                      <span className="h-2.5 w-2.5 rounded-full bg-[#ff5f56]"></span>
-                      <span className="h-2.5 w-2.5 rounded-full bg-[#ffbd2e]"></span>
-                      <span className="h-2.5 w-2.5 rounded-full bg-[#27c93f]"></span>
-                    </div>
-                    <pre className="overflow-x-auto font-mono px-5 py-4 text-[0.85rem] leading-loose">
-                      <code>
-                        <span className="text-[#ff7b72] font-semibold">
-                          actor
-                        </span>{" "}
-                        <span className="text-[#79c0ff]">Counter</span> {"{\n"}
-                        {"  "}
-                        <span className="text-[#ff7b72] font-semibold">
-                          var
-                        </span>{" "}
-                        _value = <span className="text-[#79c0ff]">0</span>
-                        {"\n"}
-                        {"  "}
-                        <span className="text-[#ff7b72] font-semibold">fn</span>{" "}
-                        <span className="text-[#d2a8ff]">increment</span>(){" "}
-                        {"{"} _value +={" "}
-                        <span className="text-[#79c0ff]">1</span> {"}"}
-                        {"}"}
-                        {"\n\n"}
-                        <span className="text-[#8b949e] italic">
-                          // Safe cross-thread invocation
-                        </span>
-                        {"\n"}
-                        <span className="text-[#ff7b72] font-semibold">
-                          let
-                        </span>{" "}
-                        c = Counter(){"\n"}
-                        <span className="text-[#ff7b72] font-semibold">
-                          spawn
-                        </span>{" "}
-                        {"{\n"}
-                        {"  "}
-                        <span className="text-[#ff7b72] font-semibold">
-                          await
-                        </span>{" "}
-                        c.<span className="text-[#d2a8ff]">increment</span>()
-                        {"\n"}
-                        {"}"}
-                      </code>
-                    </pre>
-                  </div>
-                </div>
+                <pre className="flex-1 overflow-x-auto font-mono px-6 py-5 text-[0.9rem] leading-loose">
+                  <TourCodeBlock tab={tourTab} />
+                </pre>
               </div>
             </div>
           </div>
         </section>
 
+        {/* Core Pillars */}
+        <section className="border-b border-border relative z-10 bg-muted/10">
+          <div className="mx-auto w-full max-w-352 px-6 py-24 sm:px-8">
+            <div className="mx-auto max-w-3xl text-center">
+              <p className="text-sm font-semibold tracking-widest uppercase text-indigo-500">
+                Architecture
+              </p>
+              <h2 className="mt-2 text-balance font-bold text-3xl md:text-4xl tracking-tight text-foreground">
+                Built for Clarity &amp; Raw Native Speed
+              </h2>
+              <p className="mx-auto mt-4 max-w-2xl text-balance text-lg leading-relaxed text-muted-foreground">
+                Zero garbage-collector stalls, explicit error and null handling,
+                stack-promoted objects, and an isolated actor runtime.
+              </p>
+            </div>
+
+            <div className="mt-14 grid gap-6 md:grid-cols-3">
+              <div className="rounded-2xl border border-border bg-card p-8 text-center">
+                <p className="text-xs font-semibold tracking-widest uppercase text-emerald-500">
+                  Safety
+                </p>
+                <h3 className="mt-3 font-bold text-xl text-foreground">
+                  Strict Null &amp; Error Safety
+                </h3>
+                <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                  Non-nullable by default with{" "}
+                  <code className="font-mono text-xs bg-muted px-1.5 py-0.5 rounded">
+                    T?
+                  </code>
+                  , optional chaining{" "}
+                  <code className="font-mono text-xs bg-muted px-1.5 py-0.5 rounded">
+                    ?.
+                  </code>
+                  ,{" "}
+                  <code className="font-mono text-xs bg-muted px-1.5 py-0.5 rounded">
+                    Result&lt;T, E&gt;
+                  </code>{" "}
+                  with{" "}
+                  <code className="font-mono text-xs bg-muted px-1.5 py-0.5 rounded">
+                    ?
+                  </code>{" "}
+                  propagation, and exhaustive enum matching.
+                </p>
+              </div>
+
+              <div className="rounded-2xl border border-border bg-card p-8 text-center">
+                <p className="text-xs font-semibold tracking-widest uppercase text-indigo-500">
+                  Performance
+                </p>
+                <h3 className="mt-3 font-bold text-xl text-foreground">
+                  Zero-Pause ARC &amp; Value Structs
+                </h3>
+                <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                  Deterministic lexical RAII and MIR Escape Analysis compile to
+                  native{" "}
+                  <code className="font-mono text-xs bg-muted px-1.5 py-0.5 rounded">
+                    -O3
+                  </code>{" "}
+                  C powered by{" "}
+                  <code className="font-mono text-xs bg-muted px-1.5 py-0.5 rounded">
+                    mimalloc
+                  </code>
+                  —eliminating stop-the-world GC latency spikes.
+                </p>
+              </div>
+
+              <div className="rounded-2xl border border-border bg-card p-8 text-center">
+                <p className="text-xs font-semibold tracking-widest uppercase text-rose-500">
+                  Concurrency
+                </p>
+                <h3 className="mt-3 font-bold text-xl text-foreground">
+                  Isolated Actors &amp; Fibers
+                </h3>
+                <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                  State-isolated{" "}
+                  <code className="font-mono text-xs bg-muted px-1.5 py-0.5 rounded">
+                    actor
+                  </code>{" "}
+                  mailboxes with batch draining and lazy stackful{" "}
+                  <code className="font-mono text-xs bg-muted px-1.5 py-0.5 rounded">
+                    async/await
+                  </code>{" "}
+                  fibers let apps scale across cores safely.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Live Benchmarks Section */}
+        <section className="relative z-10 border-b border-border">
+          <div className="mx-auto w-full max-w-352 px-6 py-24 sm:px-8">
+            <div className="mx-auto max-w-3xl text-center mb-10">
+              <p className="text-sm font-semibold tracking-widest uppercase text-emerald-500">
+                Real Hardware Numbers
+              </p>
+              <h2 className="mt-2 font-bold text-3xl md:text-4xl tracking-tight text-foreground">
+                Native Speed Without Compromise
+              </h2>
+              <p className="mt-3 text-muted-foreground">
+                Measured directly against Rust, Zig, Go, Dart AOT, Java, and
+                Python on the exact same machine via{" "}
+                <code className="font-mono text-xs bg-muted px-1.5 py-0.5 rounded">
+                  benchmarks/pace_bench.py
+                </code>
+                .
+              </p>
+            </div>
+
+            <BenchmarkShowcase />
+
+            <div className="mt-8 flex justify-center">
+              <Link
+                to="/docs/$"
+                params={{ _splat: "benchmarks" }}
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-500 hover:underline"
+              >
+                Read the Full Benchmark Report
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        {/* How Pace Compares */}
+        <section className="relative z-10 border-b border-border bg-muted/15">
+          <div className="mx-auto w-full max-w-352 px-6 py-24 sm:px-8">
+            <div className="mx-auto max-w-3xl text-center mb-10">
+              <p className="text-sm font-semibold tracking-widest uppercase text-indigo-500">
+                Language Design
+              </p>
+              <h2 className="mt-2 font-bold text-3xl md:text-4xl tracking-tight text-foreground">
+                How Pace Compares
+              </h2>
+              <p className="mt-3 text-muted-foreground">
+                Clean scripting ergonomics paired with native zero-pause
+                performance.
+              </p>
+            </div>
+
+            <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-sm">
+              <table className="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr className="border-b border-border bg-muted/50 text-xs font-mono uppercase text-muted-foreground">
+                    <th className="px-6 py-4">Capability</th>
+                    <th className="px-6 py-4 text-emerald-500">Pace v0.6</th>
+                    <th className="px-6 py-4">Rust</th>
+                    <th className="px-6 py-4">Go</th>
+                    <th className="px-6 py-4">Dart AOT</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border/60">
+                  {COMPARISON_ROWS.map((row) => (
+                    <tr key={row.feature} className="hover:bg-muted/20">
+                      <td className="px-6 py-4 font-medium text-foreground">
+                        {row.feature}
+                      </td>
+                      <td className="px-6 py-4 font-medium text-emerald-500">
+                        {row.pace}
+                      </td>
+                      <td className="px-6 py-4 text-muted-foreground">
+                        {row.rust}
+                      </td>
+                      <td className="px-6 py-4 text-muted-foreground">
+                        {row.go}
+                      </td>
+                      <td className="px-6 py-4 text-muted-foreground">
+                        {row.dart}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="mt-8 flex justify-center">
+              <Link
+                to="/docs/$"
+                params={{ _splat: "comparisons" }}
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-500 hover:underline"
+              >
+                Explore Detailed Language Comparisons
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        {/* Batteries Included Toolchain */}
+        <section className="relative z-10 border-b border-border">
+          <div className="mx-auto w-full max-w-352 px-6 py-24 sm:px-8">
+            <div className="text-center max-w-2xl mx-auto mb-12">
+              <h2 className="font-bold text-3xl md:text-4xl tracking-tight text-foreground">
+                Everything Included in One Binary
+              </h2>
+              <p className="mt-3 text-muted-foreground">
+                Compiler, formatter, linter, test runner, LSP, and SemVer
+                package manager built directly into{" "}
+                <code className="font-mono text-xs bg-muted px-1.5 py-0.5 rounded">
+                  pace
+                </code>
+                .
+              </p>
+            </div>
+
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+              <Link
+                to="/docs/$"
+                params={{ _splat: "advanced/modules-and-imports" }}
+                className="group rounded-2xl border border-border bg-card p-6 text-center hover:border-emerald-500/50 transition-colors"
+              >
+                <Layers className="w-6 h-6 text-emerald-500 mb-4 mx-auto" />
+                <h3 className="font-bold text-foreground group-hover:text-emerald-500 transition-colors">
+                  Selective Modules
+                </h3>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  Clean <code className="font-mono text-xs">show</code> /{" "}
+                  <code className="font-mono text-xs">hide</code> filters,{" "}
+                  <code className="font-mono text-xs">export import</code>{" "}
+                  barrels, and full cycle-chain diagnostics.
+                </p>
+              </Link>
+
+              <Link
+                to="/docs/$"
+                params={{ _splat: "stdlib/io" }}
+                className="group rounded-2xl border border-border bg-card p-6 text-center hover:border-emerald-500/50 transition-colors"
+              >
+                <Cpu className="w-6 h-6 text-indigo-500 mb-4 mx-auto" />
+                <h3 className="font-bold text-foreground group-hover:text-emerald-500 transition-colors">
+                  Rich Standard Library
+                </h3>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  Built-in <code className="font-mono text-xs">io</code>,{" "}
+                  <code className="font-mono text-xs">Path</code>,{" "}
+                  <code className="font-mono text-xs">process.run</code>,{" "}
+                  <code className="font-mono text-xs">env</code>,{" "}
+                  <code className="font-mono text-xs">OS</code>,{" "}
+                  <code className="font-mono text-xs">math</code>, and string
+                  parsing.
+                </p>
+              </Link>
+
+              <Link
+                to="/docs/$"
+                params={{ _splat: "getting-started/testing" }}
+                className="group rounded-2xl border border-border bg-card p-6 text-center hover:border-emerald-500/50 transition-colors"
+              >
+                <ShieldCheck className="w-6 h-6 text-amber-500 mb-4 mx-auto" />
+                <h3 className="font-bold text-foreground group-hover:text-emerald-500 transition-colors">
+                  Parallel Test Runner
+                </h3>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  Zero-config{" "}
+                  <code className="font-mono text-xs">*.test.pace</code> suites
+                  with content-addressed binary caching and{" "}
+                  <code className="font-mono text-xs">std/test</code> diffs.
+                </p>
+              </Link>
+
+              <Link
+                to="/docs/$"
+                params={{ _splat: "getting-started/package-management" }}
+                className="group rounded-2xl border border-border bg-card p-6 text-center hover:border-emerald-500/50 transition-colors"
+              >
+                <Package className="w-6 h-6 text-rose-500 mb-4 mx-auto" />
+                <h3 className="font-bold text-foreground group-hover:text-emerald-500 transition-colors">
+                  SemVer Package Manager
+                </h3>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  Cache-first{" "}
+                  <code className="font-mono text-xs">pace.lock</code>, diamond
+                  conflict checking,{" "}
+                  <code className="font-mono text-xs">outdated</code>,{" "}
+                  <code className="font-mono text-xs">update</code>, and{" "}
+                  <code className="font-mono text-xs">publish --dry-run</code>.
+                </p>
+              </Link>
+            </div>
+
+            <div className="mt-10 flex justify-center">
+              <Link
+                to="/docs/$"
+                params={{ _splat: "cookbook" }}
+                className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-5 py-3 text-sm font-semibold text-foreground hover:border-emerald-500/50 hover:text-emerald-500 transition-colors"
+              >
+                <Zap className="w-4 h-4 text-emerald-500" />
+                Browse Complete Examples &amp; Cookbook
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+            </div>
+          </div>
+        </section>
+
         {/* Global Footer */}
-        <footer className="w-full bg-muted/30 border-t border-border z-10">
-          <div className="mx-auto max-w-7xl px-6 py-12 md:flex md:items-center md:justify-between lg:px-8">
-            <div className="flex justify-center space-x-6 md:order-2">
+        <footer className="w-full bg-muted/30 z-10">
+          <div className="mx-auto w-full max-w-352 px-6 py-12 sm:px-8 md:flex md:items-center md:justify-between">
+            <div className="flex justify-center space-x-6 md:order-2 text-sm text-muted-foreground">
+              <Link
+                to="/docs/$"
+                params={{ _splat: "" }}
+                className="hover:text-foreground"
+              >
+                Docs
+              </Link>
+              <Link
+                to="/docs/$"
+                params={{ _splat: "benchmarks" }}
+                className="hover:text-foreground"
+              >
+                Benchmarks
+              </Link>
+              <Link
+                to="/docs/$"
+                params={{ _splat: "comparisons" }}
+                className="hover:text-foreground"
+              >
+                Comparisons
+              </Link>
+              <Link to="/blog" className="hover:text-foreground">
+                Blog
+              </Link>
               <a
                 href="https://github.com/pace-lang/pace"
-                className="text-muted-foreground hover:text-foreground"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-foreground"
               >
-                <span className="sr-only">GitHub</span>
-                <svg
-                  className="h-6 w-6"
-                  fill="currentColor"
-                  viewBox="0 0 24 24"
-                  aria-hidden="true"
-                >
-                  <path
-                    fillRule="evenodd"
-                    d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"
-                    clipRule="evenodd"
-                  />
-                </svg>
-              </a>
-              <a
-                href="#"
-                className="text-muted-foreground hover:text-foreground"
-              >
-                <span className="sr-only">Twitter</span>
-                <svg
-                  className="h-6 w-6"
-                  fill="currentColor"
-                  viewBox="0 0 24 24"
-                  aria-hidden="true"
-                >
-                  <path d="M8.29 20.251c7.547 0 11.675-6.253 11.675-11.675 0-.178 0-.355-.012-.53A8.348 8.348 0 0022 5.92a8.19 8.19 0 01-2.357.646 4.118 4.118 0 001.804-2.27 8.224 8.224 0 01-2.605.996 4.107 4.107 0 00-6.993 3.743 11.65 11.65 0 01-8.457-4.287 4.106 4.106 0 001.27 5.477A4.072 4.072 0 012.8 9.713v.052a4.105 4.105 0 003.292 4.022 4.095 4.095 0 01-1.853.07 4.108 4.108 0 003.834 2.85A8.233 8.233 0 012 18.407a11.616 11.616 0 006.29 1.84" />
-                </svg>
+                GitHub
               </a>
             </div>
             <div className="mt-8 md:order-1 md:mt-0 flex flex-col md:flex-row gap-4 items-center">

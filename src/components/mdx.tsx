@@ -2,6 +2,7 @@ import { CodeBlock, Pre } from "fumadocs-ui/components/codeblock";
 import defaultMdxComponents from "fumadocs-ui/mdx";
 import type { MDXComponents } from "mdx/types";
 import { ArcVsGcAnimation } from "./docs/ArcVsGcAnimation";
+import { BenchmarkShowcase } from "./docs/BenchmarkShowcase";
 import { CompileErrorTerminal } from "./docs/CompileErrorTerminal";
 import { NullSafetyGraphic } from "./docs/NullSafetyGraphic";
 
@@ -14,6 +15,7 @@ export function getMDXComponents(components?: MDXComponents) {
       </CodeBlock>
     ),
     ArcVsGcAnimation,
+    BenchmarkShowcase,
     NullSafetyGraphic,
     CompileErrorTerminal,
     ...components,

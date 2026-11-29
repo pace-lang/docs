@@ -1,43 +1,42 @@
 ---
 title: Structs
-description: Understand value types and stack allocation in Pace.
+description: Stack-allocated value types with copy semantics, zero heap allocation, and deterministic performance.
 ---
 
-By default, classes in Pace are passed by reference and managed by Automatic Reference Counting (ARC). If you want a lightweight, pass-by-value data structure, you can use the `struct` keyword. 
-
-Structs are entirely stack-allocated and forbid ARC-managed fields, giving you strict control over performance and memory layout.
+When you want lightweight, pass-by-value data structures without heap allocation or ARC overhead, use `struct`.
 
 ## Defining a Struct
 
-You define a struct similarly to a class, but with the `struct` keyword.
-
 ```pace
 struct Point {
-    let x: float
-    let y: float
+    x: float
+    y: float
+}
+
+fn distanceSq(a: Point, b: Point) -> float {
+    let dx = a.x - b.x
+    let dy = a.y - b.y
+    return dx * dx + dy * dy
+}
+
+fn main() {
+    let p1 = Point(x: 1.0, y: 2.0)
+    let p2 = Point(x: 4.0, y: 6.0)
+    println(distanceSq(p1, p2)) // 25.0
 }
 ```
 
+Structs can also hold mutable fields (`var x: int`) and methods, and implement traits via `with`.
+
 ## Value Semantics vs Reference Semantics
 
-The primary distinction between structs and classes in Pace is how they are passed around in memory:
+- **`struct` (Value Type)**: Copying or passing a `struct` copies its fields inline on the stack. Mutating `var p2 = p1; p2.x = 99` leaves `p1.x` untouched.
+- **`class` (Reference Type)**: Passing a `class` shares a reference-counted pointer unless promoted by Escape Analysis, so mutations through one handle are visible through others.
 
-* **Structs (`struct`)** have **value semantics**. When you assign a struct to a new variable or pass it to a function, the entire struct is copied. Because they live on the stack, this copy is extremely fast.
-* **Classes (`class`)** have **reference semantics**. When you assign a class instance to a new variable, you are only copying the reference (pointer) to the heap-allocated object, and incrementing its ARC count.
+## When to Choose `struct` vs `class`
 
-```pace
-// Value Semantics (Struct)
-var p1 = Point(x: 10.0, y: 20.0)
-var p2 = p1 // p2 is a full copy of p1
-
-// Modifying p2 does NOT affect p1!
-```
-
-## When to use Structs
-
-You should prefer structs over classes when:
-- The data structure is small and lightweight (e.g., coordinates, RGB colors, configuration options).
-- You want to ensure the data is not modified elsewhere (since it is passed by value).
-- You want to avoid heap allocation and ARC overhead for maximum performance.
-
-If you need inheritance, shared mutable state, or if the data structure is very large (where copying would be expensive), use a `class` instead.
+| Choose `struct` when... | Choose `class` when... |
+| :--- | :--- |
+| Representing coordinates, colors, ranges, configs, or small payloads | You need shared mutable state or identity |
+| Passing data in hot math/graphics loops | You need inheritance (`extends`) or custom cleanup (`fn deinit()`) |
+| Embedding inside `List<Point>` or `Result<Config, string>` | Building recursive object trees (`Node?`) |

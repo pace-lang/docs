@@ -67,21 +67,23 @@ export function CompileErrorTerminal() {
           <div className="animate-in fade-in slide-in-from-bottom-2 duration-300 mt-4 whitespace-pre">
             {activeTab === "null" && (
               <>
-                <span className="text-rose-400 font-bold">[P3001] Error:</span>{" "}
-                Cannot assign type 'Null' to variable of type 'Int'.{"\n"}
+                <span className="text-rose-400 font-bold">[E001] Error:</span>{" "}
+                Type mismatch: cannot assign 'null' to variable 'id' of type
+                'int'.{"\n"}
                 <span className="text-gray-500"> ╭─[</span> src/main.pace:9:5{" "}
                 <span className="text-gray-500">]</span>
                 {"\n"}
                 <span className="text-gray-500"> │</span>
                 {"\n"}
                 <span className="text-gray-500"> 9 │</span>{" "}
-                <span className="text-rose-300">var</span> id: Int ={" "}
-                <span className="text-rose-400">null</span>;{"\n"}
-                <span className="text-gray-500"> │ ─────────┬─────────</span>
+                <span className="text-rose-300">var</span> id: int ={" "}
+                <span className="text-rose-400">null</span>
                 {"\n"}
-                <span className="text-gray-500"> │ ╰───────────</span>{" "}
+                <span className="text-gray-500"> │ ─────────┬────────</span>
+                {"\n"}
+                <span className="text-gray-500"> │ ╰──────────</span>{" "}
                 <span className="text-rose-400">
-                  Cannot assign type 'Null' to variable of type 'Int'.
+                  use `int?` if this value can be null
                 </span>
                 {"\n"}
                 <span className="text-gray-500">───╯</span>
@@ -91,18 +93,18 @@ export function CompileErrorTerminal() {
             {activeTab === "warning" && (
               <>
                 <span className="text-amber-400 font-bold">
-                  [P5001] Warning:
+                  [W002] Warning:
                 </span>{" "}
-                Function `print_status` does not follow Pace naming convention
+                Function `print_status` should use camelCase naming
                 {"\n"}
-                <span className="text-gray-500"> ╭─[</span> src/main.pace:23:5{" "}
+                <span className="text-gray-500"> ╭─[</span> src/main.pace:23:4{" "}
                 <span className="text-gray-500">]</span>
                 {"\n"}
                 <span className="text-gray-500"> │</span>
                 {"\n"}
                 <span className="text-gray-500"> 23 │ </span>
                 <span className="text-amber-400">╭─▶</span>{" "}
-                <span className="text-rose-300">func</span>{" "}
+                <span className="text-rose-300">fn</span>{" "}
                 <span className="text-blue-300">print_status</span>() {"{"}
                 {"\n"}
                 <span className="text-gray-500"> ┆ ┆ </span>
@@ -116,34 +118,34 @@ export function CompileErrorTerminal() {
                 <span className="text-gray-500"> │ </span>
                 <span className="text-amber-400">╰───────────</span>{" "}
                 <span className="text-amber-400">
-                  Function `print_status` does not follow Pace naming convention
+                  rename `print_status` to `printStatus`
                 </span>
                 {"\n"}
                 <span className="text-gray-500"> │</span>
                 {"\n"}
                 <span className="text-gray-500"> │</span>{" "}
                 <span className="text-emerald-400 font-bold">Help:</span> use
-                camelCase (e.g. `printStatus`){"\n"}
+                camelCase for function and variable names{"\n"}
                 <span className="text-gray-500">────╯</span>
               </>
             )}
 
             {activeTab === "property" && (
               <>
-                <span className="text-rose-400 font-bold">[P3002] Error:</span>{" "}
-                Property 'printStatus' not found on class 'Task'.{"\n"}
+                <span className="text-rose-400 font-bold">[E006] Error:</span>{" "}
+                Unknown field or member 'printStatus' on class 'Task'.{"\n"}
                 <span className="text-gray-500"> ╭─[</span> src/main.pace:51:9{" "}
                 <span className="text-gray-500">]</span>
                 {"\n"}
                 <span className="text-gray-500"> │</span>
                 {"\n"}
-                <span className="text-gray-500"> 51 │</span>{" "}
-                task1.printStatus();{"\n"}
+                <span className="text-gray-500"> 51 │</span> task1.printStatus()
+                {"\n"}
                 <span className="text-gray-500"> │ ────────┬────────</span>
                 {"\n"}
                 <span className="text-gray-500"> │ ╰──────────</span>{" "}
                 <span className="text-rose-400">
-                  Property 'printStatus' not found on class 'Task'.
+                  no member named 'printStatus' on 'Task'
                 </span>
                 {"\n"}
                 <span className="text-gray-500">────╯</span>

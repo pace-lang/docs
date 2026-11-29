@@ -1,78 +1,73 @@
 ---
 title: Classes & Traits
-description: Explore Pace's robust Object-Oriented Programming features.
+description: Reference-counted classes, constructors, fn deinit(), extends inheritance, @override, static members, and traits with default methods.
 ---
 
-Pace provides a comprehensive suite of Object-Oriented tools to help you structure large codebases logically. 
+Classes in Pace model heap-allocated, ARC-managed objects with single inheritance (`extends`), multiple `trait` conformance (`with`), static members, and deterministic cleanup hooks (`fn deinit()`).
 
-## Classes
-
-A `class` acts as a blueprint for an object. Classes in Pace can hold state (properties) and behavior (methods).
+## Defining a Class
 
 ```pace
 class Rectangle {
-    // Properties
     width: int
     height: int
-    
-    // The Constructor
-    fn init(w: int, h: int) {
-        self.width = w
-        self.height = h
+
+    init(width: int, height: int) {
+        self.width = width
+        self.height = height
     }
-    
-    // A Method
+
     fn area() -> int {
         return self.width * self.height
     }
 }
-```
 
-To create an instance of a class, call it like a function:
-
-```pace
-var rect = Rectangle(10, 20)
-println(rect.area()) // Prints: 200
-```
-
-### Destructors (`deinit`)
-
-If your class manages external resources (like network sockets or open files), you can define a custom `func deinit()`. Pace's compiler will automatically invoke this function exactly when the object's reference count drops to 0 and its memory is about to be freed.
-
-```pace
-class FileHandler {
-    fn init() { println("Opened file") }
-    fn deinit() { println("Closed file") }
+fn main() {
+    let rect = Rectangle(10, 20)
+    println(rect.area()) // 200
 }
 ```
 
-### Encapsulation and Privacy
+If a class has no custom `init`, Pace synthesizes a constructor accepting fields by name (`User(name: "Alice", age: 30)`).
 
-By default, all fields and methods in a class are public. You can restrict access to them by prefixing their names with an underscore (`_`). Private members can only be accessed from within the class itself.
+### Deterministic Destructors (`fn deinit()`)
+
+When a class's reference count drops to `0`, Pace runs `fn deinit()` (if defined) before automatically releasing all ARC fields (`string`, `List`, `Map`, nested classes):
 
 ```pace
-class Account {
-    var _balance: int
-    
-    fn init(initial: int) {
-        self._balance = initial
+class Session {
+    id: int
+
+    init(id: int) {
+        self.id = id
+        println("Opened session ${id}")
     }
-    
-    // Public getter
-    fn getBalance() -> int {
-        return self._balance
-    }
-    
-    // Private helper method
-    fn _logTransaction() {
-        println("Transaction logged.")
+
+    fn deinit() {
+        println("Closed session ${self.id}")
     }
 }
 ```
 
-### Inheritance (`extends`)
+### Static Fields & Methods
 
-Classes can inherit properties and methods from a parent class using the `extends` keyword. A subclass invokes its parent's constructor using `super.init(...)` and can override parent methods using the `override` keyword:
+```pace
+class IdGenerator {
+    static var nextId: int = 1
+
+    static fn issue() -> int {
+        let current = IdGenerator.nextId
+        IdGenerator.nextId = current + 1
+        return current
+    }
+}
+```
+
+---
+
+## Inheritance (`extends`) & `@override`
+
+Subclasses inherit parent fields and methods, call `super.init(...)`, and mark overridden methods with `@override`:
 
 ```pace
 class Animal {
@@ -100,61 +95,39 @@ class Dog extends Animal {
         println("${self.name} barks")
     }
 }
-
-fn main() {
-    let dog = Dog("Rex", "German Shepherd")
-    println(dog.name)  // Inherited from Animal: Rex
-    println(dog.breed) // Dog-specific: German Shepherd
-    dog.speak()        // Overridden method: Rex barks
-}
 ```
 
-Pace resolves inherited methods and properties up the entire inheritance tree at compile time.
+> [!NOTE]
+> The legacy `override fn` keyword syntax was removed in v0.5.0 in favor of `@override`. Note also that `static fn` methods cannot use `@override`.
 
-## Traits
+---
 
-A `trait` can define a strict contract (interface) that classes must implement, or it can provide default implementations (mixins) that classes inherit. 
+## Traits & Default Implementations
 
-```pace
-trait Shape {
-    fn area() -> int          // Interface method (no body)
-    fn printName() {          // Mixin method (has body)
-        println("I am a shape.")
-    }
-}
-```
-
-You use the `with` keyword to apply a trait to a `class`, `struct`, or `actor`. If a trait includes interface methods (methods without bodies), the Pace compiler rigorously checks that your struct or class implements all required methods!
+Traits define polymorphic contracts and optional default method bodies:
 
 ```pace
-class Circle with Shape {
-    radius: int
-    
-    fn init(r: int) {
-        self.radius = r
-    }
-    
-    fn area() -> int {
-        return 3 * self.radius * self.radius // Approximate!
-    }
-    
-    fn name() -> string {
-        return "Circle"
+trait Describable {
+    fn title() -> string
+
+    fn summary() -> string {
+        return "Item: ${self.title()}"
     }
 }
-```
 
-### Polymorphism
+class Book with Describable {
+    name: string
 
-Traits allow you to write generic, polymorphic code. Any variable typed as an trait can hold *any* class that implements that trait!
+    init(name: string) {
+        self.name = name
+    }
 
-```pace
-fn printShapeInfo(shape: Shape) {
-    println(shape.name())
-    println("Area is:")
-    println(shape.area())
+    fn title() -> string {
+        return self.name
+    }
 }
 
-var c = Circle(5)
-printShapeInfo(c) // Works perfectly!
+fn showItem(item: Describable) {
+    println(item.summary())
+}
 ```

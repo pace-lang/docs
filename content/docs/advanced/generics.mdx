@@ -1,88 +1,83 @@
 ---
 title: Generics
-description: Write reusable, type-safe, and zero-cost code using type parameters.
+description: Monomorphized generic functions, classes, structs, enums, traits, and type inference in Pace.
 ---
 
-Generics allow you to write functions, classes, and Enums that can operate on any data type while maintaining strict type safety. This prevents you from having to write the exact same code multiple times for different types.
+Generics allow you to write reusable functions, structs, classes, traits, and enums that work across multiple types with complete static safety and zero runtime boxing overhead for primitives and structs.
 
-## True Monomorphization (Zero-Cost Abstractions)
-
-In Pace, generics are **true monomorphizations**. This means that when you use a generic type like `Result<int, string>`, the compiler doesn't use opaque pointers or box the values under the hood. Instead, it generates a unique, highly optimized machine-code version of the type specifically for `int` and `string`.
-
-This guarantees **zero-cost abstractions**: your generic code runs just as fast as if you had hand-written specialized versions for each type, and you can safely pass generic structs by-value into C-FFI functions!
-
-> [!NOTE]
-> Because Pace dynamically monomorphizes types during type-checking, our native Language Server Protocol (LSP) flawlessly resolves generics in real-time. Hovering over a generic method or requesting auto-completion will always display the correctly inferred concrete types instead of abstract placeholders.
-
-## Generic Classes
-
-A classic example of a generic type is a `Box` wrapper. Instead of creating `IntBox` and `StringBox`, you define one generic `Box<T>` where `T` is a placeholder for the type.
+## Generic Functions & Type Inference
 
 ```pace
-class Box<T> {
-    var item: T
-
-    fn init(item: T) {
-        self.item = item
-    }
-
-    fn getItem() -> T {
-        return self.item
-    }
-}
-```
-
-To use the generic class, you specify the type when you instantiate it:
-
-```pace
-let intBox = Box<int>(10)
-println(intBox.getItem())
-
-// intBox.item = "Hello" // Compiler Error: Expected int, got string
-```
-
-## Generic Functions
-
-Functions can also take type parameters.
-
-```pace
-fn firstElement<T>(arr: [T]): T? {
-    if arr.length() == 0 {
+fn firstOrNull<T>(items: List<T>) -> T? {
+    if items.isEmpty {
         return null
     }
-    return arr[0]
+    return items[0]
+}
+
+fn main() {
+    let nums = [10, 20, 30]
+    let first = firstOrNull(nums) // T inferred as int -> int?
+    println(first ?? -1)
 }
 ```
 
-Pace's compiler is smart enough to **infer** the type parameter `T` when you call the function, so you usually don't need to specify it manually:
+Multiple type parameters work across structs, classes, and functions:
 
 ```pace
-let numbers = [1, 2, 3]
-let firstNum = firstElement(numbers) // T is inferred as int!
-```
+struct Pair<A, B> {
+    first: A
+    second: B
+}
 
-## Generic Enums & Pattern Matching
-
-The standard library extensively uses generic Enums, such as `Option<T>` and `Result<T, E>`. 
-
-Because of monomorphization, when you pattern match on a generic Enum, you can explicitly provide the generic arguments to the variant to ensure absolute type safety:
-
-```pace
-var response: Result<int, string> = fetchData()
-
-match response {
-    ok(data) => println("Data: ${data}")
-    error(err) => println("Error: ${err}")
+fn swapPair<A, B>(p: Pair<A, B>) -> Pair<B, A> {
+    return Pair<B, A>(first: p.second, second: p.first)
 }
 ```
 
-### Error Bubbling (`?` operator)
-Dealing with `Result<T, E>` is frictionless using the postfix `?` operator. This operator elegantly unpacks the `Ok` payload or returns early with the `Err` if the expression evaluates to an error.
+---
+
+## Generic Classes & Traits
 
 ```pace
-fn fetchAndProcess() -> Result<string, Error> {
-    // If fetch fails, the error is immediately returned!
-    let data = fetch()?
-    return ok(process(data))
+trait Container<T> {
+    fn get() -> T
+}
+
+class Box<T> with Container<T> {
+    var value: T
+
+    init(value: T) {
+        self.value = value
+    }
+
+    fn get() -> T {
+        return self.value
+    }
+}
+
+fn main() {
+    let intBox = Box<int>(42)
+    println(intBox.get())
 }
 ```
+
+Generic classes can also express recursive optional links such as `class Node<T> { value: T; next: Node<T>? }`.
+
+---
+
+## Generic Traits & Constraints
+
+Pace supports multi-parameter generics and trait constraints in function/type parameters:
+
+```pace
+trait Printable {
+    fn show() -> string
+}
+
+fn printItem<T: Printable>(item: T) {
+    println(item.show())
+}
+```
+
+Every concrete instantiation (`Box<int>`, `Pair<string, int>`, `Result<ProcessOutput, string>`, `Map<int, float>`) is monomorphized at compile time across `pace-ty`, `pace-mir`, and `pace-codegen`.

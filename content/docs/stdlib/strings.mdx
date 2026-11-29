@@ -1,45 +1,68 @@
 ---
 title: Strings & StringBuilder
-description: Native string properties, methods, interpolation, and StringBuilder.
+description: Native UTF-8 string methods, number parsing (toInt, toFloat), character access, interpolation, and StringBuilder.
 ---
 
-Strings in Pace are UTF-8 encoded, ARC-managed, and available directly in the prelude (no import required).
+Strings in Pace are UTF-8 encoded, ARC-managed, content-compared (`==` / `!=`), and available in the prelude without any import.
 
 ## Interpolation
 
-Embed variables or expressions directly using Dart-style `$var` and `${expr}` syntax:
+Embed identifiers or arbitrary expressions with `$var` and `${expr}` (use `\$` for a literal dollar sign):
 
 ```pace
 let name = "Pace"
-let ver = 5
-println("Hello, $name v0.$ver! 2+3=${2 + 3}")
+let ver = 6
+println("Hello, $name v0.$ver! Next=${ver + 1}")
 ```
 
 ## Properties & Methods
 
 ```pace
-let s = "  Hello, Pace World!  "
+let s = "  Hello, Pace!  "
+println(s.len())                         // 16
+println(s.isEmpty)                       // false
+println(s.isNotEmpty)                    // true
 
-println(s.len())                 // 22
-println(s.isEmpty)               // false
-println(s.isNotEmpty)            // true
+let clean = s.trim()                     // "Hello, Pace!"
+println(clean.startsWith("Hello"))       // true
+println(clean.endsWith("!"))             // true
+println(clean.contains("Pace"))          // true
+println(clean.indexOf("Pace"))           // 7
+println(clean.slice(7, 11))              // "Pace"
+println(clean.toLower())                 // "hello, pace!"
+println(clean.toUpper())                 // "HELLO, PACE!"
+println(clean.replace("Pace", "World"))  // "Hello, World!"
 
-let clean = s.trim()             // "Hello, Pace World!"
-println(clean.startsWith("Hello")) // true
-println(clean.endsWith("World!"))  // true
-println(clean.contains("Pace"))    // true
-println(clean.indexOf("Pace"))     // 7
-println(clean.slice(7, 11))        // "Pace"
-println(clean.toLower())           // "hello, pace world!"
-println(clean.toUpper())           // "HELLO, PACE WORLD!"
-println(clean.replace("World", "Lang")) // "Hello, Pace Lang!"
-
-let parts = "a,b,c".split(",")     // ["a", "b", "c"]
+let parts = "a,b,c".split(",")           // ["a", "b", "c"]
 ```
+
+### Character Inspection (`charAt`, `chars`) — New in v0.6.0
+
+```pace
+let first = "pace".charAt(0)             // string? -> "p"
+let outOfBounds = "pace".charAt(99)      // null
+let letters = "abc".chars()              // List<string> -> ["a", "b", "c"]
+```
+
+### Number Parsing (`toInt`, `toFloat`) — New in v0.6.0
+
+Parse strings safely with `Result<int, string>` and `Result<float, string>`:
+
+```pace
+fn parseNumbers() -> Result<Unit, string> {
+    let port = "8080".toInt()?           // 8080
+    let neg = " -42 ".toInt()?           // -42
+    let pi = "3.14159".toFloat()?        // 3.14159
+    println("port=${port}, neg=${neg}, pi=${pi}")
+    return ok()
+}
+```
+
+Invalid or empty inputs return `error(...)` (`"12abc".toInt().isError() == true`).
 
 ## `StringBuilder`
 
-Use `StringBuilder` for $O(N)$ incremental string construction:
+Use `StringBuilder` for fast linear-time string accumulation:
 
 ```pace
 let sb = StringBuilder()
@@ -51,7 +74,3 @@ let result = sb.toString() // "Fast + Safe"
 println("len=${sb.len()}, empty=${sb.isEmpty}")
 sb.clear()
 ```
-
-## String Equality
-
-String equality (`==` and `!=`) compares UTF-8 byte content in $O(1)$ fast-path length/pointer check followed by `memcmp`.

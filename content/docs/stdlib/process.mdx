@@ -1,18 +1,38 @@
 ---
 title: Process
-description: Access CLI arguments, current working directory, and process exit.
+description: CLI arguments, working directory, process exit, shell execution, and captured stdout/stderr via ProcessOutput.
 ---
 
-The built-in `process` module exposes CLI arguments (`argc`/`argv`), working directory inspection, and clean process termination.
+Import `process` to inspect CLI arguments, execute commands directly or capture output streams cleanly, and terminate with exit codes.
 
 ```pace
 import process as process
 
-let argv = process.args() // List<string>
-println("Program: ${argv[0]}")
-println("CWD: ${process.cwd()}")
+fn runSubprocesses() -> Result<Unit, string> {
+    let argv = process.args()
+    println("Executable: ${argv[0]}, CWD: ${process.cwd()}")
 
-if argv.len() < 1 {
-    process.exit(1) // Returns Never
+    // Execute command forwarding stdio and return its exit code
+    let code = process.exec("true")?
+    assert(code == 0)
+
+    // Execute and capture exit code, stdout, and stderr separately
+    let out = process.run("echo hello_out && echo hello_err 1>&2")?
+    println("Exit=${out.code}, Out=${out.stdout.trim()}, Err=${out.stderr.trim()}")
+    return ok()
+}
+
+fn main() {
+    let res = runSubprocesses()
+    if res.isError() {
+        process.exit(1) // Return type: Never
+    }
 }
 ```
+
+## API Reference
+- `process.args() -> List<string>`
+- `process.cwd() -> string`
+- `process.exit(code: int) -> Never`
+- `process.exec(cmd: string) -> Result<int, string>`
+- `process.run(cmd: string) -> Result<ProcessOutput, string>` where `class ProcessOutput` exposes `code: int`, `stdout: string`, and `stderr: string`.

@@ -1,97 +1,73 @@
 ---
 title: Control Flow
-description: Learn the design philosophy behind Pace's branching and loop mechanics.
+description: Conditional expressions, while and for-in loops, break/continue with RAII safety, and exhaustive match expressions.
 ---
 
-Pace provides a deliberately small, strictly typed set of control flow mechanics. The syntax is C-like but eliminates the implicit, error-prone behaviors found in older languages.
+Pace provides explicit, predictable control flow with strict boolean conditions, iterator loops, and exhaustive `match` expressions.
 
-## Conditional Branching (`if` / `else`)
+## Conditionals (`if` / `else if` / `else`)
 
-The `if` statement allows you to execute blocks of code conditionally. 
+Conditions must evaluate strictly to `bool`—Pace rejects truthy/falsy coercions like `if (0)` at compile time:
 
 ```pace
-var statusCode = 404
+let statusCode = 404
 
-if (statusCode == 200) {
-    println("Request successful!")
-} else if (statusCode == 404) {
-    println("Error: Resource not found.")
+if statusCode == 200 {
+    println("OK")
+} else if statusCode == 404 {
+    println("Not Found")
 } else {
-    println("Unknown status.")
+    println("Unexpected status: ${statusCode}")
 }
 ```
 
-### Why Strict Booleans?
-In languages like JavaScript or Python, you can write `if (myString)` or `if (0)` relying on implicit "truthy" or "falsy" coercions. This is a massive source of logical bugs. 
+`if ... else` can also evaluate as an expression:
 
-**The Rationale:** Pace demands explicit intent. The condition in an `if` statement must strictly evaluate to a `bool` type. `if (0)` is a compiler error in Pace. You must write `if (count != 0)`. This forces the developer to declare exactly what condition they care about, leaving zero ambiguity for the next person reading the code.
+```pace
+let label = if statusCode == 200 { "ok" } else { "error" }
+```
 
 ---
 
-## Loops
-
-Pace provides two fundamental loop types: `while` and `for`.
+## Loops (`while` and `for ... in`)
 
 ### `while` Loops
-Use `while` loops for manual, condition-based iteration.
 
 ```pace
 var attempts = 0
-var maxAttempts = 3
-
-while (attempts < maxAttempts) {
-    println("Attempting connection...")
+while attempts < 3 {
+    println("Attempt #${attempts + 1}")
     attempts = attempts + 1
 }
 ```
 
+### `for ... in` Loops
 
-### `loop` Loops
-When you need an infinite loop or a loop where the break condition is complex, use the `loop` keyword. It is cleaner than `while (true)`.
-
-```pace
-var count = 0
-loop {
-    count = count + 1
-    if count >= 10 {
-        break
-    }
-}
-```
-
-### `for` Loops
-For iterating over collections, Pace replaces the traditional, error-prone C-style `for(int i=0; i<length; i++)` loop with the highly readable `for ... in` iterator loop.
+Iterate safely over `List<T>`, `Set<T>`, and `Map<K, V>` without manual index arithmetic or off-by-one bugs:
 
 ```pace
-var servers = ["US-East", "EU-West", "AP-South"]
+let servers = ["us-east", "eu-west", "ap-south"]
 
 for server in servers {
-    println("Pinging ")
-    println(server)
+    println("Pinging ${server}...")
 }
 ```
 
-**The Rationale:** Off-by-one errors in traditional C loops are incredibly common and often lead to buffer overflows. By forcing developers to use the `for ... in` construct, Pace completely eliminates out-of-bounds indexing errors during iteration. Under the hood, Pace natively desugars `for` loops into method calls to `.iter()` and `.next()` pulled from standard library interfaces, allowing any custom class implementing `Iterable<T>` to be seamlessly iterated!
+### `break` and `continue`
 
-### Loop Control: `break` and `continue`
-You can modify the behavior of any loop using `break` and `continue`.
-
-- **`break`**: Immediately exits the innermost loop.
-- **`continue`**: Skips the rest of the current iteration and jumps to the next condition check.
+`break` and `continue` automatically clean up loop-local ARC values (`class`, `List`, `Map`, `Set`, `string`) before branching:
 
 ```pace
-var numbers = [1, 2, 3, 4, 5, 6]
+let numbers = [1, 2, 3, 4, 5, 6]
 
 for num in numbers {
-    if (num % 2 == 0) {
-        continue // Skip even numbers
+    if num % 2 == 0 {
+        continue
     }
-    
-    if (num > 4) {
-        break // Stop searching once we pass 4
+    if num > 4 {
+        break
     }
-    
-    println(num) // Only prints 1 and 3
+    println(num) // Prints 1, then 3
 }
 ```
 
@@ -99,46 +75,29 @@ for num in numbers {
 
 ## Pattern Matching (`match`)
 
-Pace includes a powerful `match` expression, which entirely replaces the traditional `switch` statement found in other languages.
-
-### Why `match` instead of `switch`?
-Traditional `switch` statements have a severe flaw: "fall-through". If you forget a `break` keyword, execution silently falls into the next case, causing notoriously hard-to-find bugs. Furthermore, `switch` statements are not checked for exhaustiveness.
-
-**The Rationale:** Pace's `match` is strictly exhaustive. The compiler will refuse to build your code if you fail to handle every possible scenario! It also completely eliminates fall-through.
-
-`match` is incredibly powerful when used alongside **Algebraic Data Types (Enums)**, as it safely unpacks the internal data.
+`match` replaces fall-through `switch` statements with compile-time exhaustiveness checking across enums, `Result<T, E>`, integers, and strings.
 
 ```pace
 enum Message {
     Quit,
     Write(string),
-    Move(int, int)
+    Move(int, int),
 }
 
-let msg = Message.Write("Hello Pace!")
-
-// The compiler guarantees you handle every variant!
-match msg {
-    Message.Quit => {
-        println("Quitting...")
-    }
-    Message.Write(text) => {
-        // 'text' is safely extracted from the enum
-        println("Writing: ")
-        println(text)
-    }
-    Message.Move(x, y) => {
-        println("Moving coordinates")
+fn describe(msg: Message) -> string {
+    return match msg {
+        Message.Quit => "quitting",
+        Message.Write(text) => "writing: ${text}",
+        Message.Move(x, y) => "moving (${x}, ${y})"
     }
 }
 ```
 
-### `match` as an Expression
-Because `match` evaluates to a value (it is an *expression*, not just a statement), you can cleanly assign its result directly to a variable. This eliminates the need for temporary mutable variables.
+You can also use `_` as a catch-all wildcard arm:
 
 ```pace
 let isExit = match msg {
-    Message.Quit => true
-    _ => false // The wildcard '_' acts as a default fallback
+    Message.Quit => true,
+    _ => false
 }
 ```

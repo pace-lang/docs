@@ -1,14 +1,27 @@
 ---
 title: OS
-description: Query host operating system information.
+description: Query host operating system name, CPU architecture, directories, CPU count, and process ID.
 ---
 
-The built-in `os` module exposes host operating system metadata.
-
-## System Information
+Import `os` to inspect host platform metadata across Linux, macOS, and Windows:
 
 ```pace
 import os
 
-println("Running on: ${OS.name()}") // "linux", "macos", or "windows"
+fn main() {
+    println("OS: ${OS.name()}")                    // "linux", "macos", or "windows"
+    println("Arch: ${OS.arch()}")                  // e.g. "x86_64", "aarch64"
+    println("CPUs: ${OS.cpus()}")                  // Logical processor count (>= 1)
+    println("PID: ${OS.pid()}")                    // Current process ID
+    println("Temp: ${OS.tempDir()}")               // OS temporary directory path
+    println("Home: ${OS.homeDir() ?? "unknown"}")  // Optional string?
+}
 ```
+
+## API Reference
+- `OS.name() -> string`
+- `OS.arch() -> string`
+- `OS.homeDir() -> string?`
+- `OS.tempDir() -> string`
+- `OS.cpus() -> int`
+- `OS.pid() -> int`

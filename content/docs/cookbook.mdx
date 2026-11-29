@@ -1,0 +1,194 @@
+---
+title: Examples & Cookbook
+description: Complete, real-world Pace v0.6.0 examples showcasing stdlib APIs, selective imports, generics/traits, and isolated multi-actor pipelines.
+---
+
+Every example below uses verified **Pace v0.6.0** syntax and standard library modules.
+
+---
+
+## 1. File, Directory, Path & Shell Inspector CLI
+
+Combines `io` (`File`, `Directory`, `Path`), `os`, `env`, `process.run`, `Result<T, E>`, and `?` propagation:
+
+```pace title="src/main.pace"
+import io
+import os
+import env as env
+import process as process
+
+fn inspectWorkspace(workDir: string) -> Result<Unit, string> {
+    if !Directory.exists(workDir) {
+        let _ = Directory.make(workDir)?
+    }
+
+    let reportFile = Path.join(workDir, "report.txt")
+    let _ = File.writeText(reportFile, "Host: ${OS.name()} (${OS.arch()})\n")?
+    let _ = File.appendText(reportFile, "CPUs: ${OS.cpus()}, PID: ${OS.pid()}\n")?
+
+    let size = File.size(reportFile)?
+    println("Wrote ${Path.basename(reportFile)} (${size} bytes) in ${Path.dirname(reportFile)}")
+
+    let shell = process.run("echo pace_ready && uname -m")?
+    if shell.code == 0 {
+        println("Subprocess stdout: ${shell.stdout.trim()}")
+    }
+
+    let entries = Directory.list(workDir)?
+    println("Entries in workspace: ${entries.join(", ")}")
+
+    let envCount = env.vars().len()
+    println("Environment variables visible: ${envCount}")
+
+    let _ = Directory.remove(workDir)?
+    return ok()
+}
+
+fn main() {
+    let target = Path.join(OS.tempDir(), "pace_cookbook_demo")
+    let res = inspectWorkspace(target)
+    if res.isOk() {
+        println("Done cleanly!")
+    } else {
+        eprintln("Workspace inspection failed")
+    }
+}
+```
+
+---
+
+## 2. Selective Imports & Barrel Module Architecture
+
+Keep package APIs clean with `private`, `show` / `hide`, and `export import`:
+
+```pace title="src/domain/user.pace"
+struct UserConfig {
+    retries: int
+    timeoutMs: int
+}
+
+class User {
+    name: string
+    email: string?
+
+    init(name: string, email: string?) {
+        self.name = name
+        self.email = email
+    }
+
+    fn displayLabel() -> string {
+        let addr = self.email ?? "no-email"
+        return "${self.name} <${addr}>"
+    }
+}
+
+private fn internalSecretHash(s: string) -> int {
+    return s.len() * 31
+}
+```
+
+```pace title="src/domain.pace"
+// Re-export only User and UserConfig as the public barrel surface
+export import domain.user show User, UserConfig
+
+fn packageTag() -> string {
+    return "domain-v1"
+}
+```
+
+```pace title="src/main.pace"
+import domain
+
+fn main() {
+    let cfg = UserConfig(retries: 3, timeoutMs: 2500)
+    let u = User("Alice", "alice@pace-lang.org")
+    println("${u.displayLabel()} [${packageTag()}, retries=${cfg.retries}]")
+}
+```
+
+---
+
+## 3. Concurrent Multi-Actor Worker Pipeline
+
+Use `actor` instances with detached fire-and-forget messages and `await` synchronization inside an `async fn main()`:
+
+```pace title="src/main.pace"
+actor MetricsAggregator {
+    var processed: int = 0
+    var sumLatency: int = 0
+
+    fn record(ms: int) {
+        self.processed = self.processed + 1
+        self.sumLatency = self.sumLatency + ms
+    }
+
+    fn summary() -> string {
+        let avg = if self.processed > 0 { self.sumLatency / self.processed } else { 0 }
+        return "processed=${self.processed}, avg=${avg}ms"
+    }
+}
+
+async fn runWorker(agg: MetricsAggregator, batchSize: int) -> Future<Unit> {
+    var i = 0
+    while i < batchSize {
+        agg.record(i % 25) // Detached concurrent message dispatch
+        i = i + 1
+    }
+}
+
+async fn main() -> Future<Unit> {
+    let agg = MetricsAggregator()
+    await runWorker(agg, 5000)
+    let report = await agg.summary()
+    println(report)
+}
+```
+
+---
+
+## 4. Generic Trait Pipeline & Exhaustive Pattern Matching
+
+Combine monomorphized generic types, traits, inheritance (`extends`), `@override`, and ADTs:
+
+```pace title="src/main.pace"
+enum JobStatus {
+    Pending,
+    Running(int),
+    Completed(string),
+    Failed(string),
+}
+
+trait Formatter<T> {
+    fn format(value: T) -> string
+}
+
+class StatusPrinter with Formatter<JobStatus> {
+    prefix: string
+
+    init(prefix: string) {
+        self.prefix = prefix
+    }
+
+    fn format(value: JobStatus) -> string {
+        let body = match value {
+            Pending => "waiting in queue",
+            Running(pct) => "running (${pct}%)",
+            Completed(out) => "ok: ${out}",
+            Failed(reason) => "failed: ${reason}"
+        }
+        return "${self.prefix}: ${body}"
+    }
+}
+
+fn main() {
+    let printer = StatusPrinter("[CI]")
+    let states = [
+        JobStatus.Pending,
+        JobStatus.Running(65),
+        JobStatus.Completed("38 tests passed")
+    ]
+    for st in states {
+        println(printer.format(st))
+    }
+}
+```

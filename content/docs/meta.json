@@ -7,6 +7,9 @@
     "structures",
     "safety",
     "stdlib",
-    "advanced"
+    "advanced",
+    "cookbook",
+    "benchmarks",
+    "comparisons"
   ]
 }

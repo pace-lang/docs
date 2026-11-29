@@ -1,68 +1,83 @@
 ---
 title: Package Management
-description: Managing dependencies and publishing packages in Pace.
+description: Installing, updating, auditing, bundling, and publishing SemVer packages with pace and pace.lock.
 ---
 
-Pace comes with a built-in package manager that makes sharing and using external code incredibly easy. 
-
-All of your project's dependencies are tracked in the `pace.toml` file at the root of your project, and their exact versions are locked via a lockfile for reproducible builds.
+Pace manages dependencies declaratively in `pace.toml`, locks exact resolved versions and SHA-256 checksums in `pace.lock`, and caches packages locally under `~/.pace` (`PACE_HOME`).
 
 ## Managing Dependencies
 
-### Adding a Package
-
-To add a new dependency from the official Pace registry, use the `pace add` command:
+### Adding Dependencies
 
 ```bash title="Terminal"
-pace add http
+# Latest SDK-compatible stable version
+pace add json_parser
+
+# Specific SemVer constraint
+pace add json_parser --version "^1.2.0"
+
+# Development/test-only dependency
+pace add test_helpers --dev
 ```
 
-This will automatically:
-1. Fetch the latest compatible version of the `http` package.
-2. Add it to the `[dependencies]` section in your `pace.toml`.
-3. Update your lockfile.
-
-### Removing a Package
-
-If you no longer need a dependency, you can remove it using `pace remove`:
+### Installing From `pace.toml` / `pace.lock`
 
 ```bash title="Terminal"
-pace remove http
+pace install
 ```
 
-### Fetching Dependencies
+- Uses `pace.lock` and your local `~/.pace` cache first so repeated installs work offline without unnecessary network round-trips.
+- Automatically downloads missing packages concurrently.
+- Validates diamond dependencies by intersecting `VersionReq` ranges across all transitive dependents and catching dependency cycles.
+- Supports local `{ path = "../my_lib" }` dependencies (including transitive dependency chains).
 
-When you clone an existing Pace project, you need to download its dependencies before you can build it. The `pace fetch` command reads your `pace.toml` and lockfile to download exactly what you need.
+### Checking Outdated & Updating Packages
 
 ```bash title="Terminal"
-pace fetch
+# Check available updates respecting SDK and lock constraints
+pace outdated
+
+# Update within pace.toml constraints (rewrites pace.lock)
+pace update
+
+# Upgrade dependencies to the latest compatible versions (updates pace.lock & pace.toml)
+pace update --latest
 ```
 
-*(Note: Running `pace build` or `pace run` will also automatically fetch missing dependencies!)*
+### Removing Dependencies
 
-## Publishing Packages
+```bash title="Terminal"
+pace remove json_parser
+```
 
-If you've built something great, you can share it with the world on the official Pace package registry!
+---
+
+## Publishing a Package
 
 ### 1. Authenticate
-
-Before you can publish, you must authenticate your CLI with the registry using your account credentials:
 
 ```bash title="Terminal"
 pace login
 ```
 
-### 2. Publish
+Your credentials are stored securely with restrictive file permissions (`0600` on Unix) under `~/.pace`. Use `pace logout` to clear credentials.
 
-Once you're logged in, you can publish your package. Ensure your `pace.toml` has the correct `name` and `version`, as well as the newly required fields:
-- `description`: A brief summary of your package.
-- `license`: e.g. "MIT" or "Apache-2.0".
-- `authors`: A list of authors.
-- `repository`: A URL to the source code repository.
-- `[sdk] pace`: The required Pace SDK version constraint (e.g. `>=0.1.0`).
+### 2. Meet Publishing Requirements
+
+Before packaging, `pace publish` enforces strict quality checks:
+- Valid package name (`validate_package_name`), valid SemVer `package.version`, and valid `[environment].sdk` constraint.
+- Required metadata in `pace.toml`: `description`, `license`, `authors`, `repository`.
+- `CHANGELOG.md` exists and includes a heading matching `package.version`.
+- `src/lib.pace` or `src/main.pace` exists and passes full type checking.
+- No local `path` dependencies are present in `[dependencies]` or `[dev-dependencies]`.
+- Honors `.gitignore` rules while excluding `.env*`, `target/`, and `build/`, and builds tarballs cleanly in memory.
+
+### 3. Dry-Run or Publish
 
 ```bash title="Terminal"
+# Validate manifest, changelog, typecheck, and bundle size without uploading
+pace publish --dry-run
+
+# Publish to the registry
 pace publish
 ```
-
-This command will rigorously verify your package by type-checking the main entry point AND every file in your `tests/` and `examples/` folders. If everything passes, it will bundle the source code and upload it to the registry. Your package will then be immediately available for others to install via `pace add <your-package-name>`!

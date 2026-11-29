@@ -46,13 +46,12 @@ This dramatically improves code readability and reduces duplication if the same 
 One of the best benefits of type aliases in Pace is that the compiler preserves the alias name when generating error messages.
 
 ```pace
-type Matrix = [[float]]
+type Matrix = List<List<float>>
 
-fn multiply(a: Matrix, b: Matrix) -> Matrix { ... }
-
-// If you pass the wrong type, the compiler error will say:
-// ERROR: Expected 'Matrix', got 'string'
-// (Instead of saying: Expected '[[float]]', got 'string')
+fn multiply(a: Matrix, b: Matrix) -> Matrix {
+    // ...
+    return a
+}
 ```
 
 This makes debugging heavily nested collections or complex generics significantly easier to understand at a glance.

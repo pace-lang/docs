@@ -1,0 +1,127 @@
+---
+title: "Pace v0.6.0 - Selective Imports, Stdlib Expansion, 26.9x Faster Classes & 3.7x Faster Actors"
+description: Announcing Pace v0.6.0! Featuring import show/hide filters and export import barrel re-exports, major File/Directory/Path/Process/OS/String stdlib expansion, MIR optimizations (@inline, CopyPropagator, BranchSimplifier, TreeShaker), 3.7x faster actors, and hardened package management & LSP tooling.
+date: 2026-11-29
+tags: ["release", "v0.6", "imports", "stdlib", "performance", "lsp"]
+draft: false
+---
+
+We are thrilled to announce **Pace v0.6.0**! 🎉
+
+While v0.5.0 laid the foundation with `Result<T, E>`, block-level RAII, and our initial Escape Analysis pass, **v0.6.0** turns Pace into a cohesive, production-ready systems and application platform: selective module imports and barrel re-exports, a dramatically expanded standard library, whole-program MIR optimizations, **26.9x faster class instantiation** and **3.7x faster / 6.3x lighter actor message passing**, cross-file IDE intelligence, and a hardened package ecosystem.
+
+---
+
+## 📦 Selective Imports (`show` / `hide`), Barrel Re-Exports & Cycle Diagnostics
+
+Organizing large codebases cleanly requires precise control over module namespaces. Pace v0.6.0 introduces Dart-inspired `show` / `hide` filters, `export import` barrel files, and crystal-clear circular-import chain diagnostics:
+
+```pace title="src/barrel.pace"
+// Re-export only the public API surface consumers need
+export import internal.user show User, authenticate
+```
+
+```pace title="src/main.pace"
+import barrel
+import internal.math as math hide _deprecatedHelper
+import internal.config show loadPort
+
+fn main() {
+    let port = loadPort()
+    let area = math.circleArea(radius: 4.0)
+    println("Port ${port}, area ${area}")
+}
+```
+
+- **Scoped Exports (`exported_symbols`)**: Non-export `import` statements no longer leak transitively to downstream importers—only declarations defined in a module or explicitly re-exported via `export import` form its public surface.
+- **Compile-Time Validation**: Referencing a missing or `private` symbol in `show`, or accessing a hidden member on an alias, triggers an immediate compiler error.
+- **Full Cycle Diagnostics**: Circular dependencies now report the exact cycle path instead of a single module name (e.g., `Circular import detected: a -> b -> c -> a`).
+
+---
+
+## 📚 Major Standard Library Expansion
+
+Building CLIs, scripts, build tools, and developer utilities in Pace now works out of the box without third-party wrappers:
+
+### String Parsing & Inspection
+```pace
+let port = "8080".toInt()?        // Result<int, string>
+let ratio = "3.14".toFloat()?     // Result<float, string>
+let first = "Pace".charAt(0)      // string? -> "P"
+let letters = "abc".chars()       // List<string> -> ["a", "b", "c"]
+```
+
+### Files, Directories & Paths (`io`)
+- **`File`**: `File.appendText(path, text)`, `File.remove(path)`, `File.copy(src, dst)`, `File.move(src, dst)`, `File.size(path)`
+- **`Directory`**: `Directory.list(path) -> Result<List<string>, string>`, `Directory.remove(path) -> Result<Unit, string>`
+- **`Path`**: `Path.join(a, b)`, `Path.dirname(path)`, `Path.basename(path)`, `Path.ext(path)`
+
+### Processes, Environment & OS (`process`, `env`, `os`)
+```pace title="src/sysinfo.pace"
+import io
+import os
+import env as env
+import process as process
+
+fn main() -> Result<Unit, string> {
+    let info = process.run("uname -s")?
+    if info.code == 0 {
+        println("Kernel: ${info.stdout.trim()}")
+    }
+    println("Arch: ${OS.arch()}, CPUs: ${OS.cpus()}, PID: ${OS.pid()}")
+    println("Temp: ${OS.tempDir()}, Home: ${OS.homeDir() ?? "unknown"}")
+
+    let vars = env.vars()
+    println("Env count: ${vars.len()}")
+    env.remove("TEMP_TOKEN")
+    return ok()
+}
+```
+
+---
+
+## ⚡ Compiler Optimizations & Runtime Speedups
+
+Pace v0.6.0 ships four major upgrades across `pace-mir`, `pace-codegen`, and `runtime/src/concurrency.c`:
+
+1. **`@inline` Expansion (`MirInliner`)**: Annotated hot helper functions inline cleanly at MIR level before downstream optimizations run.
+2. **`CopyPropagator` & `BranchSimplifier`**: Eliminates redundant temporary copies, folds constant conditions, and collapses unconditional `goto` chains.
+3. **Whole-Program `TreeShaker`**: Prunes unreachable `MirFunction`s and unused class/vtable metadata prior to C emission.
+4. **In-Place Heap Object Initialization**: Emits direct `pace_alloc` + field writes without intermediate stack compound-literal copies.
+5. **Leaner, Faster Actors**: Allocates `ucontext_t` lazily only for stackful fibers, batch-drains mailboxes inside `worker_thread_main`, avoids `__AsyncEnv` heap allocations for single-`self` actor methods, and uses detached dispatch for `void` actor calls.
+
+### Measured Benchmark Improvements (Linux x86_64, Ryzen 7 7730U, GCC `-O3` + `mimalloc`)
+
+| Benchmark | Pace v0.4.0 | Pace v0.6.0 | Speedup & Memory Impact |
+| :--- | :--- | :--- | :--- |
+| **Classes (`N = 1M`)** | 25.90 ms / 65.9 MB | **0.963 ms / 15.51 MB** | **26.9x faster**, 4.2x less RAM |
+| **Actors (`N = 100K msgs`)** | 112.56 ms / 111.6 MB | **30.555 ms / 17.65 MB** | **3.7x faster**, 6.3x less RAM |
+| **Fibonacci (`fib(35)`)** | — | **17.905 ms** | **#1 fastest** across 7 languages (ahead of Zig, Rust, Go, Dart) |
+| **Tight Loops (`N = 10M`)** | 1.17 ms | **0.887 ms** | Ahead of Rust (`1.08 ms`), 4.8x faster than Go |
+
+Explore interactive charts and full comparisons against **Rust, Zig, Go, Dart, Java, and Python** on the new [Benchmarks & Performance](/docs/benchmarks) and [Language Comparisons](/docs/comparisons) pages!
+
+---
+
+## 🛠️ Faster `pace test`, Cross-File LSP & Hardened Package Management
+
+- **Cached Parallel Tests (`pace test`)**: C runtime headers/archive are extracted once per process and compiled test binaries are cached via SHA-256 content hashes over compiler, runtime, flags, and sources. Added `--verbose` (`-v`), `--release`, and `assertOk` / `assertErr` / `assertContains` in `std/test.pace`.
+- **Cross-File LSP Diagnostics**: Fixed exact UTF-16 identifier squiggle ranges (`async fn`, locals, functions) and analyzed `.pace` files in their package/caller context (`src/main.pace`, `src/lib.pace`, sibling callers) so library public exports don't trigger false unused warnings.
+- **Robust & Faster `pace-pkg`**: Local-cache-first lock resolution, pooled HTTP clients, concurrent downloads and `outdated` checks, strict SemVer diamond constraint intersection with cycle detection, `pace update` / `--latest` constraint fidelity, `--dry-run` publishing with `CHANGELOG.md` + SDK checks, and archive path-traversal/symlink/gzip-bomb hardening.
+- **ARC & Type-System Stability**: Resolved closure capture destructors, mutable box sizing, `break`/`continue` loop scope cleanups, `List<float>`/`Map<float, V>`/`Set<float>` hashing & boxing, `async fn` return boxing (`float`, `struct`, `enum`, `int?`), and generic trait bounds.
+
+---
+
+## 🚀 Upgrade Today
+
+### Linux & macOS
+```bash
+curl -fsSL https://raw.githubusercontent.com/pace-lang/pace/main/installer/install.sh | bash
+```
+
+### Existing Installations
+```bash
+pace upgrade
+```
+
+Dive into the updated [Modules & Imports Guide](/docs/advanced/modules-and-imports), [Standard Library Reference](/docs/stdlib/io), [Benchmarks](/docs/benchmarks), and [Language Comparisons](/docs/comparisons)!

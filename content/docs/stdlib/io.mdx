@@ -1,50 +1,93 @@
 ---
-title: IO
-description: Console, file system, and directory operations in Pace.
+title: IO (File, Directory & Path)
+description: Console I/O, file read/write/append/copy/move/size/remove, directory management, and cross-platform Path helpers.
 ---
 
-The built-in `io` module provides console output and safe file/directory operations backed by `Result<T, string>`.
+Import `io` for console diagnostics/input (`eprintln`, `readLine`), safe `File` & `Directory` operations returning `Result`, and `Path` utilities.
 
-## Console Output & Input
+## Console Input & Stderr
 
-`print`, `println`, and `assert` are in the prelude (no import needed). Import `io` for `eprintln` and `readLine`:
-
-```pace
-import io
-
-eprintln("Warning: using default config")
-
-let line = readLine()?
-println("You typed: $line")
-```
-
-## Directories
-
-Check for or create directories with `Directory`:
+`print`, `println`, and `assert` live in the prelude. Import `io` for `eprintln` and `readLine`:
 
 ```pace
 import io
 
-let dirPath = "test_output_dir"
-if !Directory.exists(dirPath) {
-    let _ = Directory.make(dirPath)?
-    println("Directory created.")
+fn askName() -> Result<Unit, string> {
+    eprintln("Reading input from stdin...")
+    let line = readLine()?
+    println("Hello, ${line.trim()}")
+    return ok()
 }
 ```
 
-## Files
-
-Read and write text files with `File` (or top-level `readTextFile` / `writeTextFile`). All file operations return `Result`:
+## Files (`File`)
 
 ```pace
 import io
 
-let filePath = "test_output_dir/test_output.txt"
+fn manageFiles(path: string, copyPath: string, movedPath: string) -> Result<Unit, string> {
+    let _ = File.writeText(path, "hello")?
+    let _ = File.appendText(path, " pace")?
 
-let _ = File.writeText(filePath, "Hello from Pace!")?
+    let text = File.readText(path)?      // "hello pace"
+    let bytes = File.size(path)?         // 10
+    println("${text} (${bytes} bytes)")
 
-if File.exists(filePath) {
-    let content = File.readText(filePath)?
-    println(content)
+    let _ = File.copy(path, copyPath)?
+    let _ = File.move(copyPath, movedPath)?
+
+    if File.exists(movedPath) {
+        let _ = File.remove(movedPath)?
+    }
+    return ok()
 }
+```
+
+### `File` API Reference
+- `File.exists(path: string) -> bool`
+- `File.readText(path: string) -> Result<string, string>` (rejects directories cleanly with `error(...)`)
+- `File.writeText(path: string, contents: string) -> Result<Unit, string>`
+- `File.appendText(path: string, contents: string) -> Result<Unit, string>`
+- `File.copy(src: string, dst: string) -> Result<Unit, string>`
+- `File.move(src: string, dst: string) -> Result<Unit, string>`
+- `File.size(path: string) -> Result<int, string>`
+- `File.remove(path: string) -> Result<Unit, string>`
+
+## Directories (`Directory`)
+
+```pace
+import io
+
+fn inspectDir(dir: string) -> Result<Unit, string> {
+    if !Directory.exists(dir) {
+        let _ = Directory.make(dir)?
+    }
+    let _ = File.writeText(Path.join(dir, "a.txt"), "one")?
+    let entries = Directory.list(dir)? // List<string> (excludes "." and "..")
+    println("Entries: ${entries.join(", ")}")
+
+    let _ = Directory.remove(dir)? // Recursively removes directory and contents
+    return ok()
+}
+```
+
+- `Directory.exists(path: string) -> bool`
+- `Directory.make(path: string) -> Result<Unit, string>`
+- `Directory.list(path: string) -> Result<List<string>, string>`
+- `Directory.remove(path: string) -> Result<Unit, string>`
+
+## Paths (`Path`)
+
+- `Path.join(a: string, b: string) -> string`
+- `Path.dirname(path: string) -> string`
+- `Path.basename(path: string) -> string`
+- `Path.ext(path: string) -> string`
+
+```pace
+import io
+
+let full = Path.join("/tmp/project", "main.pace") // "/tmp/project/main.pace"
+println(Path.dirname(full))                        // "/tmp/project"
+println(Path.basename(full))                       // "main.pace"
+println(Path.ext(full))                            // ".pace"
 ```

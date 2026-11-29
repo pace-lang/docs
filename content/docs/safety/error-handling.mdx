@@ -1,118 +1,70 @@
 ---
 title: Error Handling & Diagnostics
-description: How Pace handles failures and how to read the compiler's error codes.
+description: Explicit Result<T, E>, ? error propagation, T? optionals, assertions, and Pace compiler diagnostic codes.
 ---
 
-Pace is actively evolving, and so is its error handling philosophy. Currently, Pace avoids complex runtime exceptions, relying instead on explicit Optional types for predictable failures and fast panics for unrecoverable state.
+Pace separates expected failures (`Result<T, E>` and `T?`) from unrecoverable logic faults (runtime panics and `assert`).
 
-## Runtime Error Handling
+## `Result<T, E>` & `?` Propagation
 
-### 1. Optionals (`T?`) for Expected Failures
-When an operation might legitimately fail as part of its normal execution (for example, attempting to parse a string into an integer, or looking up a key in a dictionary), Pace relies on the **Optional** type.
+Use `Result<T, E>` when operations can fail with diagnostic context (file I/O, parsing numbers, executing subprocesses):
 
-```pace
-// If the string isn't a valid integer, this returns `null`
-var maybeNumber: int? = parseInt("123abc")
+- Construct variants with **`ok(value)`** (or `ok()` for `Result<Unit, E>`) and **`error(err)`**.
+- Propagate errors cleanly inside any function returning a compatible `Result` via postfix **`?`**.
+- Query status with **`.isOk()`** and **`.isError()`**.
 
-// Explicitly handle the failure
-if maybeNumber != null {
-    println("Parsed successfully!")
-} else {
-    println("Failed to parse.")
+```pace title="src/config.pace"
+import io
+
+fn parsePort(raw: string) -> Result<int, string> {
+    if raw.trim().isEmpty {
+        return error("port cannot be empty")
+    }
+    return raw.trim().toInt()
+}
+
+fn loadPort(path: string) -> Result<int, string> {
+    let contents = File.readText(path)?
+    let port = parsePort(contents)?
+    return ok(port)
+}
+
+fn main() {
+    let res = loadPort("config.txt")
+    if res.isOk() {
+        println("Config valid!")
+    } else {
+        eprintln("Failed to load config")
+    }
 }
 ```
 
-Optional types force you to acknowledge that an operation might fail, ensuring you never accidentally use garbage data.
-
-### 2. Panics for Unrecoverable States
-When your program enters a mathematically or logically impossible state (like dividing by zero, or accessing an array index that is out of bounds), Pace will **panic**. 
-
-A panic immediately halts the execution of the program. This is a deliberate safety feature: it is infinitely better for a system to crash instantly than to continue running while corrupting user data.
-
-```pace
-var items = [1, 2, 3]
-
-// The next line triggers a guaranteed runtime panic:
-// "Index out of bounds"
-var missing = items[5] 
-```
-
-### 3. `Result<T, E>` for Complex Error Handling
-For advanced error handling where operations might fail with specific, meaningful errors (like File I/O or Network Requests), Pace provides a generic algebraic `Result<T, E>` type.
-
-A `Result` can either be `Ok(T)` containing the successful value, or `Err(E)` containing the error details. You use Pace's powerful `match` statement to handle both possibilities safely. Note that because Pace fully monomorphizes generics, you can specify the generic bounds directly in the match arms!
-
-```pace
-var result: Result<string, int> = readFile("config.json")
-
-match result {
-    ok(data) => println(data)
-    error(code) => println("Failed with error code")
-}
-```
-
-### Dealing with `Result` painlessly using `?`
-
-Dealing with `Result<T, E>` is frictionless using the postfix `?` operator. This operator elegantly unpacks the `Ok` payload or returns early with the `Err` if the expression evaluates to an error.
-
-```pace
-fn fetchAndProcess() -> Result<string, int> {
-    // If readFile fails, the ? operator immediately returns the error 
-    // from fetchAndProcess. If it succeeds, data contains the string.
-    var data = readFile("config.json")?
-    
-    return ok(data)
-}
-```
-
-**Note:** The `?` operator works on both `Result<T, E>` and `T?` (Optional) inside functions returning a matching `Result` or `T?`.
-
-### Enum variants are not instance methods
-Remember that enum variants must be constructed using their namespace. You cannot call an enum variant like `.Ok()` on an instance of a `Result`:
-
-```pace
-// Correct: Constructing via namespace
-let success = ok(42)
-
-// Incorrect: Cannot call as instance method
-// success.Ok() 
-```
-
-### 4. Assertions for Invariant Validation
-
-Pace provides built-in `assert(condition, message?)` statements to verify runtime invariants and test assertions. If the condition evaluates to `false`, the runtime prints the diagnostic message (if provided) and aborts cleanly.
-
-```pace
-let bufferSize = 1024
-assert(bufferSize > 0, "Buffer size must be positive")
-```
-
-For comprehensive testing workflows and writing automated test suites, check out the [Testing Guide](/docs/getting-started/testing).
+> [!TIP]
+> You can also use `?` on `T?` optionals inside any function returning `U?`: if the left side is `null`, the enclosing function immediately returns `null`.
 
 ---
 
-## Compiler Diagnostics & Error Codes
+## Optionals (`T?`) & Invariant Assertions
 
-Pace is designed to be developer-friendly. When you make a mistake, the Pace compiler won't just throw a generic error; it will provide a specific **Diagnostic Code** with helpful context.
+- Use **`T?`** when absence carries no extra error payload (for example, `env.get(key)`, `map[key]`, or `string.charAt(index)`).
+- Use **`assert(cond, message?)`** to validate invariants at runtime; failed assertions abort cleanly with your message.
 
-All Pace compiler errors start with a `P` followed by a category number:
+---
 
-### P1xxx: Lexer & Syntax Errors
-These errors occur when the compiler cannot read your code because of typos or invalid characters.
-- **`P1001` (Invalid Token):** You used a character that isn't allowed in Pace.
-- **`P1002` (Unexpected Token):** The syntax is structurally wrong (e.g., missing a closing parenthesis or curly brace).
+## Compiler Diagnostic Codes
 
-### P2xxx: Name Resolution Errors
-These errors occur when the compiler doesn't know what variable or function you are referring to.
-- **`P2001` (Unknown Identifier):** You tried to use a variable or function that hasn't been declared, or is out of scope.
-- **`P2002` (Duplicate Declaration):** You tried to declare two variables or functions with the exact same name in the same scope.
+Pace attaches structured diagnostic codes and exact source spans (`file:line:col`) to compiler and linter diagnostics:
 
-### P3xxx: Type System Errors
-These errors occur when you violate Pace's strict type rules.
-- **`P3001` (Type Mismatch):** You tried to pass a `string` into a function that expects an `int`, or tried to assign a `null` to a non-optional variable.
-- **`P3002` (Unknown Type):** You tried to declare a variable with a type (like `User`) that the compiler hasn't seen defined anywhere.
-
-### P4xxx: Ownership & ARC Errors
-These errors are related to Pace's Automatic Reference Counting memory system.
-- **`P4001` (Invalid Weak Reference):** You tried to use the `weak` keyword on a value type (like an `int`) instead of a reference type (like a `class`), or on a non-optional variable.
-- **`P4002` (Ownership Violation):** You tried to illegally transfer or consume an object in a way that violates ARC memory rules.
+| Code | Severity | Meaning |
+| :--- | :---: | :--- |
+| **`E001`** | Error | Type mismatch (e.g., assigning `null` to `int` or incompatible operator operands) |
+| **`E002`** | Error | Non-exhaustive return path in a value-returning function |
+| **`E003`** | Error | Assignment to an immutable `let` or `const` binding |
+| **`E004`** | Error | Use of an uninitialized variable |
+| **`E005`** | Error | Missing required fields in a `struct` literal or incomplete `init` initialization |
+| **`E006`** | Error | Unknown field or member access |
+| **`E007`** | Error | Argument count (arity) mismatch |
+| **`E008`** | Error | Invalid argument name or call usage |
+| **`E009`** | Error | Undefined type annotation |
+| **`W001`** | Warning | Unused variable or function (prefix intentional unused names with `_`) |
+| **`W002`** | Warning | Naming style suggestion (`camelCase` bindings/functions, `PascalCase` types) |

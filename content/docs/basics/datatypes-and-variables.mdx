@@ -1,139 +1,83 @@
 ---
 title: Types & Variables
-description: Learn the design philosophy behind Pace's variable declarations and primitive data types.
+description: Variable declarations (let, var, const), type inference, primitive types, and built-in collections in Pace.
 ---
 
 import { TypeTable } from 'fumadocs-ui/components/type-table';
 
-Pace is a **statically typed** language, meaning the compiler determines the exact memory layout of your variables at compile time. This allows the compiler to generate highly optimized native machine code.
+Pace is **statically typed**: every expression has a known type at compile time, enabling ahead-of-time native C code generation with zero dynamic dispatch surprises while keeping everyday syntax concise via **type inference**.
 
-While Pace is strictly typed, it uses **type inference** to deduce types automatically so you don't have to write them manually unless necessary.
+## Declaring Variables (`let`, `var`, `const`)
 
-## Declaring Variables
+Pace separates immutable bindings (`let`), mutable variables (`var`), and compile-time constants (`const`).
 
-In many languages, deciding how to declare a variable is an afterthought. In Pace, variable declaration is a fundamental tool for program safety. Pace uses a **mutable-by-default** paradigm combined with explicit immutability bindings.
-
-### Mutable by Default
-In Pace, variables are mutable by default. You can declare them using the `var` and `let` keywords or explicit typing (`:`).
+### Immutable by Preferred Convention (`let`)
+Use `let` for bindings that shouldn't be reassigned within their scope:
 
 ```pace
-var name = "Pace"
-version: int = 1
-
-name = "New Pace" // This is perfectly fine
+let appName = "Pace"
+let maxUsers: int = 100
+// maxUsers = 200 // [E003] Error: Cannot assign to immutable variable 'maxUsers'
 ```
 
-**The Rationale:** Modern application development heavily relies on state mutation (counters, loop iterators, object updates). Instead of requiring developers to explicitly opt-in to mutability constantly, Pace embraces it implicitly while providing powerful tools to restrict it when needed.
-
-### Immutability (`let` and `const`)
-When you want to guarantee that a variable's binding cannot be changed after initialization, you use `let`. For primitive values known at compile-time, you use `const`.
+### Mutable Variables (`var`)
+When a variable must change (loop counters, accumulators, caches), declare it with `var`:
 
 ```pace
-let maxUsers = 100
-// maxUsers = 200 // ERROR: Cannot reassign a 'let' binding!
+var count = 0
+count = count + 1
 
-const PI = 3.14
+var label: string = "ready"
+label = "running"
 ```
 
-By explicitly locking data with `let`, you create a visual signal to anyone reading the code: *"This value is constant throughout this scope."*
-
-### Why Postfix Types?
-Notice how explicit type declarations in Pace are placed *after* the variable name, separated by a colon (`name: string`).
+### Module-Level Globals & `const`
+Top-level `const`, `let`, and `var` bindings can be declared outside functions and imported across modules:
 
 ```pace
-speed: float = 3.14
-```
+const PI = 3.14159
+var requestCount: int = 0
 
-**The Rationale:** In languages like C or Java (`float speed`), the type is prioritized over the variable name. Pace uses postfix types because **the name of the variable is almost always more important than its type**. When reading code left-to-right, you care more about *what* the variable represents (`speed`) than *how* it's stored (`float`). Additionally, postfix types make parsing significantly cleaner for the compiler!
-
----
-
-## Global Variables
-
-Pace supports declaring global variables at the top level of any module (outside of any functions or classes). These variables are **eagerly initialized** before the `main()` function executes.
-
-```pace
-// Global variable
-var executionCount: int = 0
-
-fn increment() {
-    // Accessing the global variable
-    executionCount = executionCount + 1
-}
-
-fn main() {
-    increment()
-    println(executionCount) // 1
+fn recordRequest() {
+    requestCount = requestCount + 1
 }
 ```
 
-### Variable Shadowing
-If you declare a local variable with the same name as a global variable, the local variable will **shadow** the global one within that scope. Changes to the shadowed local variable will not affect the global variable.
-
-```pace
-var executionCount: int = 0
-
-fn main() {
-    // This local variable shadows the global one
-    var executionCount: int = 999
-    
-    // Prints 999 (the local one)
-    println(executionCount) 
-}
-```
+### Local Shadowing
+A `let` or `var` inside an inner block or function safely shadows an outer or global binding of the same name without mutating the outer binding.
 
 ---
 
-## Primitive Types and Memory Representation
+## Primitive Types
 
-Pace includes several core types built directly into the language. Because Pace compiles to native code, these types have strict memory representations.
-
-- **`int`**: A 64-bit signed integer. (`42`, `-100`). Takes exactly 8 bytes of memory.
-- **`float`**: A 64-bit IEEE 754 floating-point number. (`3.14`, `-0.001`). Takes exactly 8 bytes.
-- **`bool`**: A boolean value. (`true`, `false`). Typically represented as a single byte.
-- **`string`**: A UTF-8 encoded text string. (`"Hello"`). Internally, this is represented as a pointer to a heap-allocated buffer along with its length.
-
----
-
-## Arrays
-
-Pace supports dynamically sized arrays natively. Arrays are strictly typed; an array can only hold elements of one specific type.
-
-```pace
-// Type inferred as [int]
-var numbers = [1, 2, 3, 4, 5]
-
-// Explicit type declaration
-names: [string] = ["Alice", "Bob"]
-```
-
-### Array Repetition
-You can initialize an array with a repeated value using the `[value; count]` syntax:
-
-```pace
-// Creates an array with ten 0s: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-var zeroes = [0; 10]
-```
-
-### Indexing
-You can read and write to arrays using standard bracket `[]` notation:
-
-```pace
-var items = ["Apple", "Banana", "Cherry"]
-println(items[1]) // Prints: Banana
-
-items[1] = "Blueberry"
-```
-
-> **Safety First:** Array bounds are checked strictly at runtime. If you attempt to access `items[5]`, Pace will safely panic and halt the program instead of reading garbage memory (buffer overflow), protecting you from severe security vulnerabilities.
-
-
+- **`int`**: 64-bit signed integer (`42`, `-100`). Passed by value in CPU registers.
+- **`float`**: 64-bit IEEE 754 floating-point number (`3.14`, `-0.001`). Passed by value.
+- **`bool`**: Boolean (`true`, `false`). Strict conditions—integers/strings never auto-coerce to `bool`.
+- **`string`**: UTF-8 encoded, length-prefixed, ARC-managed string with `$var` / `${expr}` interpolation and value equality (`==`).
+- **`Unit`** / **`void`**: Represents no return value.
+- **`Never`**: Bottom type for functions that never return (such as `process.exit(code)`).
 
 ---
 
-## Maps (Dictionaries)
+## Built-in Prelude Collections
 
-Pace natively supports Hash Maps for key-value storage. Like Arrays, Maps are strictly typed.
+`List<T>`, `Map<K, V>`, and `Set<T>` are available everywhere in Pace without imports:
+
+### Lists (`List<T>`)
+
+```pace
+let numbers = [10, 20, 30]              // Inferred: List<int>
+var names: List<string> = ["Alice", "Bob"]
+names.push("Charlie")
+
+println("First: ${numbers[0]}, count: ${names.len()}")
+```
+
+Array/list indices are bounds-checked at runtime—out-of-bounds access panics safely rather than corrupting memory.
+
+### Maps (`Map<K, V>`)
+
+Indexing a `Map<K, V>` returns an optional `V?` because the key might be absent:
 
 ```pace
 var ages = {
@@ -141,147 +85,62 @@ var ages = {
     "Bob": 25
 }
 
-// Accessing map values returns an Optional (e.g. int?)
-// because the key might not exist!
-var aliceAge = ages["Alice"]
+let alice = ages["Alice"] ?? 0
+ages["Charlie"] = 28
 ```
 
-## Sets
-
-Pace also provides a native `Set` collection in the standard library (`stdlib/src/collections/set.pace`) for storing unique values. Like other collections, Sets are backed by native performance bridges.
+### Sets (`Set<T>`)
 
 ```pace
-import "stdlib/src/collections/set.pace"
-
-var names = Set<string>()
-names.insert("Alice")
-names.insert("Bob")
+var tags = Set<string>()
+tags.add("systems")
+tags.add("native")
+assert(tags.has("systems"))
 ```
 
 ---
 
-## Null Safety (Optionals)
+## Optional Types (`T?`)
 
-One of Pace's most defining architectural choices is **Null Safety**. 
-
-In languages like Java or C, any object reference can silently hold a `null` value. This leads to the infamous `NullPointerException` (often called the "Billion Dollar Mistake") crashing programs unexpectedly at runtime.
-
-In Pace, standard types **cannot** be null!
+Types cannot hold `null` unless explicitly marked with `?`:
 
 ```pace
-safeString: string = null // COMPILER ERROR!
+let requiredName: string = "Alice"
+// let broken: string = null  // [E001] Compile error!
+
+var nickname: string? = null
+nickname = "Ali"
 ```
 
-### The `?` Type
-If you actually *want* a variable to hold either a value or nothing at all, you must explicitly declare it as an **Optional** using the `?` syntax. Under the hood, this is an algebraic data type that forces you to handle the `null` case explicitly.
+Combine optional chaining (`?.`), null coalescing (`??`), and explicit unwrap (`!`) to work with nullable values cleanly:
 
 ```pace
-maybeString: string? = null // This is allowed
-maybeString = "Hello"
-```
-
-### Unwrapping (`!`)
-If you are absolutely certain an optional contains a value, you can **force unwrap** it using the `!` operator. If you are wrong and the value is `null`, the program will safely panic.
-
-```pace
-validString: string = maybeString!
-```
-
-### Optional Chaining (`?.`)
-If you want to access a property or method on an optional value without unwrapping it, you can use the `?.` operator. If the object is `null`, the entire expression gracefully evaluates to `null`.
-
-```pace
-class User {
-    profile: Profile?
-}
-class Profile {
-    age: int = 30
-}
-
-var user = User()
-// Returns an int? which is null if profile is null
-var userAge = user.profile?.age 
-```
-
-### Null Coalescing (`??`)
-Often, you want to provide a default fallback value if an optional turns out to be `null`. You can use the `??` operator to achieve this concisely.
-
-```pace
-configSpeed: int? = null
-// result is 100 because configSpeed is null
-var defaultSpeed = configSpeed ?? 100 
-
-// You can chain them safely:
-var letSpeed = userSpeed ?? configSpeed ?? 100
-```
-
-### Null Coalesce Assignment (`??=`)
-If you only want to assign a value to a variable if its current value is `null`, you can use the `??=` operator.
-
-```pace
-maxRetries: int? = null
-maxRetries ??= 5 // maxRetries is now 5
-maxRetries ??= 10 // maxRetries remains 5, because it's no longer null
+let display = nickname ?? "Anonymous"
 ```
 
 ---
 
-## Lexical Basics
+## Lexical Basics & Keywords
 
-For those migrating from other languages, here is a quick cheat sheet for Pace's lexical structure:
-
-### Comments
-Pace supports standard C-style comments.
-
-```pace
-// This is a single-line comment.
-
-/*
- This is a
- multi-line comment!
-*/
-```
-
-### Operators
+Pace supports single-line `//`, doc `///`, and multi-line `/* ... */` comments, without mandatory semicolons.
 
 <TypeTable
   type={{
-    'Arithmetic': {
-      description: 'Used for mathematical calculations.',
-      type: '+, -, *, /, %',
+    'Operators': {
+      description: 'Arithmetic, comparison, logical, and null safety',
+      type: '+, -, *, /, %, ==, !=, <, <=, >, >=, &&, ||, !, ??, ?., ?',
     },
-    'Logical': {
-      description: 'Used for boolean logic combinations.',
-      type: '&& (AND), || (OR), ! (NOT)',
+    'Declarations': {
+      description: 'Bindings, functions, types, and modules',
+      type: 'let, var, const, fn, struct, class, trait, actor, enum, type, import, export, private',
     },
-    'Comparison': {
-      description: 'Used for comparing values.',
-      type: '==, !=, <, >, <=, >=',
+    'Control & Async': {
+      description: 'Branching, loops, pattern matching, and concurrency',
+      type: 'if, else, while, for, in, break, continue, return, match, async, await',
     },
-    'Assignment': {
-      description: 'Used to assign values to variables.',
-      type: '=',
+    'Literals & Modifiers': {
+      description: 'Built-in values and OOP modifiers',
+      type: 'true, false, null, self, super, extends, with, static, init',
     },
-  }}
-/>
-
-### Keywords
-
-The following words are reserved by the compiler:
-
-<TypeTable
-  type={{
-    'Declaration': {
-      description: 'Used to declare variables, functions, and types.',
-      type: 'class, interface, implements, struct, type, func, init, deinit, let, var, const, enum',
-    },
-    'Control Flow': {
-      description: 'Used to control the execution path of the program.',
-      type: 'if, else, while, for, in, break, continue, return, match',
-    },
-    'Modifiers & Values': {
-      description: 'Used to modify behavior or represent primitive literal values.',
-      type: 'weak, true, false, null',
-    }
   }}
 />

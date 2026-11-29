@@ -1,47 +1,48 @@
 ---
 title: Welcome to Pace
-description: An introduction to the Pace programming language, why it exists, and how it works under the hood.
+description: An introduction to the Pace programming language, its deterministic ARC architecture, and its optimizing native compilation pipeline.
 ---
 
-Welcome to the official documentation for the **Pace** programming language!
+Welcome to the official documentation for **Pace v0.6.0**!
 
-Pace is a modern, statically typed, natively compiled language designed for building robust, high-performance applications and systems. 
+Pace is a statically typed, natively compiled programming language designed for systems speed with scripting ergonomics. It delivers native machine binaries, sub-millisecond startup, strict null safety, isolated actors, and deterministic Automatic Reference Counting (ARC) without tracing garbage-collector pauses.
 
 ## Why Pace?
 
-The programming landscape has traditionally forced developers into a difficult compromise:
-- **High-level languages** (like Python, Ruby, or JavaScript) are incredibly fast to write and easy to learn, but they sacrifice execution speed and memory predictability.
-- **Low-level languages** (like C or C++) provide bare-metal performance and memory control, but they are notoriously difficult to write safely, leading to catastrophic segmentation faults and memory leaks.
-- **Garbage-collected systems languages** (like Java, C#, or Go) offer a middle ground, but they periodically pause your entire program to clean up memory (GC Pauses), causing unacceptable latency spikes in real-time systems or games.
+Modern software development often forces an awkward trade-off:
+- **Dynamic scripting languages** (Python, JavaScript, Ruby) prioritize ergonomics, at the cost of runtime type errors and 20–100x slower compute loops.
+- **Garbage-collected languages** (Java, Go, Dart) simplify memory safety, but pay tracing-GC stop-the-world pauses and higher memory footprints (`37+ MB` baseline RSS on JVM).
+- **Manual / borrow-checked languages** (C, C++, Rust) unlock bare-metal predictability, but require managing pointers manually or fighting lifetime annotations during everyday app development.
 
-**Pace exists to bridge this gap.** 
+**Pace bridges this gap**: a clean, approachable syntax backed by value `struct`s, ARC `class`es, compile-time Escape Analysis, native `actor`s, and a zero-overhead standard library.
 
-Pace is designed around one central principle: **Powerful systems underneath, simple programming model above.** It aims to provide the raw speed of native code without forcing the developer to become an expert in manual memory management or esoteric compiler features. 
+## Core Pillars
 
-## Core Philosophy
+### 1. Strict Null Safety & Explicit Errors
+Non-nullable types cannot hold `null` unless explicitly typed as `T?`. Safe chaining (`?.`), coalescing (`??`), forced unwrapping (`!`), algebraic `Result<T, E>` with `?` error propagation, and exhaustive `match` checks eliminate whole classes of runtime crashes before execution.
 
-### 1. Iron-Clad Safety by Default
-Pace features a robust, statically typed system and strict null-safety (`T?`). Entire categories of bugs—such as `NullPointerException`s—are caught by the compiler before you even run your code. In Pace, variables cannot be null unless you explicitly opt-in.
+### 2. Zero-Pause ARC + Escape Analysis
+Pace tracks `class`, `List<T>`, `Map<K, V>`, `Set<T>`, `StringBuilder`, and closure lifetimes deterministically using ARC (`pace_retain` / `pace_release`). Stack-allocated `struct`s carry zero heap overhead, and `pace-mir` Escape Analysis promotes non-escaping class instances directly onto the stack (**0.963 ms for 1M class operations**).
 
-### 2. Zero-Pause Memory Management
-Unlike Go or Java, Pace does **not** use a tracing garbage collector. Instead, it utilizes deterministic **Automatic Reference Counting (ARC)**. Objects are memory-managed natively without unpredictable application pauses, making Pace ideal for systems programming, game development, and latency-sensitive web services.
+### 3. Isolated Actors & Async/Await Fibers
+`actor` types isolate mutable state behind thread-pool mailboxes with batch draining, while `async fn` / `await` run on lightweight stackful fibers (**64 KB** fiber stack, allocated on demand).
 
-### 3. Simplicity & Explicitness
-The language provides a small number of strong concepts rather than many overlapping constructs. Pace is designed to be concise where the meaning is obvious, and explicit where ambiguity would harm readability. You won't find implicit type conversions or hidden control flow here.
+## How Pace Compiles Your Code
 
-## How Pace Works Under the Hood
+Running `pace build` or `pace run` drives a five-stage compiler written in Rust:
 
-Pace is not interpreted. It is compiled directly to native machine code. When you run `pace build`, the compiler executes a sophisticated pipeline to ensure your code is safe and fast:
+1. **Lexing & Parsing (`pace-lexer`, `pace-parser`)**: Parses modules, `@annotation`s, `async`/`actor` constructs, Dart-style `$var` / `${expr}` string interpolation, and selective `import ... show / hide` & `export import` declarations into a spanned AST.
+2. **HIR Lowering & Type Checking (`pace-hir`, `pace-ty`)**: Desugars `for ... in` loops, enforces strict `T?` null safety, monomorphizes generic types/functions (`List<T>`, `Map<K, V>`, `Result<T, E>`), checks `match` exhaustiveness, and validates module visibility.
+3. **MIR Optimization (`pace-mir`)**: Lowers typed HIR to Control-Flow MIR and runs:
+   - `@inline` expansion (`MirInliner`)
+   - Escape Analysis & stack promotion (`Rvalue::StackInstantiate`)
+   - Constant Folding, Copy Propagation, Branch Simplification, Dead Code Elimination, Devirtualization, and whole-program Tree Shaking
+   - Lexical block-scope RAII & ARC retain/release insertion
+4. **C Code Generation (`pace-codegen`)**: Emits portable C with in-place heap object initialization and links against `libpace_rt.a` (`mimalloc`, pthreads, POSIX/Win32 fibers, open-addressing hash collections).
+5. **Native Machine Binary (`gcc` / `clang`)**: Debug runs (`pace run`) compile fast with `-O0 -pipe` and content-addressed binary caching; release builds (`pace build` / `--release`) compile with `-O3` optimizations.
 
-1. **Lexing & Parsing**: The Pace compiler reads your source code and breaks it down into an Abstract Syntax Tree (AST).
-2. **Type Checking & Resolution**: The compiler strictly verifies all types, ensures all variables are declared before use, and guarantees that there are no unsafe null accesses.
-3. **MIR (Mid-level Intermediate Representation)**: The typed AST is lowered into Pace's custom MIR. This is where advanced control-flow analysis happens, and where ARC memory management instructions (retain/release) are automatically injected.
-4. **Cranelift Backend**: Finally, the MIR is passed to the **Cranelift** code generator. Cranelift translates the intermediate representation directly into highly optimized native machine code for your specific CPU architecture (x86_64, ARM, etc.).
+## Where to Go Next
 
-Because Pace compiles to native code using Cranelift, the resulting executable is a single, blazingly fast binary with no runtime dependencies.
-
-## Who is this for?
-
-This documentation is designed as a progressive **Pace Language Guide**. It is approachable for **everyone**. If you are a complete beginner to systems languages, you will find Pace's syntax forgiving and easy to read. If you are an experienced engineer, you will appreciate Pace's explicit control over memory and its powerful native execution.
-
-Ready to dive in? Let's get started by installing Pace!
+- Ready to build? Start with [Installation](/docs/getting-started/installation) and [Project Tooling](/docs/getting-started/tooling).
+- Want real-world code? Read the [Examples & Cookbook](/docs/cookbook).
+- Curious how Pace stacks up? See [Benchmarks & Performance](/docs/benchmarks) and [Language Comparisons](/docs/comparisons).

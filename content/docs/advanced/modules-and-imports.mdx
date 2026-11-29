@@ -1,67 +1,109 @@
 ---
 title: Modules & Imports
-description: Learn how Pace organizes code, handles dependencies, and links files under the hood.
+description: Organize multi-file Pace projects and packages with dotted module imports, aliases, show/hide filters, private visibility, export import barrels, and cycle diagnostics.
 ---
 
-As your Pace project grows, you'll naturally want to split your codebase into multiple files. Pace handles this elegantly through its module system. Unlike older C/C++ style `#include` directives which simply copy-paste text, Pace's module system is fully semantic.
+Every `.pace` file is a module resolved cleanly at compile time—no textual `#include` macros or brittle header files.
 
-## The Module System
+## Module Discovery & Dotted Imports
 
-In Pace, every `.pace` file is automatically considered a module. You do not need to explicitly declare a `module name` at the top of the file; the file's path relative to your source directory determines its module identity.
-
-By default, all declarations (classes, functions, bindings) are **public** and can be imported anywhere in the project. You can restrict visibility by prefixing the declaration name with an underscore (**_**).
-
-## Importing Modules
-
-To use code from another file, the standard library, or external packages, you use the `import` statement. Imports must appear at the top of the file.
+Imports appear at the top of a `.pace` file using unquoted dotted module paths:
 
 ```pace
-// Relative import (same or child directory)
-import "./math"
+// Local file sibling `helper.pace` or `helper/lib.pace`
+import helper
 
-// Pace SDK import
-import "pace:io"
+// Nested module `domain/user.pace` (or `domain/user/lib.pace`)
+import domain.user
 
-// External package import
-import "package:http"
+// Embedded standard library module
+import io
+import math
 
-// Import from the root of the current package
-import "self:utils"
+// External package declared in pace.toml (`[dependencies]`)
+import my_pkg
+import my_pkg.utils
 ```
 
-### Selective Imports and Shadowing
+---
 
-To avoid polluting your namespace, you can selectively show or hide specific symbols from an imported module:
+## Visibility: Public by Default & `private`
+
+Top-level functions, structs, classes, actors, enums, and bindings are **public** by default. Mark internal helpers with `private` so external modules and aliases cannot access them:
+
+```pace title="src/helper.pace"
+let apiVersion = 2
+
+fn greet(name: string) -> string {
+    return "Hello, ${name}!"
+}
+
+private fn secretInternalKey() -> string {
+    return "internal-only"
+}
+```
+
+Attempting to access `secretInternalKey` from another module (via direct import, alias, or `show`) is rejected at compile time.
+
+---
+
+## Aliasing (`as`)
+
+Avoid naming collisions or qualify a module explicitly with `as`:
+
+```pace title="src/main.pace"
+import helper as h
+
+fn main() {
+    println(h.greet("Pace"))
+    println("Version: ${h.apiVersion}")
+}
+```
+
+---
+
+## Selective Imports (`show` and `hide`)
+
+In **Pace v0.6.0+**, restrict which exported symbols enter scope or pass through a module alias using `show` and `hide`:
 
 ```pace
-// Only imports 'print' and 'readLine'
-import "pace:io" { show print, readLine }
+// Bring only `greet` and `Config` into direct scope
+import helper show greet, Config
 
-// Imports everything EXCEPT 'Iterable'
-import "pace:core" { hide Iterable }
+// Import everything public EXCEPT `doubleVal`
+import helper hide doubleVal
+
+// Filter members accessible through an alias too
+import helper as h hide secretNote
 ```
 
-If you declare a variable or type in your file that shares a name with an imported symbol, the local declaration will automatically **shadow** the imported symbol.
+If you pass an unexported, missing, or `private` symbol name to `show`, the compiler reports an immediate error pointing directly at the import declaration.
 
-### Aliasing Imports
-If a module path is too long or conflicts with a local variable, you can alias it using the `as` keyword:
+---
 
-```pace
-import "package:http/client" as HttpClient
+## Barrel Re-Exports (`export import`)
 
-var response = HttpClient.get("https://pace-lang.org")
+Normal `import` statements keep imported symbols **private to the importing module**—downstream consumers do not see transitive dependencies accidentally.
+
+To build clean "barrel" modules that re-export symbols from submodules, use `export import`:
+
+```pace title="src/domain.pace"
+// Re-export only User and Config from domain.user
+export import domain.user show User, Config
+
+fn moduleBanner() -> string {
+    return "Domain Ready"
+}
 ```
 
+Consumers who write `import domain` automatically receive `User`, `Config`, and `moduleBanner()`, while keeping everything else in `domain.user` encapsulated.
 
+---
 
-## Exporting
+## Circular Import Detection
 
-Sometimes, a module acts as a "barrel" or aggregate for a larger package. You can re-export another module's contents directly so that consumers only need to import your aggregate module.
+Pace topologically orders all module dependencies before type-checking and reports exact circular chains immediately:
 
-```pace title="api.pace"
-// Re-exports the entire internal endpoints module
-export "internal/endpoints"
+```text
+Circular import detected: a -> b -> c -> a
 ```
-
-> [!TIP]
-> Keep your dependency graphs clean! Explicit `show` imports make it instantly clear to any reader exactly which dependencies a file relies on.

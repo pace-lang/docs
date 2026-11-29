@@ -1,86 +1,87 @@
 ---
 title: Functions
-description: Dive into how Pace compiles and executes functions, including zero-cost C interoperability.
+description: Functions, named parameters, @inline optimization, first-class function types, and closures with shared mutable captures.
 ---
 
-Functions are the fundamental building blocks of Pace programs. They encapsulate logic, accept inputs, and return results safely. 
+Functions are the building blocks of Pace applications. Every function compiles directly to a native C routine (`gcc` / `clang`), with MIR passes supporting inlining (`@inline`) and dead-code stripping (`TreeShaker`).
 
-Because Pace compiles down to native machine code via Cranelift, functions in Pace map directly to highly optimized assembly routines.
-
-## Defining a Function
-
-In Pace, functions are defined using the `fn` keyword. Because Pace is statically typed, you must specify the types for all parameters and the return type.
+## Defining & Calling Functions
 
 ```pace
 fn calculateTotal(price: float, taxRate: float) -> float {
-    var tax = price * taxRate
+    let tax = price * taxRate
     return price + tax
 }
 
-var finalPrice = calculateTotal(100.0, 0.05)
+let total = calculateTotal(100.0, 0.05)
 ```
 
-If a function performs an action but does not return a value, you can omit the `->` return type entirely (it defaults to `Unit`).
+Functions without a return value omit `->` (implicitly `Unit`):
 
 ```pace
-fn logError(errorMsg: string) {
-    println("ERROR: ")
-    println(errorMsg)
+fn logError(msg: string) {
+    eprintln("ERROR: ${msg}")
 }
 ```
 
-### Why the `fn` Keyword?
-Many languages use abbreviations like `fn` or verbose words like `function` or `def`. Pace uses `fn` as a deliberate middle-ground. It is explicitly clear to read, but short enough that it doesn't clutter the screen. Furthermore, it strictly distinguishes global/standalone routines from class-bound methods (which also use `fn`, keeping the syntax unified across paradigms).
+### Named & Reordered Arguments
 
-## Memory and Execution Under the Hood
-
-When you call a function in Pace, a new stack frame is allocated extremely quickly. 
-
-### Parameter Passing
-By default, primitive types (`int`, `float`, `bool`) are passed **by value**. They are copied into the new function's stack frame. Because they are 64-bit primitives, this copy operation happens in a single CPU register and is virtually instantaneous.
-
-Reference types (`class` instances, `string`s, and `Array`s) are passed **by reference** via Automatic Reference Counting (ARC). When you pass an object into a function, Pace automatically increments its reference count, and decrements it when the function returns. This ensures you aren't copying massive amounts of memory, while maintaining 100% memory safety.
-
-## First-Class Functions
-
-In Pace, functions are first-class citizens. This means you can treat functions just like any other variable: you can assign them to variables, store them in arrays, or pass them as arguments to other functions.
-
-Function types use the `(ParamType) -> ReturnType` syntax.
+Pace validates parameter names at compile time and supports passing arguments by name (even reordered) for readability:
 
 ```pace
-fn calculateTotal(price: float, taxRate: float) -> float {
-    return price + (price * taxRate)
+fn connect(host: string, port: int, tls: bool) {
+    println("${host}:${port} (tls=${tls})")
 }
 
-// Define a function variable type: (float, float) -> float
-let calculator: (float, float) -> float = calculateTotal
-
-var result = calculator(50.0, 0.1)
-println(result) // Prints: 55.0
+connect(port: 8443, host: "api.pace-lang.org", tls: true)
 ```
 
-Under the hood, `calculator` stores a memory pointer to the executable code of the `calculateTotal` function.
+### `@inline` Hint
 
-## Closures (Anonymous Functions)
+Mark hot helper functions with `@inline` to expand them directly into call sites during MIR optimization:
 
-Sometimes you need to define a quick, inline function to pass as a callback without formally declaring it with `fn`. Pace provides **closures** for this purpose.
+```pace
+@inline
+fn clamp(val: int, low: int, high: int) -> int {
+    if val < low { return low }
+    if val > high { return high }
+    return val
+}
+```
 
-Closures use the `=>` "fat arrow" syntax:
+---
+
+## Parameter Passing Semantics
+
+- **Primitives (`int`, `float`, `bool`)** and small **`struct`s**: Passed **by value** directly in registers or stack copies.
+- **Reference types (`class`, `actor`, `string`, `List`, `Map`, `Set`)**: Passed as ARC pointers (`pace_retain` / `pace_release` managed cleanly across scopes).
+
+---
+
+## First-Class Functions & Closures
+
+Function types use the `(ParamType1, ParamType2) -> ReturnType` syntax:
 
 ```pace
 fn applyTwice(f: (int) -> int, x: int) -> int {
     return f(f(x))
 }
 
-let multiplier = 5
-
-// Define an inline closure that multiplies a number by 5
-let multiply = (x: int) -> int => x * multiplier
-
-let result = applyTwice(multiply, 2)
-println(result) // Prints 50
+fn main() {
+    let multiplier = 5
+    let scale = (n: int) -> int => n * multiplier
+    println(applyTwice(scale, 2)) // 50
+}
 ```
 
-Closures in Pace compile down to "fat pointers"—a struct containing both a pointer to the generated machine code and an environment pointer holding captured variables. This gives them zero-cost abstraction overhead while preserving full memory safety.
+Multi-statement closures use `{ ... }` blocks and share mutable (`var`) captures seamlessly with their enclosing scope via heap-boxed cells when mutated:
 
-
+```pace
+var counter = 0
+let step = () => {
+    counter = counter + 1
+}
+step()
+step()
+println(counter) // 2
+```

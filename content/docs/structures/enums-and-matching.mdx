@@ -1,100 +1,63 @@
 ---
 title: Enums & Pattern Matching
-description: Define exclusive states and branch logic cleanly using Enums and Pattern Matching.
+description: Algebraic data types (ADTs), generic enums, and compile-time exhaustive match expressions in Pace.
 ---
 
-Enums (short for enumerations) allow you to define a type by enumerating its possible variants. In Pace, Enums are incredibly powerful because each variant can optionally store its own data.
+Enums in Pace are full Algebraic Data Types (ADTs): each variant can carry strongly typed payloads, and the compiler enforces exhaustive pattern matching.
 
 ## Basic Enums
-
-At their simplest, Enums are just a list of possible states. For example, if you are building a game, you might want to track the state of the player:
 
 ```pace
 enum PlayerState {
     Idle,
     Walking,
     Running,
-    Jumping
+    Jumping,
 }
+
+let state = PlayerState.Jumping
 ```
 
-To create a value of this Enum type, you use the Enum name followed by a dot and the variant name:
+---
 
-```pace
-state: PlayerState = PlayerState.Jumping
-```
-
-## Enums with Data (Algebraic Data Types)
-
-Unlike basic enums in languages like C or Java, Pace's Enums can hold data specific to each variant. This makes them perfect for representing complex states.
-
-For example, a network connection might be disconnected, connecting, or connected (with an active socket ID):
+## Enums With Data (Algebraic Data Types)
 
 ```pace
 enum Connection {
     Disconnected,
-    Connecting(string), // Stores the URL being connected to
-    Connected(int)      // Stores the active socket ID
+    Connecting(string),
+    Connected(int),
 }
 
-var activeConnection = Connection.Connected(1024)
-var connecting = Connection.Connecting("https://pace-lang.org")
-```
-
-## Pattern Matching with `match`
-
-The real power of Enums comes when you combine them with the `match` expression. `match` allows you to execute different code depending on which variant the Enum holds.
-
-The compiler will ensure that your `match` is **exhaustive**—meaning you must handle every possible variant, so you never accidentally forget a case!
-
-```pace
-enum Message {
-    Quit,
-    Move(int, int),
-    Write(string)
-}
-
-fn processMessage(msg: Message) {
-    match msg {
-        Message.Quit => {
-            println("Quitting the game...")
-        }
-        Message.Move(x, y) => {
-            println("Moving to coordinates")
-        }
-        Message.Write(text) => {
-            println("Message received: " + text)
-        }
+fn formatStatus(conn: Connection) -> string {
+    return match conn {
+        Connection.Disconnected => "Offline",
+        Connection.Connecting(url) => "Connecting to ${url}...",
+        Connection.Connected(socketId) => "Connected (#${socketId})"
     }
 }
 ```
 
-### Match as an Expression
+Because `match` is **exhaustive**, forgetting `Connecting` or any other variant produces a compile-time error—eliminating unhandled state bugs.
 
-Because `match` is an expression in Pace, it evaluates to a value. This means you can assign the result of a `match` directly to a variable, avoiding clunky `if`/`else` chains.
+---
+
+## Generic Enums (`Option<T>` & `Result<T, E>`)
+
+Pace supports custom generic enums alongside built-in `Option` (`T?`) and `Result<T, E>`:
 
 ```pace
-var isExitMessage = match msg {
-    Message.Quit => true
-    _ => false // The '_' is a wildcard that matches anything else
+enum Outcome<T, E> {
+    Success(T),
+    Failure(E),
+}
+
+fn checkOutcome(res: Outcome<int, string>) -> string {
+    return match res {
+        Success(value) => "Got ${value}",
+        Failure(reason) => "Error: ${reason}"
+    }
 }
 ```
 
-### Why use Enums?
-
-Enums are the best way to represent data that can be *one thing or another, but never both*. 
-
-For example, instead of having a class with `isConnected`, `socketId`, and `url` fields where some fields are meaningless depending on the state, an Enum ensures that the `socketId` ONLY exists when the state is `CONNECTED`. This prevents entire categories of bugs!
-
-## Generic Enums and Monomorphized Pattern Matching
-
-Pace also supports generic Enums, where variants can hold data of a type specified at instantiation. When pattern matching on a generic Enum, you can explicitly provide the generic type arguments to the variant. This gives the compiler strict guarantees about the monomorphized type it is unpacking.
-
-```pace
-var result: Result<int, string> = fetchData()
-
-match result {
-    ok(data) => println("Success")
-    error(err) => println("Error")
-}
-```
+Use `_` when you want an explicit catch-all branch.

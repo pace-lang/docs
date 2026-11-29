@@ -1,13 +1,11 @@
 ---
-title: Getting Started
-description: Install Pace and write your first program
+title: Installation
+description: Install Pace v0.6.0 and run your first natively compiled Pace program.
 ---
 
-Ready to write your first line of Pace? Follow this guide to get the compiler running on your machine.
+Ready to write your first line of Pace? Install the prebuilt native toolchain—**no Rust, Cargo, or LLVM installation required** (only a system C compiler such as `gcc` or `clang`).
 
-## Install Pace Toolchain
-
-Pace is distributed as a prebuilt native toolchain. **You do not need Rust or Cargo to use Pace.**
+## Install the Pace Toolchain
 
 ### Linux / macOS
 
@@ -21,62 +19,54 @@ curl -fsSL https://raw.githubusercontent.com/pace-lang/pace/main/installer/insta
 irm https://raw.githubusercontent.com/pace-lang/pace/main/installer/install.ps1 | iex
 ```
 
-### Docker
-
-```bash title="Terminal"
-docker pull ghcr.io/pace-lang/pace:0.4
-```
-
 ### Verify Installation
-
-Open a new terminal and run:
 
 ```bash title="Terminal"
 pace --version
 ```
 
+You can also upgrade any existing installation in place:
+
+```bash title="Terminal"
+pace upgrade
+```
+
+---
+
 ## Hello, World!
 
-Let's write your first Pace program. Create a new file called `hello.pace`.
+Create a file named `hello.pace`:
 
 ```pace title="hello.pace"
 fn main() {
-    println("Hello, World!");
+    println("Hello, Pace v0.6!")
 }
 ```
 
-Now, compile and run the file using the Pace CLI:
+Compile and execute it natively with `pace run`:
 
 ```bash title="Terminal"
 pace run hello.pace
 ```
 
-**Output:**
+To build an optimized standalone executable (`-O3`), run:
 
-```text title="Terminal"
-Hello, World!
+```bash title="Terminal"
+pace build hello.pace
 ```
-
-Congratulations! You've successfully installed Pace and executed native machine code. 
-
-While running a single file is great for small scripts, real applications require multiple files and dependencies. In the next section, we'll explore **Pace's built-in tooling and project management**.
 
 ---
 
-## Building from source (Contributors)
+## Building From Source (Contributors)
 
-If you are a contributor working on the Pace compiler itself, you will need to build from source using Rust and Cargo.
+If you are contributing to the Pace compiler (`compiler/`):
 
-1. Install Rust via [rustup](https://rustup.rs/):
+1. Install Rust via [rustup](https://rustup.rs/).
+2. Build and run workspace checks:
 
-   ```bash title="Terminal"
-   curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
-   ```
-
-2. Clone and build the repository:
-
-   ```bash title="Terminal"
-   git clone https://github.com/pace-lang/pace.git
-   cd pace
-   cargo build --release
-   ```
+```bash title="Terminal"
+git clone https://github.com/pace-lang/pace.git
+cd pace/compiler
+cargo test --workspace
+cargo build --release -p pace-cli
+```

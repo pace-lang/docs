@@ -1,0 +1,66 @@
+---
+title: Benchmarks & Performance
+description: Multi-language native benchmarks comparing Pace v0.6.0 against Rust, Zig, Go, Dart AOT, Java, and Python across 7 workloads.
+---
+
+Pace is engineered for predictable native performance with fast developer compile times. Every figure below is measured directly on identical hardware using the open-source harness in `pace/benchmarks/pace_bench.py`.
+
+## Interactive Benchmark Explorer
+
+<BenchmarkShowcase />
+
+---
+
+## Test Environment & Methodology
+
+- **Hardware**: AMD Ryzen 7 7730U (8 Cores / 16 Threads), 15 GiB RAM
+- **OS**: Linux `x86_64`
+- **Methodology**: 3 warmup iterations followed by 10 timed runs per language/target; medians reported for wall-clock execution time, peak resident set size (`ru_maxrss`), and compile latency.
+- **Toolchains Tested**:
+  - **Pace**: `v0.6.0` (C backend via GCC `-O3`, `mimalloc` allocator)
+  - **Rust**: `rustc 1.100.0` (`-O`, LLVM backend)
+  - **Zig**: `zig 0.17.1` (`-O ReleaseFast`)
+  - **Go**: `go1.27.4` (`linux/amd64`)
+  - **Dart**: `Dart SDK 3.14.0` (Native AOT executable)
+  - **Java**: `javac 27.0.1`
+  - **Python**: `Python 3.15.2` (CPython)
+
+---
+
+## Summary Table Across All Workloads
+
+| Workload | Pace v0.6.0 | Rust | Zig | Go | Dart AOT | Java | Python |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Classes (`N=1M`)** | **0.963 ms** | 0.899 ms | — | 2.654 ms | 3.197 ms | 32.541 ms | 191.230 ms |
+| **Fibonacci (`fib(35)`)** | **17.905 ms** | 28.522 ms | 26.081 ms | 51.377 ms | 73.716 ms | 60.952 ms | 1097.631 ms |
+| **Tight Loops (`N=10M`)** | **0.887 ms** | 1.077 ms | 0.569 ms | 4.222 ms | 6.545 ms | 28.000 ms | 464.780 ms |
+| **Hash Maps (`N=10K`)** | **2.840 ms** | 1.615 ms | 1.426 ms | 4.334 ms | 4.997 ms | 32.498 ms | 19.297 ms |
+| **Cold Startup** | **0.964 ms** | 1.003 ms | 0.533 ms | 1.770 ms | 3.765 ms | 25.590 ms | 23.177 ms |
+| **String Concat (`N=10K`)** | **2.362 ms** | 1.285 ms | — | 2.986 ms | 3.589 ms | 24.749 ms | 17.210 ms |
+| **Actors (`N=100K msgs`)** | **30.555 ms** | — | — | — | — | — | — |
+
+---
+
+## What Changed in Pace v0.6.0?
+
+### 1. Classes: 26.9x Faster & 4.2x Less Memory
+In v0.4.0, allocating and method-dispatching 1,000,000 class instances took **25.896 ms / 65.91 MB RSS**. With **Escape Analysis** (`StackInstantiate` + ARC elision), **Method Devirtualization**, **`@inline`**, **`CopyPropagator`**, **`TreeShaker`**, and **in-place heap initialization**, the exact same benchmark now completes in **0.963 ms / 15.51 MB RSS** — matching Rust (`0.899 ms`) with zero GC pauses.
+
+### 2. Actors: 3.7x Faster & 6.3x Lighter Memory
+In `runtime/src/concurrency.c`, Pace v0.6.0 introduces:
+- On-demand `ucontext_t` allocation for stackful fibers (`pace_spawn_fiber` / `pace_sleep` with 64 KB fiber stacks).
+- Batch mailbox draining inside worker threads.
+- Detached dispatch (`pace_send_actor_message_detached`) for fire-and-forget `void` actor calls without allocating future synchronization handles.
+- Direct zero-envelope dispatch for single-`self` actor calls.
+
+As a result, `Actors (N=100K)` dropped from **112.555 ms / 111.60 MB** to **30.555 ms / 17.65 MB** (~3.27M messages/sec).
+
+### 3. Fast Edit-Compile-Run Loop (~100 ms Release Compile)
+While `-O ReleaseFast` in Zig took **16.1–16.6 seconds** and Dart AOT took **1.6–1.8 seconds** across compute benchmarks, Pace compiled optimized `-O3` native binaries in **96–158 ms** — and `pace run` / `pace test` debug builds run even faster via `-O0 -pipe` and content-addressed binary caching.
+
+## Reproduce Locally
+
+```bash title="Terminal"
+cd pace/benchmarks
+./run_benchmarks.sh
+```
