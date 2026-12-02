@@ -78,7 +78,7 @@ local_lib = { path = "../local_lib" }
 
 | Command | Description |
 | :--- | :--- |
-| `pace run [file] [--release]` | Compiles (`-O0 -pipe` debug by default, `-O3` with `--release`) and runs immediately |
+| `pace run [file] [--release] [-- <args...>]` | Compiles (`-O0 -pipe` debug by default, `-O3` with `--release`) and runs immediately, forwarding `<args...>` |
 | `pace build [file] [--debug]` | Emits a native executable into `build/` (`-O3` release by default) |
 | `pace check [file]` | Runs parsing, HIR lowering, and full package-context type checking without linking |
 | `pace lint` | Checks Pace naming rules (`camelCase` bindings/functions, `PascalCase` types) |
