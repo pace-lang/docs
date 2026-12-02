@@ -1,13 +1,13 @@
 ---
 title: Test
-description: Structured test groups, assertions with diffs, and auto-import in *.test.pace files.
+description: Structured test groups, assertions with diffs, and auto-import inside test/ files.
 ---
 
-The built-in `test` module is **auto-imported** in all `*.test.pace` files—no `import` statement required.
+The built-in `test` module is **auto-imported** in all `.pace` files under `test/`—no `import` statement required.
 
 ## Writing Tests
 
-```pace title="tests/example.test.pace"
+```pace title="test/example.pace"
 import io
 
 fn checkRead(path: string) -> Result<string, string> {

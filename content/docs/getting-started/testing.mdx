@@ -1,15 +1,15 @@
 ---
 title: Testing
-description: Parallel test execution, SHA-256 binary caching, std/test helpers, and package-aware .test.pace suites.
+description: Parallel test execution, SHA-256 binary caching, std/test helpers, and package-aware test/ suites.
 ---
 
-Pace includes a parallel native test runner (`pace test`), a built-in `assert(condition, message?)` builtin, and an auto-imported `test` module for every `*.test.pace` file.
+Pace includes a parallel native test runner (`pace test`), a built-in `assert(condition, message?)` builtin, and an auto-imported `test` module for files inside `test/`.
 
 ## Quick Start
 
-Create a file ending in `.test.pace` under `tests/` (or `src/` or project root):
+Create a `.pace` test entry file defining `fn main()` under `test/`:
 
-```pace title="tests/math.test.pace"
+```pace title="test/math.pace"
 fn add(a: int, b: int) -> int {
     return a + b
 }
@@ -43,7 +43,7 @@ Example output:
 pace test v0.5.0
 Running 1 test file(s)...
 
-  ✓ tests/math.test.pace (12.4ms)
+  ✓ test/math.pace (12.4ms)
 
 1 passed (14.1ms)
 ```
@@ -52,7 +52,7 @@ Running 1 test file(s)...
 
 ## Runner Flags & Discovery
 
-- **Automatic Discovery**: Searches `tests/`, `src/`, and the project root for `*.test.pace` files. You can also pass a substring filter (`pace test collections`) or a direct file/directory path (`pace test tests/corelib`).
+- **Automatic Discovery**: Searches `test/` for runnable `.pace` entry points defining `fn main()` (skipping helper modules without `main()` and `negative/` compile-fail fixtures). You can also pass a substring filter (`pace test collections`) or a direct file/directory path (`pace test test/corelib`).
 - **`--fail-fast`**: Stop immediately on the first failing test suite.
 - **`-v` / `--verbose`**: Print full stdout/stderr output for passing tests as well as failing ones.
 - **`--release`**: Compile and execute test binaries with `-O3` optimizations.
@@ -64,7 +64,7 @@ Running 1 test file(s)...
 
 When testing a package with `pace.toml`, `pace test` automatically resolves your root package (`src/lib.pace`) and declared dependencies/dev-dependencies:
 
-```pace title="tests/lib.test.pace"
+```pace title="test/lib.pace"
 import math_utils
 
 fn main() {
@@ -79,7 +79,7 @@ You can also use aliased or selective imports (`import math_utils as m`, `import
 
 ## Built-in Assertions (`std/test`)
 
-All helpers in `std/test` are automatically imported in `*.test.pace`:
+All helpers in `std/test` are automatically imported for files inside `test/`:
 
 - `assert(condition: bool, message?: string)` — Core builtin assertion.
 - `group(name: string, body: () -> Unit)` / `test(name: string, body: () -> Unit)` / `finishTests()`

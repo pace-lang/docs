@@ -31,8 +31,8 @@ Standard project layout:
   <Folder name="src" defaultOpen>
     <File name="main.pace" />
   </Folder>
-  <Folder name="tests">
-    <File name="basic.test.pace" />
+  <Folder name="test">
+    <File name="main.pace" />
   </Folder>
   <File name="pace.toml" />
   <File name="pace.lock" />
@@ -40,7 +40,7 @@ Standard project layout:
 </Files>
 
 - **`src/`**: Application (`src/main.pace`) or library (`src/lib.pace`) modules.
-- **`tests/`**: Parallel test suites ending in `.test.pace`.
+- **`test/`**: Parallel test suites (`*.pace` entry points defining `fn main()`).
 - **`pace.toml`**: Project manifest, SDK constraint, and dependencies.
 - **`pace.lock`**: Reproducible resolved versions and tarball SHA-256 checksums.
 - **`build/`**: Output binaries and generated C sources (ignored by `.gitignore`).
@@ -83,7 +83,7 @@ local_lib = { path = "../local_lib" }
 | `pace check [file]` | Runs parsing, HIR lowering, and full package-context type checking without linking |
 | `pace lint` | Checks Pace naming rules (`camelCase` bindings/functions, `PascalCase` types) |
 | `pace fmt [file] [--stdout]` | Formats `.pace` files in place (or prints to stdout with `--stdout`) |
-| `pace test [filter] [--fail-fast] [-v] [--release]` | Discovers and runs `*.test.pace` suites in parallel with binary caching |
+| `pace test [filter] [--fail-fast] [-v] [--release]` | Discovers and runs `test/*.pace` suites in parallel with binary caching |
 | `pace clean` | Removes generated `build/` and `target/` directories |
 | `pace lsp` | Starts the built-in Language Server over stdio |
 | `pace upgrade` | Updates the installed Pace toolchain |

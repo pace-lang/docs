@@ -844,7 +844,7 @@ function Home() {
                 </h3>
                 <p className="mt-2 text-sm text-muted-foreground">
                   Zero-config{" "}
-                  <code className="font-mono text-xs">*.test.pace</code> suites
+                  <code className="font-mono text-xs">test/*.pace</code> suites
                   with content-addressed binary caching and{" "}
                   <code className="font-mono text-xs">std/test</code> diffs.
                 </p>
