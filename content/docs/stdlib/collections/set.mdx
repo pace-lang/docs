@@ -47,3 +47,7 @@ for item in u {
 
 let list = u.toList()
 ```
+
+## Reference & Mutability Semantics
+
+`Set<T>` is an **ARC-managed mutable reference type** (not copy-on-write). Assigning a set to another variable or passing it to a function shares the same underlying set, so `.add()`, `.remove()`, and `.clear()` mutate the shared set in place. Operations like `.union()`, `.intersection()`, `.difference()`, and `.toList()` return new collections.

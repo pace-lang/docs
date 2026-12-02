@@ -80,8 +80,8 @@ Off-by-one errors and buffer overruns are eliminated, as Pace handles iteration 
 | :--- | :--- | :--- |
 | `len()` | `len() -> int` | Returns the number of elements currently stored in the list. |
 | `push(item)` | `push(item: T) -> void` | Appends `item` to the end of the list, automatically expanding capacity if needed. |
-| `pop()` | `pop() -> T` | Removes and returns the last element. |
-| `get(index)` | `get(index: int) -> T` | Returns the element at the specified zero-based index. |
+| `pop()` | `pop() -> T?` | Removes and returns the last element, or `null` if empty. |
+| `get(index)` | `get(index: int) -> T?` | Returns the element at `index`, or `null` if out of bounds. |
 | `set(index, item)` | `set(index: int, item: T) -> void` | Overwrites the element at `index` with `item`. |
 | `clear()` | `clear() -> void` | Empties the list and resets length to 0. |
 
@@ -92,6 +92,7 @@ Off-by-one errors and buffer overruns are eliminated, as Pace handles iteration 
 1. **64-bit Inline Words**: For primitive types (`int`, `float`, `bool`), elements are stored directly as contiguous 64-bit words without pointer chasing or object boxing overhead.
 2. **Deterministic ARC Cleanup**: When a list stores reference-counted elements (`string`, `class` instances, or nested collections), mutating an index (`xs[i] = newObj`), calling `.pop()`, or calling `.clear()` automatically decrements the reference count of the old objects.
 3. **Zero Garbage Collection Pauses**: When a list goes out of scope, its backing storage and all contained reference objects are freed deterministically.
+4. **Shared Mutable Reference Semantics**: `List<T>` is an ARC-managed reference type (not copy-on-write). Assigning `let b = a` or passing `a` to a function shares the same list; in-place mutations (`push`, `pop`, `set`, `insert`, `removeAt`, `clear`, `a[i] = v`) are visible through all aliases. Call `a.slice(0, a.len)` when you need an independent copy.
 
 
 ## Extended Node / Dart-Style Properties & Methods

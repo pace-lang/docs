@@ -71,7 +71,7 @@ Use `.remove()` to delete an entry by key, or `.clear()` to empty the entire map
 ```pace
 var cache = {"session_1": 101, "session_2": 102}
 
-// Remove by key (returns true if key existed)
+// Remove by key (returns the removed value V?, or null if absent)
 let removed = cache.remove("session_1")
 
 // Clear all entries
@@ -85,9 +85,9 @@ println("Cache size: ${cache.len()}") // 0
 | :--- | :--- | :--- |
 | `len()` | `len() -> int` | Returns the number of key-value pairs stored in the map. |
 | `has(key)` | `has(key: K) -> bool` | Returns `true` if the specified key exists in the map. |
-| `get(key)` | `get(key: K) -> V` | Returns the value associated with `key`. |
+| `get(key)` | `get(key: K) -> V?` | Returns the value associated with `key`, or `null` if absent. |
 | `set(key, value)` | `set(key: K, value: V) -> void` | Inserts or updates the entry for `key` with `value`. |
-| `remove(key)` | `remove(key: K) -> bool` | Deletes the entry for `key`. Returns `true` if removed. |
+| `remove(key)` | `remove(key: K) -> V?` | Deletes the entry for `key` and returns its value, or `null` if absent. |
 | `clear()` | `clear() -> void` | Removes all entries from the map and resets length to 0. |
 
 ## Performance & Memory Architecture
@@ -97,6 +97,7 @@ println("Cache size: ${cache.len()}") // 0
 1. **Open-Addressing & Linear Probing**: Rather than using linked-list buckets (which cause CPU cache thrashing), entries are stored directly in contiguous table slots. Collision resolution uses linear probing with SplitMix64 hashing for integers and FNV-1a for strings.
 2. **64-bit Word Slot Storage**: Keys and values of primitive types (`int`, `float`, `bool`) are stored directly as raw 64-bit words without pointer indirection or heap boxing.
 3. **Automated ARC Lifetime Management**: When keys or values are reference types (`string`, classes, or nested collections), the map automatically retains them on insertion and releases them upon removal, replacement, or clearing.
+4. **Shared Mutable Reference Semantics**: `Map<K, V>` is an ARC-managed reference type (not copy-on-write). Assigning or passing a map shares the underlying table, so `set`, `remove`, and `clear` mutate the shared map in place.
 4. **Multi-Language Benchmarks**: In multi-language benchmarks ($N=10,000$ operations), Pace's native map executes in **2.840 ms**, outperforming Go (**4.334 ms**), Dart AOT (**4.997 ms**), Python (**19.297 ms**), and Java (**32.498 ms**). Pace also supports `int`, `float`, and `string` keys cleanly.
 
 

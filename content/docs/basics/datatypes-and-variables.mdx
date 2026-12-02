@@ -61,7 +61,7 @@ A `let` or `var` inside an inner block or function safely shadows an outer or gl
 
 ## Built-in Prelude Collections
 
-`List<T>`, `Map<K, V>`, and `Set<T>` are available everywhere in Pace without imports:
+`List<T>`, `Map<K, V>`, and `Set<T>` are available everywhere in Pace without imports. All three are **ARC-managed mutable reference types**: assigning a collection to another variable or passing it to a function shares the underlying reference (retaining its ARC count, not copy-on-write). `let` prevents reassigning the binding itself, while in-place methods like `.push()`, `.set()`, `.add()`, and `.remove()` mutate the shared collection. Use explicit helpers such as `xs.slice(0, xs.len)` when you need an independent copy.
 
 ### Lists (`List<T>`)
 
