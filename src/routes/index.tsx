@@ -291,8 +291,8 @@ function Home() {
 
   const installCommand =
     os === "linux"
-      ? "curl -fsSL https://pace-lang.org/install.sh | bash"
-      : "iwr https://pace-lang.org/install.ps1 -useb | iex";
+      ? "curl -fsSL https://raw.githubusercontent.com/pace-lang/pace/main/installer/install.sh | bash"
+      : "irm https://raw.githubusercontent.com/pace-lang/pace/main/installer/install.ps1 | iex";
 
   const activeTour = TOUR_TABS.find((t) => t.id === tourTab) ?? TOUR_TABS[0];
 
@@ -443,44 +443,48 @@ function Home() {
                 </div>
                 <pre className="overflow-x-auto font-mono px-6 py-5 text-[0.9rem] leading-loose">
                   <code>
-                    <span className="text-[#ff7b72] font-semibold">import</span>{" "}
-                    env <span className="text-[#ff7b72] font-semibold">as</span>{" "}
-                    env{"\n\n"}
                     <span className="text-[#ff7b72] font-semibold">fn</span>{" "}
-                    <span className="text-[#d2a8ff]">loadPort</span>() -&gt;{" "}
-                    <span className="text-[#79c0ff]">Result</span>&lt;
-                    <span className="text-[#79c0ff]">int</span>,{" "}
-                    <span className="text-[#79c0ff]">string</span>&gt; {"{\n"}
+                    <span className="text-[#d2a8ff]">greet</span>(name:{" "}
+                    <span className="text-[#79c0ff]">string</span>, role:{" "}
+                    <span className="text-[#79c0ff]">string</span>?) -&gt;{" "}
+                    <span className="text-[#79c0ff]">string</span> {"{\n"}
                     {"  "}
                     <span className="text-[#ff7b72] font-semibold">let</span>{" "}
-                    raw = env.<span className="text-[#d2a8ff]">get</span>(
-                    <span className="text-[#a5d6ff]">"PORT"</span>) ??{" "}
-                    <span className="text-[#a5d6ff]">"8080"</span>
+                    tag = role ??{" "}
+                    <span className="text-[#a5d6ff]">"builder"</span>
                     {"\n  "}
                     <span className="text-[#ff7b72] font-semibold">return</span>{" "}
-                    raw.<span className="text-[#d2a8ff]">toInt</span>()
+                    <span className="text-[#a5d6ff]">
+                      {'"Hello, ${name} (${tag})!"'}
+                    </span>
                     {"\n}\n\n"}
                     <span className="text-[#ff7b72] font-semibold">fn</span>{" "}
-                    <span className="text-[#d2a8ff]">main</span>() -&gt;{" "}
-                    <span className="text-[#79c0ff]">Result</span>&lt;
-                    <span className="text-[#79c0ff]">Unit</span>,{" "}
-                    <span className="text-[#79c0ff]">string</span>&gt; {"{\n"}
+                    <span className="text-[#d2a8ff]">main</span>() {"{\n"}
                     {"  "}
                     <span className="text-[#ff7b72] font-semibold">let</span>{" "}
-                    port = <span className="text-[#d2a8ff]">loadPort</span>()?
-                    {"\n  "}
-                    <span className="text-[#ff7b72] font-semibold">let</span>{" "}
-                    who = env.<span className="text-[#d2a8ff]">get</span>(
-                    <span className="text-[#a5d6ff]">"USER"</span>) ??{" "}
-                    <span className="text-[#a5d6ff]">"Pace"</span>
-                    {"\n  "}
+                    team = [<span className="text-[#a5d6ff]">"Alice"</span>,{" "}
+                    <span className="text-[#a5d6ff]">"Bob"</span>,{" "}
+                    <span className="text-[#a5d6ff]">"Cara"</span>]{"\n  "}
+                    <span className="text-[#ff7b72] font-semibold">for</span>{" "}
+                    member{" "}
+                    <span className="text-[#ff7b72] font-semibold">in</span>{" "}
+                    team {"{\n"}
+                    {"    "}
+                    <span className="text-[#ff7b72] font-semibold">if</span>{" "}
+                    member == <span className="text-[#a5d6ff]">"Alice"</span>{" "}
+                    {"{\n"}
+                    {"      "}
                     <span className="text-[#d2a8ff]">println</span>(
-                    <span className="text-[#a5d6ff]">
-                      {'"Hello ${who}, ready on port ${port}!"'}
-                    </span>
-                    ){"\n  "}
-                    <span className="text-[#ff7b72] font-semibold">return</span>{" "}
-                    <span className="text-[#d2a8ff]">ok</span>(){"\n}"}
+                    <span className="text-[#d2a8ff]">greet</span>(member,{" "}
+                    <span className="text-[#a5d6ff]">"lead"</span>))
+                    {"\n    } "}
+                    <span className="text-[#ff7b72] font-semibold">else</span>{" "}
+                    {"{\n"}
+                    {"      "}
+                    <span className="text-[#d2a8ff]">println</span>(
+                    <span className="text-[#d2a8ff]">greet</span>(member,{" "}
+                    <span className="text-[#79c0ff]">null</span>))
+                    {"\n    }\n  }\n}"}
                   </code>
                 </pre>
               </div>
