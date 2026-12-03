@@ -3,15 +3,16 @@ title: Error Handling & Diagnostics
 description: Explicit Result<T, E>, ? error propagation, T? optionals, assertions, and Pace compiler diagnostic codes.
 ---
 
-Pace separates expected failures (`Result<T, E>` and `T?`) from unrecoverable logic faults (runtime panics and `assert`).
+Pace separates expected failures (`Result<T, E>` and `T?`) from unrecoverable logic faults (`panic` and `assert`). There are no runtime exceptions (`throw`/`try` blocks are rejected at compile time).
 
 ## `Result<T, E>` & `?` Propagation
 
 Use `Result<T, E>` when operations can fail with diagnostic context (file I/O, parsing numbers, executing subprocesses):
 
 - Construct variants with **`ok(value)`** (or `ok()` for `Result<Unit, E>`) and **`error(err)`**.
-- Propagate errors cleanly inside any function returning a compatible `Result` via postfix **`?`**.
-- Query status with **`.isOk()`** and **`.isError()`**.
+- Propagate errors cleanly inside any function returning a compatible `Result` via postfix **`?`** (including `await fetchData()?`).
+- Query status with **`.isOk()`** and **`.isError()`**, or convert to an optional with **`.toOptional()`** (`T?`).
+- Unhandled `Result<T, E>` statements emit a compiler warning.
 
 ```pace title="src/config.pace"
 import io
@@ -28,15 +29,6 @@ fn loadPort(path: string) -> Result<int, string> {
     let port = parsePort(contents)?
     return ok(port)
 }
-
-fn main() {
-    let res = loadPort("config.txt")
-    if res.isOk() {
-        println("Config valid!")
-    } else {
-        eprintln("Failed to load config")
-    }
-}
 ```
 
 > [!TIP]
@@ -44,10 +36,57 @@ fn main() {
 
 ---
 
-## Optionals (`T?`) & Invariant Assertions
+## Handling Errors: `catch`, `??`, `match`, and `!`
+
+| Tool | Use When | Example |
+| :--- | :--- | :--- |
+| **`?`** | Propagate failure to the caller | `let cfg = loadConfig()?` |
+| **`??`** | Short-circuit fallback value (or `res ?? null` -> `T?`) | `let port = parsePort(raw) ?? 8080` |
+| **`catch`** | Inline recovery with `err` binding, `return`, `break`, or `continue` | `let data = fetch() catch err { return error(err) }` |
+| **`match`** | Exhaustive branching on both `ok(v)` and `error(e)` | `match res { ok(v) => v, error(e) => 0 }` |
+| **`!`** | Unwrap when failure is a bug (panics on `error` / `null`) | `let port = parsePort("8080")!` |
+| **`panic`** | Abort immediately on unrecoverable invariant violation (`-> Never`) | `panic("unreachable state")` |
+
+### Inline `catch`
+
+`catch` supports both single-expression arrow fallbacks and multi-statement blocks (with an optional `err` binding):
+
+```pace
+// Arrow recovery
+let port = parsePort(raw) catch err => {
+    eprintln("Invalid port (${err}), using 8080")
+    8080
+}
+
+// Single-expression fallback (omitting err)
+let fallback = parsePort(raw) catch => 8080
+
+// Control-flow divergence inside loops or functions
+for line in lines {
+    let n = line.trim().toInt() catch err {
+        eprintln("Skipping bad line: ${err}")
+        continue
+    }
+    println(n)
+}
+```
+
+### Exhaustive `match` on `Result<T, E>`
+
+```pace
+let summary = match loadPort("config.txt") {
+    ok(port) => "Listening on ${port}",
+    error(err) => "Config error: ${err}"
+}
+```
+
+---
+
+## Optionals (`T?`), `assert`, and `panic`
 
 - Use **`T?`** when absence carries no extra error payload (for example, `env.get(key)`, `map[key]`, or `string.charAt(index)`).
 - Use **`assert(cond, message?)`** to validate invariants at runtime; failed assertions abort cleanly with your message.
+- Use **`panic(message)`** (`-> Never`) to abort unconditionally on unrecoverable logic faults. Because `panic` returns `Never`, it coerces cleanly in `??`, `catch`, and `match` arms.
 
 ---
 

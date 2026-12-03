@@ -61,3 +61,27 @@ fn checkOutcome(res: Outcome<int, string>) -> string {
 ```
 
 Use `_` when you want an explicit catch-all branch.
+
+---
+
+## Matching Primitives, Optionals, `Result`, Guards & Blocks
+
+`match` works directly on `enum`, `Result<T, E>`, `T?`, `bool`, `int`, and `string` with compile-time exhaustiveness checking:
+
+- **OR patterns (`|`)**: Combine multiple patterns in one arm (`1 | 2 | 3 => "small"`).
+- **Guards (`if`)**: Refine a pattern with a boolean condition (`v if v > 10 => ...`). Guarded arms do not count toward exhaustiveness.
+- **Block arms (`=> { ... }`)**: Run multiple statements with a trailing expression value, or diverge with `return`, `break`, or `continue`.
+
+```pace
+fn classify(x: int?) -> string {
+    return match x {
+        null => "missing",
+        1 | 2 | 3 => "small",
+        n if n > 100 => {
+            let scaled = n / 10
+            "large (${scaled})"
+        },
+        n => "other (${n})"
+    }
+}
+```

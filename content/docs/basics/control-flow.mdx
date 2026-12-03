@@ -31,21 +31,31 @@ let label = if statusCode == 200 { "ok" } else { "error" }
 
 ## Loops (`while` and `for ... in`)
 
-### `while` Loops
+### `while` Loops & Compound Assignment
 
 ```pace
 var attempts = 0
 while attempts < 3 {
     println("Attempt #${attempts + 1}")
-    attempts = attempts + 1
+    attempts += 1
 }
 ```
 
-### `for ... in` Loops
+Numeric variables, fields, and collection elements support `+=`, `-=`, `*=`, `/=`, and `%=`.
 
-Iterate safely over `List<T>`, `Set<T>`, and `Map<K, V>` without manual index arithmetic or off-by-one bugs:
+### `for ... in` Loops & Ranges (`..` / `..=`)
+
+Iterate safely over ranges (`0..n` half-open, `0..=n` inclusive) with zero heap allocation, or over `List<T>`, `Set<T>`, and `Map<K, V>`:
 
 ```pace
+for i in 0..5 {
+    println(i) // 0, 1, 2, 3, 4
+}
+
+for j in 1..=3 {
+    println(j) // 1, 2, 3
+}
+
 let servers = ["us-east", "eu-west", "ap-south"]
 
 for server in servers {

@@ -7,11 +7,15 @@
       "name": "entity.name.function.decorator.pace"
     },
     {
-      "match": "\\b(let|const|var|fn|struct|class|trait|enum|type|static|if|else|while|for|loop|in|match|break|continue|return|is|as|with|extends|extend|super|import|actor|defer|weak|async|await|extern|unsafe|private)\\b",
+      "match": "\\b(let|const|var|fn|struct|class|trait|enum|type|static|if|else|while|for|loop|in|match|break|continue|return|is|as|with|extends|extend|super|import|actor|defer|weak|async|await|catch|extern|unsafe|private)\\b",
       "name": "keyword.control.pace"
     },
     {
-      "match": "\\b(int|float|bool|string|bytes|char|uint|Int|Float|Bool|String|Unit|Never|List|Array|Map|Option|Result)\\b",
+      "match": "\\b(ok|error|panic|assert|print|println|eprintln|sleep)\\b",
+      "name": "support.function.builtin.pace"
+    },
+    {
+      "match": "\\b(int|float|bool|string|bytes|char|uint|Int|Float|Bool|String|Unit|Never|List|Array|Map|Set|Option|Result|Future|StringBuilder)\\b",
       "name": "support.type.pace"
     },
     {
@@ -72,6 +76,10 @@
     {
       "match": "\\b[0-9]+(\\.[0-9]+)?\\b",
       "name": "constant.numeric.pace"
+    },
+    {
+      "match": "(::|\\?\\?=|\\?\\?|\\?\\.|\\?\\[|\\.\\.=|\\.\\.|\\+=|-=|\\*=|/=|%=|\\+|-|\\*|/|%|==|!=|<=|>=|<|>|=|!|\\|\\||&&|\\||->|=>|\\?)",
+      "name": "keyword.operator.pace"
     }
   ]
 }

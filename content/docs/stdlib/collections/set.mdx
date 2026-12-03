@@ -7,7 +7,12 @@ description: A collection of unique values backed by an open-addressing hash set
 
 ## Initialization & Mutation
 
+Create sets with `{elem, ...}` set literals or `Set<T>()`:
+
 ```pace
+let tags = {"fast", "safe", "native"}
+let empty: Set<int> = {}
+
 var numbers = Set<int>()
 println(numbers.isEmpty) // true
 

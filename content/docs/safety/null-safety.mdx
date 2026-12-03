@@ -1,6 +1,6 @@
 ---
 title: Strict Null Safety
-description: Non-nullable by default types (T?), optional chaining (?.), null coalescing (??), and safe unwrapping with ?.
+description: Non-nullable by default types (T?), optional chaining (?.), optional indexing (?[i]), null coalescing (??), inline catch, and smart flow narrowing.
 ---
 
 In Pace, **types cannot hold `null` by default**. If a value can be absent, you must mark its type explicitly with `?`.
@@ -21,12 +21,13 @@ nickname = "Ali"
 
 ## Safe Operators
 
-### 1. Optional Chaining (`?.`)
-Reads fields safely on `T?` values without crashing; evaluates to `null` if the receiver is `null`:
+### 1. Optional Chaining (`?.`) & Optional Indexing (`?[i]`)
+Reads fields, calls methods, accesses built-in properties (`?.len`), and indexes collections safely on `T?` values without crashing; evaluates to `null` if the receiver is `null`:
 
 ```pace
 class Profile {
     name: string
+    fn display() -> string { return name.trim() }
 }
 
 class User {
@@ -34,14 +35,17 @@ class User {
 }
 
 fn readProfileName(user: User?) -> string? {
-    return user?.profile?.name
+    return user?.profile?.display()
 }
+
+let items: List<int>? = [10, 20, 30]
+let second = items?[1] // int? (20)
 ```
 
-Nested optional chains automatically flatten so `user?.profile?.name` yields `string?` rather than `string??`.
+Nested optional chains automatically flatten so `user?.profile?.display()` yields `string?` rather than `string??`.
 
 ### 2. Null Coalescing (`??`)
-Provides a default value when the left-hand optional evaluates to `null`:
+Provides a short-circuit default value when the left-hand optional evaluates to `null` (the right-hand expression is only evaluated when needed):
 
 ```pace
 let displayName = user?.profile?.name ?? "Guest"
@@ -59,14 +63,50 @@ fn doubleIfPresent(val: int?) -> int? {
 }
 ```
 
-### 4. Explicit `!= null` Guard & Force Unwrap (`!`)
+### 4. Inline `catch` Recovery (`catch { ... }` / `catch => ...`)
+Handle `null` inline with either a fallback expression or a block that can `return`, `break`, `continue`, or yield a fallback value:
+
+```pace
+let port = envPort catch => 8080
+
+for item in maybeItems {
+    let value = item catch {
+        continue
+    }
+    println(value)
+}
+```
+
+### 5. Smart Flow Narrowing
+The compiler narrows `T?` to `T` automatically after null checks on local bindings:
 
 ```pace
 fn greet(maybeName: string?) {
     if maybeName != null {
-        println("Hello, ${maybeName!}!")
+        println("Hello, ${maybeName.trim()}!")
     } else {
         println("Hello, stranger!")
     }
+}
+
+fn requireLength(s: string?) -> int {
+    if s == null {
+        return 0
+    }
+    return s.len // s is narrowed to string
+}
+```
+
+Smart narrowing works across `if x != null`, early-exit `if x == null { return }`, `while cur != null`, `assert(x != null)`, and short-circuiting `&&` / `||` (`s != null && s.len > 0`). Mutable `var`s captured by closures or reassigned to `null` are never unsafely narrowed.
+
+### 6. Force Unwrap (`!`) & `match`
+Use postfix `!` only when you are certain an optional is non-null (panics at runtime if `null`), or `match` directly on `null` and value arms:
+
+```pace
+let forced = maybeName!
+
+let label = match maybeCount {
+    null => "none",
+    n => "count: ${n}"
 }
 ```
