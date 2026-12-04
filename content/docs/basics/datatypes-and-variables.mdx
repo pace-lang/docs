@@ -54,8 +54,20 @@ A `let` or `var` inside an inner block or function safely shadows an outer or gl
 - **`float`**: 64-bit IEEE 754 floating-point number (`3.14`, `-0.001`). Passed by value.
 - **`bool`**: Boolean (`true`, `false`). Strict conditions—integers/strings never auto-coerce to `bool`.
 - **`string`**: UTF-8 encoded, length-prefixed, ARC-managed string with `$var` / `${expr}` interpolation and value equality (`==`).
-- **`Unit`** / **`void`**: Represents no return value.
-- **`Never`**: Bottom type for functions that never return (such as `process.exit(code)`).
+- **`Unit`**: Represents a normal return with no meaningful value (like `void`, but usable in generics such as `Result<Unit, string>`).
+- **`Never`**: Bottom type for functions that never return at all (such as `panic(...)` or `process.exit(code)`).
+- **`Any`**: Safe top type for heterogeneous data (such as `Map<string, Any>` in JSON/API payloads). Unlike unsafe `dynamic`, `Any` must be unpacked safely with `is` or `as?` before accessing type-specific methods.
+
+### When to Use What
+
+| Use Case | Pace Type | Notes |
+|---|---|---|
+| Numbers, text, flags | `int`, `float`, `bool`, `string` | Statically checked, no implicit truthiness |
+| Missing/optional value | `T?` | Unpack with `??`, `?.`, or `if x != null` |
+| Fallible operation | `Result<T, E>` | Propagate with `?` or handle with `catch` |
+| Returns nothing | `Unit` | Default when `-> Type` is omitted |
+| Never returns | `Never` | Aborts, panics, or exits |
+| Mixed-type API / config object | `Any` (`Map<string, Any>`) | Narrow safely with `is` or `as?` |
 
 ---
 
