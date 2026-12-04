@@ -6,7 +6,7 @@ description: Query host operating system name, CPU architecture, directories, CP
 Import `os` to inspect host platform metadata across Linux, macOS, and Windows:
 
 ```pace
-import os
+import std.os
 
 fn main() {
     println("OS: ${OS.name()}")                    // "linux", "macos", or "windows"

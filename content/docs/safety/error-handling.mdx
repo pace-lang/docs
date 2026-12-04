@@ -15,7 +15,7 @@ Use `Result<T, E>` when operations can fail with diagnostic context (file I/O, p
 - Unhandled `Result<T, E>` statements emit a compiler warning.
 
 ```pace title="src/config.pace"
-import io
+import std.io
 
 fn parsePort(raw: string) -> Result<int, string> {
     if raw.trim().isEmpty {

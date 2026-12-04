@@ -10,7 +10,7 @@ Import `io` for console diagnostics/input (`eprintln`, `readLine`), safe `File` 
 `print`, `println`, and `assert` live in the prelude. Import `io` for `eprintln` and `readLine`:
 
 ```pace
-import io
+import std.io
 
 fn askName() -> Result<Unit, string> {
     eprintln("Reading input from stdin...")
@@ -23,7 +23,7 @@ fn askName() -> Result<Unit, string> {
 ## Files (`File`)
 
 ```pace
-import io
+import std.io
 
 fn manageFiles(path: string, copyPath: string, movedPath: string) -> Result<Unit, string> {
     let _ = File.writeText(path, "hello")?
@@ -56,7 +56,7 @@ fn manageFiles(path: string, copyPath: string, movedPath: string) -> Result<Unit
 ## Directories (`Directory`)
 
 ```pace
-import io
+import std.io
 
 fn inspectDir(dir: string) -> Result<Unit, string> {
     if !Directory.exists(dir) {
@@ -84,7 +84,7 @@ fn inspectDir(dir: string) -> Result<Unit, string> {
 - `Path.ext(path: string) -> string`
 
 ```pace
-import io
+import std.io
 
 let full = Path.join("/tmp/project", "main.pace") // "/tmp/project/main.pace"
 println(Path.dirname(full))                        // "/tmp/project"

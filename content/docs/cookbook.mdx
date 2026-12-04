@@ -12,10 +12,10 @@ Every example below uses verified **Pace v0.6.0** syntax and standard library mo
 Combines `io` (`File`, `Directory`, `Path`), `os`, `env`, `process.run`, `Result<T, E>`, and `?` propagation:
 
 ```pace title="src/main.pace"
-import io
-import os
-import env as env
-import process as process
+import std.io
+import std.os
+import std.env as env
+import std.process as process
 
 fn inspectWorkspace(workDir: string) -> Result<Unit, string> {
     if !Directory.exists(workDir) {

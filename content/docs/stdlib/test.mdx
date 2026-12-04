@@ -8,7 +8,7 @@ The built-in `test` module is **auto-imported** in all `.pace` files under `test
 ## Writing Tests
 
 ```pace title="test/example.pace"
-import io
+import std.io
 
 fn checkRead(path: string) -> Result<string, string> {
     return File.readText(path)

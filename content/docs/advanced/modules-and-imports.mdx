@@ -17,13 +17,18 @@ import helper
 import domain.user
 
 // Embedded standard library module
-import io
-import math
+import std.io
+import std.math
 
 // External package declared in pace.toml (`[dependencies]`)
 import my_pkg
 import my_pkg.utils
 ```
+
+### Standard Library (`std.`) vs. Custom & Local Packages
+
+- **Standard Library (`std.<module>`)**: Built-in modules (`std.io`, `std.math`, `std.os`, `std.env`, `std.process`, `std.time`, `std.test`) always use the `std.` prefix. The package name `std` is reserved and cannot be used by custom packages.
+- **Local Files & Custom Packages (no prefix)**: Sibling `.pace` files and dependencies declared in `pace.toml` are imported directly by name (e.g., `import helper`, `import my_pkg`). Because stdlib lives under `std.`, a local `io.pace` or custom package `io` never collides with `import std.io`.
 
 ---
 

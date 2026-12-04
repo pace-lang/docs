@@ -6,7 +6,7 @@ description: CLI arguments, working directory, process exit, shell execution, an
 Import `process` to inspect CLI arguments, execute commands directly or capture output streams cleanly, and terminate with exit codes.
 
 ```pace
-import process as process
+import std.process as process
 
 fn runSubprocesses() -> Result<Unit, string> {
     let argv = process.args()
