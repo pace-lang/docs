@@ -1,0 +1,44 @@
+---
+title: Date & Time
+description: Calendar fields, UTC/local timezones, ISO-8601 parsing/formatting, Duration, and Stopwatch.
+---
+
+The `std.datetime` module provides `DateTime`, `Duration`, and `Stopwatch` for calendar math, ISO-8601 timestamps, and monotonic timing.
+
+## `DateTime` & `Duration`
+
+```pace
+import std.datetime
+
+fn main() {
+    let nowLocal = DateTime.now()
+    let nowUtc = DateTime.utcNow()
+    println("Local: ${nowLocal.toIsoString()}")
+    println("UTC:   ${nowUtc.toIsoString()}")
+
+    let parsed = DateTime.parseIso("2026-12-04T15:45:30+05:30") catch _ {
+        DateTime.fromEpochMs(0)
+    }
+    let later = parsed.add(Duration.fromHours(2))
+    let diff = later.diff(parsed)
+    println("Later: ${later.toDateString()} ${later.toTimeString()} (+${diff.inMinutes()}m)")
+}
+```
+
+## `Stopwatch`
+
+```pace
+import std.datetime
+import std.time as time
+
+let sw = Stopwatch.startNew()
+time.sleep(10)
+sw.stop()
+println("Elapsed: ${sw.elapsedMs()}ms")
+```
+
+## API Reference
+
+- **`Duration`**: `fromMs`, `fromSeconds`, `fromMinutes`, `fromHours`, `fromDays`, `inMs`, `inSeconds`, `inMinutes`, `inHours`, `inDays`, `add`, `sub`, `abs`, `isNegative`, `isZero`, `toString`
+- **`DateTime`**: `now()`, `utcNow()`, `fromEpochMs(ms)`, `fromEpochSeconds(sec)`, `fromLocalEpochMs(ms)`, `utc(y, m, d, hh, mm, ss, ms)`, `local(y, m, d, hh, mm, ss, ms)`, `parseIso(raw)`, `toEpochMs()`, `toEpochSeconds()`, `toUtc()`, `toLocal()`, `add(d)`, `sub(d)`, `diff(other)`, `toDateString()`, `toTimeString()`, `toIsoString()`
+- **`Stopwatch`**: `startNew()`, `start()`, `stop()`, `reset()`, `elapsedMs()`, `elapsed()`

@@ -73,8 +73,15 @@ fn inspectDir(dir: string) -> Result<Unit, string> {
 
 - `Directory.exists(path: string) -> bool`
 - `Directory.make(path: string) -> Result<Unit, string>`
+- `Directory.makeAll(path: string) -> Result<Unit, string>` (recursive `mkdir -p`)
 - `Directory.list(path: string) -> Result<List<string>, string>`
 - `Directory.remove(path: string) -> Result<Unit, string>`
+
+### Extended File Methods
+
+- `File.readLines(path: string) -> Result<List<string>, string>`
+- `File.readBytes(path: string) -> Result<List<int>, string>`
+- `File.writeBytes(path: string, bytes: List<int>) -> Result<Unit, string>`
 
 ## Paths (`Path`)
 

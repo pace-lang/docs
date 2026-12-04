@@ -68,9 +68,19 @@ Use `StringBuilder` for fast linear-time string accumulation:
 let sb = StringBuilder()
 sb.append("Fast")
 sb.append(" + ")
-sb.append("Safe")
+sb.appendLine("Safe")
+sb.appendInt(42)
+sb.appendFloat(3.14)
+sb.appendBool(true)
+sb.appendByte(33) // '!'
 
-let result = sb.toString() // "Fast + Safe"
+let result = sb.toString()
 println("len=${sb.len()}, empty=${sb.isEmpty}")
 sb.clear()
 ```
+
+### Extended String Helpers
+
+- **Trimming & Padding**: `trimStart()`, `trimEnd()`, `padStart(width, pad)`, `padEnd(width, pad)`, `repeat(count)`
+- **Search & Lines**: `lastIndexOf(sub) -> int`, `lines() -> List<string>`
+- **Byte Access**: `byteLen -> int`, `byteAt(index) -> int`, `bytes() -> List<int>`

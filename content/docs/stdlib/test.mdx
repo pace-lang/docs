@@ -37,6 +37,7 @@ fn main() {
 - `group(name: string, body: () -> Unit)` — Group related tests under a heading.
 - `test(description: string, body: () -> Unit)` — Run a test with per-test pass/fail and duration reporting (`✓` / `✗`).
 - `assertEq<T>(actual: T, expected: T)` / `assertNotEq<T>(actual: T, unexpected: T)`
+- `assertApproxEq(actual: float, expected: float, tolerance: float)`
 - `assertTrue(cond: bool)` / `assertFalse(cond: bool)`
 - `assertNull<T>(val: T?)` / `assertNotNull<T>(val: T?)`
 - `assertOk<T, E>(res: Result<T, E>)` / `assertErr<T, E>(res: Result<T, E>)`

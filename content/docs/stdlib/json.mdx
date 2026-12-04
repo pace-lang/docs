@@ -1,0 +1,55 @@
+---
+title: JSON
+description: Parse, inspect, build, and serialize JSON values with std.json.
+---
+
+The `std.json` module provides an RFC 8259 JSON parser, serializer, and `JsonValue` tree API.
+
+## Parsing & Inspecting JSON
+
+```pace
+import std.json as json
+import std.json show JsonValue
+
+fn inspectUser(raw: string) -> Result<Unit, string> {
+    let root = json.parse(raw)?
+    let nameNode = root.get("name")
+    let name = nameNode?.asString() ?? "unknown"
+
+    let tags = root.get("tags")
+    let firstTag = tags?.at(0)
+    println("User: ${name}, first tag: ${firstTag?.asString() ?? "none"}")
+    return ok()
+}
+```
+
+## Building & Serializing JSON
+
+```pace
+import std.json as json
+import std.json show JsonValue
+
+fn main() {
+    var obj: Map<string, JsonValue> = {}
+    obj["service"] = json.stringVal("pace-api")
+    obj["port"] = json.intVal(8080)
+    obj["ok"] = json.boolVal(true)
+    obj["tags"] = json.arrayVal([json.stringVal("fast"), json.stringVal("safe")])
+
+    let doc = json.objectVal(obj)
+    println(json.stringify(doc))
+    println(json.stringifyPretty(doc))
+}
+```
+
+## API Reference
+
+- **Module Functions**:
+  - `json.parse(raw: string) -> Result<JsonValue, string>`
+  - `json.stringify(val: JsonValue) -> string`
+  - `json.stringifyPretty(val: JsonValue) -> string`
+  - `json.nullVal()`, `json.boolVal(v: bool)`, `json.intVal(v: int)`, `json.numberVal(v: float)`, `json.stringVal(v: string)`, `json.arrayVal(items: List<JsonValue>)`, `json.objectVal(fields: Map<string, JsonValue>)`
+- **`JsonValue` Methods**:
+  - Predicates: `isNull()`, `isBool()`, `isNumber()`, `isString()`, `isArray()`, `isObject()`, `kind() -> string`
+  - Accessors: `asBool() -> bool?`, `asInt() -> int?`, `asFloat() -> float?`, `asNumber() -> float?`, `asString() -> string?`, `asArray() -> List<JsonValue>?`, `asObject() -> Map<string, JsonValue>?`
+  - Lookup & Serialization: `get(key: string) -> JsonValue?`, `at(index: int) -> JsonValue?`, `has(key: string) -> bool`, `len() -> int`, `stringify()`, `stringifyPretty()`

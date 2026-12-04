@@ -1,0 +1,68 @@
+---
+title: HTTP Client & Server
+description: Native HTTP/1.1 client, REST router, and server built on std.net and std.json.
+---
+
+The `std.http` module provides an HTTP/1.1 client (`Http`, `HttpResponse`) and a native REST server & router (`HttpServer`, `HttpRouter`, `HttpRequest`, `HttpServerResponse`).
+
+## HTTP Client
+
+```pace
+import std.http
+
+fn fetchTodo() -> Result<Unit, string> {
+    let resp = Http.get("http://127.0.0.1:8080/tasks")?
+    if resp.isOk() {
+        let data = resp.json()?
+        println(data.stringifyPretty())
+    }
+    return ok()
+}
+```
+
+For `POST` or custom HTTP methods:
+
+```pace
+var headers: Map<string, string> = {}
+headers["Content-Type"] = "application/json"
+let res = Http.post("http://127.0.0.1:8080/tasks", "{\"title\":\"Ship v0.7\"}", headers)?
+```
+
+> **Note**: `http://` is supported natively; `https://` returns an error until TLS support is added.
+
+## Native REST Server & Router
+
+```pace
+import std.http
+import std.json as json
+import std.json show JsonValue
+
+fn main() {
+    var router = HttpRouter()
+
+    router.get("/health", (_req: HttpRequest) -> HttpServerResponse => {
+        var obj: Map<string, JsonValue> = {}
+        obj["status"] = json.stringVal("ok")
+        return HttpServerResponse.json(200, json.objectVal(obj))
+    })
+
+    router.get("/users/:id", (req: HttpRequest) -> HttpServerResponse => {
+        let id = req.param("id") ?? ""
+        return HttpServerResponse.ok("user=${id}")
+    })
+
+    let server = HttpServer.bind("127.0.0.1", 8080, router) catch err {
+        println("Bind error: ${err}")
+        return
+    }
+    let _ = server.serve()
+}
+```
+
+## API Reference
+
+- **Client**: `Http.get(url)`, `Http.getWithHeaders(url, headers)`, `Http.post(url, body, headers)`, `Http.request(method, url, body, headers)` → `Result<HttpResponse, string>`
+- **`HttpResponse`**: `status`, `statusText`, `headers`, `body`, `isOk()`, `header(name)`, `json()`
+- **Server**: `HttpServer.bind(host, port, router)`, `localPort()`, `serveOne(timeoutMs)`, `serveN(count)`, `serve()`, `close()`
+- **Router**: `HttpRouter` (`get`, `post`, `put`, `delete`, `route`, `handle`) with `:param` path segments and query parsing
+- **`HttpRequest` / `HttpServerResponse`**: `header()`, `param()`, `queryParam()`, `json()`; `HttpServerResponse.ok()`, `notFound()`, `text(status, body)`, `json(status, val)`, `withHeader(k, v)`

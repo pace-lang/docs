@@ -1,0 +1,62 @@
+---
+title: Networking
+description: Non-blocking TCP and UDP sockets integrated with Pace fibers.
+---
+
+The `std.net` module provides non-blocking `TcpListener`, `TcpStream`, `UdpSocket`, and `UdpPacket`. When called inside `async` functions or actors, socket waits yield cooperatively to the Pace fiber scheduler.
+
+## TCP Client & Server
+
+```pace
+import std.net
+
+async fn echoServer(listener: TcpListener) -> Future<Result<Unit, string>> {
+    let client = listener.acceptTimeout(5000)?
+    let msg = client.recvTimeout(1024, 5000)?
+    client.sendAll("echo: ${msg}")?
+    client.close()
+    return ok()
+}
+
+async fn main() -> Future<Unit> {
+    let listener = TcpListener.bind("127.0.0.1", 0) catch err { return }
+    let port = listener.localPort() catch _ { 0 }
+    let srv = echoServer(listener)
+
+    let conn = TcpStream.connectTimeout("127.0.0.1", port, 5000) catch err { return }
+    let _ = conn.sendAll("hello")
+    let reply = conn.recvTimeout(1024, 5000) catch _ { "" }
+    println(reply)
+    conn.close()
+
+    let _ = await srv
+    listener.close()
+}
+```
+
+## UDP Sockets
+
+```pace
+import std.net
+
+fn pingUdp() -> Result<Unit, string> {
+    let server = UdpSocket.bind("127.0.0.1", 0)?
+    let port = server.localPort()?
+    let client = UdpSocket.bind("127.0.0.1", 0)?
+
+    let _ = client.sendTo("ping", "127.0.0.1", port)?
+    let pkt = server.recvFromTimeout(1024, 2000)?
+    println("Received '${pkt.data}' from ${pkt.host}:${pkt.port}")
+
+    client.close()
+    server.close()
+    return ok()
+}
+```
+
+## API Reference
+
+- **`TcpListener`**: `bind(host, port)`, `accept()`, `acceptTimeout(timeoutMs)`, `localPort()`, `close()`
+- **`TcpStream`**: `connect(host, port)`, `connectTimeout(host, port, timeoutMs)`, `send(data)`, `sendAll(data)`, `sendBytes(bytes)`, `recv(maxBytes)`, `recvTimeout(maxBytes, timeoutMs)`, `recvBytes(maxBytes)`, `localPort()`, `close()`
+- **`UdpSocket`**: `bind(host, port)`, `sendTo(data, host, port)`, `recvFrom(maxBytes)`, `recvFromTimeout(maxBytes, timeoutMs)`, `localPort()`, `close()`
+- **`UdpPacket`**: `data: string`, `host: string`, `port: int`

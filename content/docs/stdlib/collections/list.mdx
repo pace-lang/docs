@@ -98,9 +98,9 @@ Off-by-one errors and buffer overruns are eliminated, as Pace handles iteration 
 ## Extended Node / Dart-Style Properties & Methods
 
 - **Properties**: `isEmpty`, `isNotEmpty`, `first` (`T?`), `last` (`T?`)
-- **Mutation**: `add(val)` (alias for `push`), `insert(index, val)`, `removeAt(index) -> T`
-- **Query & Transform**: `contains(val) -> bool`, `indexOf(val) -> int`, `slice(start, end) -> List<T>`, `reversed() -> List<T>`, `join(sep: string) -> string`
-- **Higher-Order**: `forEach`, `map`, `filter`, `find`, `any`, `every`, `reduce`
+- **Mutation**: `add(val)` (alias for `push`), `insert(index, val)`, `remove(val) -> bool`, `removeAt(index) -> T`, `removeWhere(pred)`, `reverse()`, `sort()`, `sortBy(cmp)`
+- **Query & Transform**: `contains(val) -> bool`, `indexOf(val) -> int`, `slice(start, end) -> List<T>`, `reversed() -> List<T>`, `join(sep: string) -> string`, `toSet() -> Set<T>`
+- **Higher-Order**: `forEach`, `enumerate((idx: int, val: T) => ...)`, `map`, `flatMap`, `filter`, `find`, `any`, `every`, `reduce`
 
 ```pace
 let nums = [1, 2, 3, 4, 5]

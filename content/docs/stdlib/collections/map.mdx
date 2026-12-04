@@ -104,8 +104,8 @@ println("Cache size: ${cache.len()}") // 0
 ## Extended Properties, Views & Iteration
 
 - **Properties**: `isEmpty`, `isNotEmpty`
-- **Lookup & Views**: `containsKey(key)` (alias for `has`), `getOrDefault(key, fallback) -> V`, `keys() -> List<K>`, `values() -> List<V>`
-- **Iteration**: `forEach((k: K, v: V) => ...)` and `for key in map`
+- **Lookup & Views**: `containsKey(key)` (alias for `has`), `getOrDefault(key, fallback) -> V`, `getOrPut(key, () -> V) -> V`, `keys() -> List<K>`, `values() -> List<V>`
+- **Iteration & Higher-Order**: `forEach((k: K, v: V) => ...)`, `for key in map`, `filter((k: K, v: V) -> bool)`, `mapValues((k: K, v: V) -> U)`, `any((k: K, v: V) -> bool)`, `every((k: K, v: V) -> bool)`
 
 ```pace
 let scores = {"alice": 10, "bob": 20}
