@@ -1,0 +1,55 @@
+---
+title: WebSockets
+description: RFC 6455 WebSocket client and server support in std.ws and std.http.
+---
+
+The `std.ws` module provides an RFC 6455 WebSocket client (`WebSocket.connect`) and `WsMessage` frame APIs, integrated directly with `HttpServer.ws(...)` in `std.http`.
+
+## WebSocket Server & Client
+
+```pace
+import std.http
+import std.ws
+
+async fn runServer(server: HttpServer) -> Future<Unit> {
+    let _ = server.serve()
+}
+
+async fn main() -> Future<Unit> {
+    let server = HttpServer.bind(host: "127.0.0.1", port: 0) catch _ { return }
+    let _ = server.ws("/chat/:room", (req, ws) => {
+        let room = req.param("room") ?? "general"
+        while true {
+            let msg = ws.recv() catch _ { break }
+            if msg.isClose() { break }
+            let _ = ws.send("${room}: ${msg.text}")
+        }
+    })
+
+    let port = server.localPort() catch _ { 0 }
+    let srv = runServer(server)
+
+    let client = WebSocket.connect("ws://127.0.0.1:${port}/chat/dev") catch _ { return }
+    let _ = client.send("hello")
+    let reply = client.recv() catch _ { return }
+    println(reply.text)
+
+    client.close()
+    server.close()
+    await srv
+}
+```
+
+## API Reference
+
+- **Client**: `WebSocket.connect(url: string, headers: Map<string, string> = {}, timeoutMs: int = 10000) -> Result<WebSocket, string>` (supports `ws://` and `wss://`)
+- **`WebSocket` Methods**:
+  - `send(text: string) -> Result<Unit, string>`
+  - `sendBinary(data: string) -> Result<Unit, string>`
+  - `ping(data: string = "") -> Result<Unit, string>`
+  - `pong(data: string = "") -> Result<Unit, string>`
+  - `recv(timeoutMs: int = 30000) -> Result<WsMessage, string>` (automatically replies with `Pong` on incoming `Ping`)
+  - `recvFrame(timeoutMs: int = 30000) -> Result<WsMessage, string>` (returns raw control frames too)
+  - `close(code: int = 1000, reason: string = "") -> Unit`
+- **`WsMessage`**: `opcode: int`, `text: string`, `isText()`, `isBinary()`, `isClose()`, `isPing()`, `isPong()`
+- **Helper**: `wsAcceptKey(key: string) -> string` (RFC 6455 SHA-1 + Base64 `Sec-WebSocket-Accept`)

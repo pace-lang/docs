@@ -1,11 +1,35 @@
 ---
 title: JSON
-description: Parse, inspect, build, and serialize JSON values with std.json.
+description: Parse, decode, build, and encode JSON in Pace with std.json.
 ---
 
-The `std.json` module provides an RFC 8259 JSON parser, serializer, and `JsonValue` tree API.
+The `std.json` module provides an RFC 8259 JSON parser (with recursion depth protection up to 512 levels), a streaming `Any` encoder/decoder (`json.encode` / `json.decode`), fluent builders (`json.obj()` / `json.arr()`), and the `JsonValue` tree API.
 
-## Parsing & Inspecting JSON
+## Direct `Any` Encoding & Decoding (Recommended)
+
+For most apps and HTTP APIs, you can encode and decode `Map<string, Any>`, `List<Any>`, and primitives directly without wrapping every field in `JsonValue`:
+
+```pace
+import std.json as json
+
+fn handleUser(raw: string) -> Result<Unit, string> {
+    let data = json.decodeObject(raw)?
+    let name = data["name"] as? string ?? "unknown"
+    let age = data["age"] as? int ?? 0
+
+    let reply = json.encode({
+        "name": name,
+        "age": age,
+        "active": true
+    })
+    println(reply)
+    return ok()
+}
+```
+
+## Parsing & Inspecting with `JsonValue`
+
+When you want typed getters on a `JsonValue` tree:
 
 ```pace
 import std.json as json
@@ -13,43 +37,43 @@ import std.json show JsonValue
 
 fn inspectUser(raw: string) -> Result<Unit, string> {
     let root = json.parse(raw)?
-    let nameNode = root.get("name")
-    let name = nameNode?.asString() ?? "unknown"
-
-    let tags = root.get("tags")
-    let firstTag = tags?.at(0)
-    println("User: ${name}, first tag: ${firstTag?.asString() ?? "none"}")
+    let name = root.getString("name") ?? "unknown"
+    let firstTag = root.getArray("tags")?[0]?.asString() ?? "none"
+    println("User: ${name}, first tag: ${firstTag}")
     return ok()
 }
 ```
 
-## Building & Serializing JSON
+## Fluent `JsonValue` Builders
 
 ```pace
 import std.json as json
-import std.json show JsonValue
 
 fn main() {
-    var obj: Map<string, JsonValue> = {}
-    obj["service"] = json.stringVal("pace-api")
-    obj["port"] = json.intVal(8080)
-    obj["ok"] = json.boolVal(true)
-    obj["tags"] = json.arrayVal([json.stringVal("fast"), json.stringVal("safe")])
+    let doc = json.obj()
+        .set("service", "pace-api")
+        .set("port", 8080)
+        .set("tags", json.arr().push("fast").push("safe"))
 
-    let doc = json.objectVal(obj)
-    println(json.stringify(doc))
-    println(json.stringifyPretty(doc))
+    println(doc.stringifyPretty())
 }
 ```
 
 ## API Reference
 
-- **Module Functions**:
+- **Direct `Any` JSON**:
+  - `json.encode(val: Any) -> string` / `json.encodePretty(val: Any) -> string`
+  - `json.decode(raw: string) -> Result<Any, string>`
+  - `json.decodeObject(raw: string) -> Result<Map<string, Any>, string>`
+  - `json.decodeArray(raw: string) -> Result<List<Any>, string>`
+  - `json.fromAny(val: Any) -> JsonValue`
+- **Tree Parsing & Builders**:
   - `json.parse(raw: string) -> Result<JsonValue, string>`
-  - `json.stringify(val: JsonValue) -> string`
-  - `json.stringifyPretty(val: JsonValue) -> string`
-  - `json.nullVal()`, `json.boolVal(v: bool)`, `json.intVal(v: int)`, `json.numberVal(v: float)`, `json.stringVal(v: string)`, `json.arrayVal(items: List<JsonValue>)`, `json.objectVal(fields: Map<string, JsonValue>)`
+  - `json.stringify(val: JsonValue) -> string` / `json.stringifyPretty(val: JsonValue) -> string`
+  - `json.obj()` (`.set(key, Any)`), `json.arr()` (`.push(Any)`)
+  - `json.nullVal()`, `json.boolVal(v)`, `json.intVal(v)`, `json.numberVal(v)`, `json.stringVal(v)`, `json.arrayVal(items)`, `json.objectVal(fields)`
 - **`JsonValue` Methods**:
   - Predicates: `isNull()`, `isBool()`, `isNumber()`, `isString()`, `isArray()`, `isObject()`, `kind() -> string`
-  - Accessors: `asBool() -> bool?`, `asInt() -> int?`, `asFloat() -> float?`, `asNumber() -> float?`, `asString() -> string?`, `asArray() -> List<JsonValue>?`, `asObject() -> Map<string, JsonValue>?`
-  - Lookup & Serialization: `get(key: string) -> JsonValue?`, `at(index: int) -> JsonValue?`, `has(key: string) -> bool`, `len() -> int`, `stringify()`, `stringifyPretty()`
+  - Accessors: `asBool()`, `asInt()`, `asFloat()`, `asNumber()`, `asString()`, `asArray()`, `asObject()`, `toAny()`
+  - Object Helpers: `get(key)`, `getString(key)`, `getInt(key)`, `getFloat(key)`, `getBool(key)`, `getArray(key)`, `getObject(key)`
+  - Lookup & Serialization: `at(index)`, `has(key)`, `len()`, `stringify()`, `stringifyPretty()`

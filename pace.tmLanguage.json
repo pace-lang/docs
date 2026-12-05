@@ -7,7 +7,7 @@
       "name": "entity.name.function.decorator.pace"
     },
     {
-      "match": "\\b(let|const|var|fn|struct|class|trait|enum|type|static|if|else|while|for|loop|in|match|break|continue|return|is|as|with|extends|extend|super|import|actor|defer|weak|async|await|catch|extern|unsafe|private)\\b",
+      "match": "\\b(let|const|var|fn|struct|class|trait|enum|type|static|if|else|while|for|loop|in|match|break|continue|return|is|as|with|extends|extend|super|import|show|hide|export|spawn|actor|defer|weak|async|await|catch|extern|unsafe|private)\\b",
       "name": "keyword.control.pace"
     },
     {
@@ -15,8 +15,19 @@
       "name": "support.function.builtin.pace"
     },
     {
-      "match": "\\b(int|float|bool|string|bytes|char|uint|Int|Float|Bool|String|Unit|Never|List|Array|Map|Set|Option|Result|Future|StringBuilder)\\b",
+      "match": "\\b(int|float|bool|string|Int|Float|Bool|String|Any|Ptr|Unit|Never|List|Map|Set|Option|Result|Future|StringBuilder)\\b",
       "name": "support.type.pace"
+    },
+    {
+      "match": "\\b(pace|package|self)(:)",
+      "captures": {
+        "1": {
+          "name": "entity.name.namespace.pace"
+        },
+        "2": {
+          "name": "punctuation.separator.pace"
+        }
+      }
     },
     {
       "match": "\\b(true|false|null)\\b",
@@ -78,8 +89,20 @@
       "name": "constant.numeric.pace"
     },
     {
-      "match": "(::|\\?\\?=|\\?\\?|\\?\\.|\\?\\[|\\.\\.=|\\.\\.|\\+=|-=|\\*=|/=|%=|\\+|-|\\*|/|%|==|!=|<=|>=|<|>|=|!|\\|\\||&&|\\||->|=>|\\?)",
+      "match": "\\b([A-Z][a-zA-Z0-9_]*)\\b",
+      "name": "entity.name.type.class.pace"
+    },
+    {
+      "match": "\\b([a-zA-Z_][a-zA-Z0-9_]*)\\s*(?=\\()",
+      "name": "entity.name.function.pace"
+    },
+    {
+      "match": "(::|as\\?|\\?\\?=|\\?\\?|\\?\\.|\\?\\[|\\.\\.=|\\.\\.|\\+=|-=|\\*=|/=|%=|\\+|-|\\*|/|%|==|!=|<=|>=|<|>|=|!|\\|\\||&&|\\||->|=>|\\?)",
       "name": "keyword.operator.pace"
+    },
+    {
+      "match": "[\\[\\]\\{\\}\\(\\),:]",
+      "name": "punctuation.separator.pace"
     }
   ]
 }

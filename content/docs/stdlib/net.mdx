@@ -1,9 +1,23 @@
 ---
-title: Networking
-description: Non-blocking TCP and UDP sockets integrated with Pace fibers.
+title: Networking & TLS
+description: Non-blocking TCP, UDP, DNS resolution, and OpenSSL TLS streams integrated with Pace fibers.
 ---
 
-The `std.net` module provides non-blocking `TcpListener`, `TcpStream`, `UdpSocket`, and `UdpPacket`. When called inside `async` functions or actors, socket waits yield cooperatively to the Pace fiber scheduler.
+The `std.net` module provides DNS resolution (`resolve`) and non-blocking `TcpListener`, `TcpStream`, `UdpSocket`, and `UdpPacket`. The `std.tls` module provides `TlsStream` backed by system OpenSSL (`libssl`/`libcrypto`, linked only when TLS is used).
+
+## DNS Resolution
+
+```pace
+import std.net
+
+fn lookup() -> Result<Unit, string> {
+    let addrs = resolve("localhost")?
+    for ip in addrs {
+        println(ip)
+    }
+    return ok()
+}
+```
 
 ## TCP Client & Server
 
@@ -11,26 +25,43 @@ The `std.net` module provides non-blocking `TcpListener`, `TcpStream`, `UdpSocke
 import std.net
 
 async fn echoServer(listener: TcpListener) -> Future<Result<Unit, string>> {
-    let client = listener.acceptTimeout(5000)?
-    let msg = client.recvTimeout(1024, 5000)?
+    let client = listener.accept(5000)?
+    let msg = client.recv(1024, 5000)?
     client.sendAll("echo: ${msg}")?
     client.close()
     return ok()
 }
 
 async fn main() -> Future<Unit> {
-    let listener = TcpListener.bind("127.0.0.1", 0) catch err { return }
+    let listener = TcpListener.bind("127.0.0.1", 0) catch _ { return }
     let port = listener.localPort() catch _ { 0 }
     let srv = echoServer(listener)
 
-    let conn = TcpStream.connectTimeout("127.0.0.1", port, 5000) catch err { return }
+    let conn = TcpStream.connect("127.0.0.1", port, 5000) catch _ { return }
+    let _ = conn.setNoDelay(true)
     let _ = conn.sendAll("hello")
-    let reply = conn.recvTimeout(1024, 5000) catch _ { "" }
-    println(reply)
+    let reply = conn.recv(1024, 5000) catch _ { "" }
+    println("Peer ${conn.peerAddr() catch _ { "" }} replied: ${reply}")
+    let _ = conn.shutdown("write")
     conn.close()
 
     let _ = await srv
     listener.close()
+}
+```
+
+## TLS Streams (`std.tls`)
+
+```pace
+import std.tls
+
+fn fetchTls() -> Result<Unit, string> {
+    let tls = TlsStream.connect("example.com", 443, 5000)?
+    tls.sendAll("GET / HTTP/1.1\r\nHost: example.com\r\nConnection: close\r\n\r\n")?
+    let chunk = tls.recv(4096, 5000)?
+    println(chunk)
+    tls.close()
+    return ok()
 }
 ```
 
@@ -45,7 +76,7 @@ fn pingUdp() -> Result<Unit, string> {
     let client = UdpSocket.bind("127.0.0.1", 0)?
 
     let _ = client.sendTo("ping", "127.0.0.1", port)?
-    let pkt = server.recvFromTimeout(1024, 2000)?
+    let pkt = server.recvFrom(1024, 2000)?
     println("Received '${pkt.data}' from ${pkt.host}:${pkt.port}")
 
     client.close()
@@ -56,7 +87,9 @@ fn pingUdp() -> Result<Unit, string> {
 
 ## API Reference
 
-- **`TcpListener`**: `bind(host, port)`, `accept()`, `acceptTimeout(timeoutMs)`, `localPort()`, `close()`
-- **`TcpStream`**: `connect(host, port)`, `connectTimeout(host, port, timeoutMs)`, `send(data)`, `sendAll(data)`, `sendBytes(bytes)`, `recv(maxBytes)`, `recvTimeout(maxBytes, timeoutMs)`, `recvBytes(maxBytes)`, `localPort()`, `close()`
-- **`UdpSocket`**: `bind(host, port)`, `sendTo(data, host, port)`, `recvFrom(maxBytes)`, `recvFromTimeout(maxBytes, timeoutMs)`, `localPort()`, `close()`
+- **DNS**: `resolve(host: string) -> Result<List<string>, string>`
+- **`TcpListener`**: `bind(host, port)`, `accept(timeoutMs = -1)`, `acceptTimeout(timeoutMs)`, `localPort()`, `close()`
+- **`TcpStream`**: `connect(host, port, timeoutMs = 10000)`, `connectTimeout(host, port, timeoutMs)`, `send(data)`, `sendAll(data)`, `sendBytes(bytes)`, `recv(maxBytes, timeoutMs = 10000)`, `recvTimeout(maxBytes, timeoutMs)`, `recvBytes(maxBytes, timeoutMs = 10000)`, `setNoDelay(enabled)`, `peerAddr()`, `shutdown(mode = "both")`, `localPort()`, `close()`
+- **`UdpSocket`**: `bind(host, port)`, `sendTo(data, host, port)`, `recvFrom(maxBytes, timeoutMs = 10000)`, `recvFromTimeout(maxBytes, timeoutMs)`, `setBroadcast(enabled)`, `joinMulticast(group, iface = "")`, `leaveMulticast(group, iface = "")`, `localPort()`, `close()`
 - **`UdpPacket`**: `data: string`, `host: string`, `port: int`
+- **`TlsStream` (`std.tls`)**: `connect(host, port = 443, timeoutMs = 10000)`, `send(data)`, `sendAll(data)`, `recv(maxBytes, timeoutMs = 10000)`, `close()`

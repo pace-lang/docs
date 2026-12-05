@@ -1,68 +1,81 @@
 ---
 title: HTTP Client & Server
-description: Native HTTP/1.1 client, REST router, and server built on std.net and std.json.
+description: Native HTTP/1.1 & HTTPS client, concurrent fiber server, composable routing, middleware, cookies, forms, and WebSockets.
 ---
 
-The `std.http` module provides an HTTP/1.1 client (`Http`, `HttpResponse`) and a native REST server & router (`HttpServer`, `HttpRouter`, `HttpRequest`, `HttpServerResponse`).
+The `std.http` module provides an HTTP/1.1 + HTTPS client (`Http`, `HttpClientBuilder`, `HttpResponse`) and a fiber-concurrent REST & WebSocket server (`HttpServer`, `HttpRouter`, `HttpRequest`, `HttpServerResponse`, `Cookie`, `MultipartPart`).
 
-## HTTP Client
-
-```pace
-import std.http
-
-fn fetchTodo() -> Result<Unit, string> {
-    let resp = Http.get("http://127.0.0.1:8080/tasks")?
-    if resp.isOk() {
-        let data = resp.json()?
-        println(data.stringifyPretty())
-    }
-    return ok()
-}
-```
-
-For `POST` or custom HTTP methods:
-
-```pace
-var headers: Map<string, string> = {}
-headers["Content-Type"] = "application/json"
-let res = Http.post("http://127.0.0.1:8080/tasks", "{\"title\":\"Ship v0.7\"}", headers)?
-```
-
-> **Note**: `http://` is supported natively; `https://` returns an error until TLS support is added.
-
-## Native REST Server & Router
+## HTTP & HTTPS Client
 
 ```pace
 import std.http
 import std.json as json
-import std.json show JsonValue
 
-fn main() {
-    var router = HttpRouter()
+fn fetchAndPost() -> Result<Unit, string> {
+    let resp = Http.get("https://example.com")?
+    println("Status: ${resp.status}")
 
-    router.get("/health", (_req: HttpRequest) -> HttpServerResponse => {
-        var obj: Map<string, JsonValue> = {}
-        obj["status"] = json.stringVal("ok")
-        return HttpServerResponse.json(200, json.objectVal(obj))
-    })
+    // Convenience JSON helper
+    let created = Http.postJson("http://127.0.0.1:8080/api/tasks", {"title": "Ship v0.7"})?
+    println(created.body)
 
-    router.get("/users/:id", (req: HttpRequest) -> HttpServerResponse => {
+    // Fluent builder
+    let res = Http.client("PATCH", "http://127.0.0.1:8080/api/tasks/1")
+        .header("Authorization", "Bearer token")
+        .json({"done": true})
+        .timeout(5000)
+        .redirects(true, 5)
+        .send()?
+    println(res.body)
+    return ok()
+}
+```
+
+## Concurrent REST Server, Middleware & Routing
+
+```pace
+import std.http
+import std.json as json
+
+async fn main() -> Future<Unit> {
+    var api = HttpRouter()
+    api.get("/users/:id", (req) => {
         let id = req.param("id") ?? ""
-        return HttpServerResponse.ok("user=${id}")
+        let role = req.cookie("role") ?? "guest"
+        return HttpServerResponse.json(200, {"id": id, "role": role})
     })
 
-    let server = HttpServer.bind("127.0.0.1", 8080, router) catch err {
+    let server = HttpServer.bind(host: "127.0.0.1", port: 8080) catch err {
         println("Bind error: ${err}")
         return
     }
+
+    let _ = server
+        .use((req, next) => next(req).withHeader("X-Powered-By", "Pace"))
+        .mount("/api", api)
+        .get("/static/*", (req) => HttpServerResponse.file("public/${req.param("*") ?? ""}"))
+        .ws("/ws", (_req, ws) => {
+            while true {
+                let msg = ws.recv() catch _ { break }
+                if msg.isClose() { break }
+                let _ = ws.send("echo:${msg.text}")
+            }
+        })
+
     let _ = server.serve()
 }
 ```
 
+## Cookies, Forms & Static Files
+
+- **Cookies**: `req.cookies()`, `req.cookie(name)`, `Cookie(name, value).withPath("/").withMaxAge(3600).withHttpOnly().withSecure().withSameSite("Lax")`, `resp.withCookie(cookie)` / `resp.setCookie(...)`.
+- **Forms & Multipart**: `req.form()` (`application/x-www-form-urlencoded`), `req.multipart()` -> `Result<List<MultipartPart>, string>` (`name`, `filename`, `contentType`, `headers`, `body`).
+- **Static Files**: `HttpServerResponse.file(path, contentType = "")` serves files with automatic MIME type detection and returns `404` if missing.
+
 ## API Reference
 
-- **Client**: `Http.get(url)`, `Http.getWithHeaders(url, headers)`, `Http.post(url, body, headers)`, `Http.request(method, url, body, headers)` → `Result<HttpResponse, string>`
+- **Client**: `Http.get(url, headers = {}, timeoutMs = 10000)`, `Http.post(url, body = "", headers = {}, timeoutMs = 10000)`, `Http.postJson`, `Http.putJson`, `Http.delete`, `Http.head`, `Http.request(...)`, `Http.client(method, url)` (`HttpClientBuilder`)
 - **`HttpResponse`**: `status`, `statusText`, `headers`, `body`, `isOk()`, `header(name)`, `json()`
-- **Server**: `HttpServer.bind(host, port, router)`, `localPort()`, `serveOne(timeoutMs)`, `serveN(count)`, `serve()`, `close()`
-- **Router**: `HttpRouter` (`get`, `post`, `put`, `delete`, `route`, `handle`) with `:param` path segments and query parsing
-- **`HttpRequest` / `HttpServerResponse`**: `header()`, `param()`, `queryParam()`, `json()`; `HttpServerResponse.ok()`, `notFound()`, `text(status, body)`, `json(status, val)`, `withHeader(k, v)`
+- **Server**: `HttpServer.bind(host = "127.0.0.1", port = 8080, router = null)`, `.use(mw)`, `.mount(prefix, router)`, `.get`/`.post`/`.put`/`.patch`/`.delete`/`.options`/`.any`/`.ws`, `localPort()`, `serveOne(timeoutMs)`, `serveN(count)`, `serve()`, `close()`
+- **Router**: `HttpRouter` (`get`, `post`, `put`, `patch`, `delete`, `options`, `any`, `ws`, `use`, `mount`, `route`, `handle`) with `:param`, `*` wildcards, URL percent-decoding, and trailing-slash normalization
+- **`HttpRequest` / `HttpServerResponse`**: `header()`, `param()`, `queryParam()`, `cookies()`, `cookie()`, `json()`, `form()`, `multipart()`; `HttpServerResponse.ok()`, `notFound()`, `text(status, body)`, `json(status, val)`, `file(path, contentType = "")`, `withHeader(k, v)`, `withCookie(c)`, `setCookie(...)`

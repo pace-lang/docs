@@ -139,8 +139,8 @@ Pace supports single-line `//`, doc `///`, and multi-line `/* ... */` comments, 
 <TypeTable
   type={{
     'Operators': {
-      description: 'Arithmetic, comparison, logical, and null safety',
-      type: '+, -, *, /, %, ==, !=, <, <=, >, >=, &&, ||, !, ??, ?., ?',
+      description: 'Arithmetic, comparison, logical, type checks, and null safety',
+      type: '+, -, *, /, %, ==, !=, <, <=, >, >=, &&, ||, !, is, as?, ??, ?., ?',
     },
     'Declarations': {
       description: 'Bindings, functions, types, and modules',
@@ -156,3 +156,26 @@ Pace supports single-line `//`, doc `///`, and multi-line `/* ... */` comments, 
     },
   }}
 />
+
+---
+
+## Safe Heterogeneous Values (`Any`, `is`, `as?`)
+
+For JSON payloads, dynamic configs, or heterogeneous collections (`List<Any>`, `Map<string, Any>`), Pace provides the ARC-managed `Any` top type. Unlike unchecked `dynamic` types, `Any` must be safely checked or cast before accessing type-specific operations:
+
+```pace
+let payload: Map<string, Any> = {
+    "id": 42,
+    "name": "Pace",
+    "tags": ["fast", "safe"]
+}
+
+// Safe cast (returns T?)
+let name = payload["name"] as? string ?? "unknown"
+
+// Smart narrowing with `is`
+let rawId: Any = payload["id"] ?? 0
+if rawId is int {
+    println("Numeric id: ${rawId + 1}")
+}
+```
