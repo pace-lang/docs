@@ -61,19 +61,10 @@ fn main() {
 
 ## API Reference
 
-- **Direct `Any` JSON**:
-  - `json.encode(val: Any) -> string` / `json.encodePretty(val: Any) -> string`
-  - `json.decode(raw: string) -> Result<Any, string>`
-  - `json.decodeObject(raw: string) -> Result<Map<string, Any>, string>`
-  - `json.decodeArray(raw: string) -> Result<List<Any>, string>`
-  - `json.fromAny(val: Any) -> JsonValue`
-- **Tree Parsing & Builders**:
-  - `json.parse(raw: string) -> Result<JsonValue, string>`
-  - `json.stringify(val: JsonValue) -> string` / `json.stringifyPretty(val: JsonValue) -> string`
-  - `json.obj()` (`.set(key, Any)`), `json.arr()` (`.push(Any)`)
-  - `json.nullVal()`, `json.boolVal(v)`, `json.intVal(v)`, `json.numberVal(v)`, `json.stringVal(v)`, `json.arrayVal(items)`, `json.objectVal(fields)`
-- **`JsonValue` Methods**:
-  - Predicates: `isNull()`, `isBool()`, `isNumber()`, `isString()`, `isArray()`, `isObject()`, `kind() -> string`
-  - Accessors: `asBool()`, `asInt()`, `asFloat()`, `asNumber()`, `asString()`, `asArray()`, `asObject()`, `toAny()`
-  - Object Helpers: `get(key)`, `getString(key)`, `getInt(key)`, `getFloat(key)`, `getBool(key)`, `getArray(key)`, `getObject(key)`
-  - Lookup & Serialization: `at(index)`, `has(key)`, `len()`, `stringify()`, `stringifyPretty()`
+| Category | Functions / Methods |
+| :--- | :--- |
+| **Direct `Any` JSON** | `json.encode(val)`, `json.encodePretty(val)`, `json.decode(raw)`, `json.decodeObject(raw)`, `json.decodeArray(raw)`, `json.fromAny(val)` |
+| **Tree Parsing & Builders** | `json.parse(raw)`, `json.stringify(val)`, `json.stringifyPretty(val)`, `json.obj()` (`.set(k, v)`), `json.arr()` (`.push(v)`), `json.nullVal()`, `json.boolVal(v)`, `json.intVal(v)`, `json.numberVal(v)`, `json.stringVal(v)`, `json.arrayVal(items)`, `json.objectVal(fields)` |
+| **`JsonValue` Predicates** | `isNull()`, `isBool()`, `isNumber()`, `isString()`, `isArray()`, `isObject()`, `kind() -> string` |
+| **`JsonValue` Accessors** | `asBool()`, `asInt()`, `asFloat()`, `asNumber()`, `asString()`, `asArray()`, `asObject()`, `toAny()` |
+| **`JsonValue` Object & Array** | `get(key)`, `getString(key)`, `getInt(key)`, `getFloat(key)`, `getBool(key)`, `getArray(key)`, `getObject(key)`, `at(index)`, `has(key)`, `len()`, `stringify()`, `stringifyPretty()` |

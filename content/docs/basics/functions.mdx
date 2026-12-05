@@ -24,21 +24,24 @@ fn logError(msg: string) {
 }
 ```
 
-### Named & Reordered Arguments
+### Default Parameters & Named Arguments
 
-Pace validates parameter names at compile time and supports passing arguments by name (even reordered) for readability:
+Parameters can define default values (`param: Type = expr`), and callers can pass arguments by name (even reordered) for clarity:
 
 ```pace
-fn connect(host: string, port: int, tls: bool) {
+fn connect(host: string, port: int = 8080, tls: bool = false) {
     println("${host}:${port} (tls=${tls})")
 }
 
+connect("api.pace-lang.org")
 connect(port: 8443, host: "api.pace-lang.org", tls: true)
 ```
 
 ### `@inline` Hint
 
-Mark hot helper functions with `@inline` to expand them directly into call sites during MIR optimization:
+<Callout type="tip">
+Mark hot helper functions with `@inline` to expand them directly into call sites during MIR optimization—eliminating call overhead without sacrificing readability.
+</Callout>
 
 ```pace
 @inline

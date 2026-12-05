@@ -36,7 +36,8 @@ function BlogIndex() {
   });
 
   const featuredPost = filteredPosts[0];
-  const olderPosts = filteredPosts;
+  const olderPosts =
+    filteredPosts.length > 1 ? filteredPosts.slice(1) : [];
 
   return (
     <HomeLayout {...baseOptions()}>
@@ -48,8 +49,8 @@ function BlogIndex() {
               Blog
             </h1>
             <a
-              href="#"
-              className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors font-medium"
+              href="/rss.xml"
+              className="flex items-center gap-2 text-sm text-muted-foreground hover:text-emerald-500 transition-colors font-medium"
             >
               <Rss className="w-4 h-4" />
               RSS
@@ -64,7 +65,7 @@ function BlogIndex() {
                 className="group relative flex flex-col p-8 md:p-10 border border-border/50 rounded-xl hover:border-border transition-all duration-300 bg-card/20 hover:bg-card/40 w-full"
               >
                 <div className="mb-6 flex items-center gap-3 text-xs font-mono uppercase tracking-widest text-muted-foreground">
-                  <span className="bg-[#ff2e93] text-white px-2 py-0.5 rounded-sm font-bold">
+                  <span className="bg-emerald-500 text-white px-2 py-0.5 rounded-sm font-bold">
                     Latest
                   </span>
                   {(featuredPost.data as any)?.date && (

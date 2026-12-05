@@ -1,13 +1,15 @@
-import { useMDXComponents } from "@/components/mdx";
-import { baseOptions } from "@/lib/layout.shared";
-import { blogDocs, blogSource } from "@/lib/source";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { staticFunctionMiddleware } from "@tanstack/start-static-server-functions";
 import { useFumadocsLoader } from "fumadocs-core/source/client";
+import { InlineTOC } from "fumadocs-ui/components/inline-toc";
 import { DocsBody } from "fumadocs-ui/layouts/docs/page";
 import { HomeLayout } from "fumadocs-ui/layouts/home";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { Suspense, use } from "react";
+import { useMDXComponents } from "@/components/mdx";
+import { baseOptions } from "@/lib/layout.shared";
+import { blogDocs, blogSource } from "@/lib/source";
 
 export const Route = createFileRoute("/blog/$")({
   component: Page,
@@ -28,13 +30,40 @@ const loader = createServerFn({
     const page = blogSource.getPage(slugs);
     if (!page) throw notFound();
 
+    const sortedPosts = [...blogSource.getPages()].sort((a, b) => {
+      const dateA = new Date((a.data as any).date ?? 0).getTime();
+      const dateB = new Date((b.data as any).date ?? 0).getTime();
+      return dateB - dateA;
+    });
+
+    const currentIndex = sortedPosts.findIndex((p) => p.url === page.url);
+    const newerPost = currentIndex > 0 ? sortedPosts[currentIndex - 1] : null;
+    const olderPost =
+      currentIndex >= 0 && currentIndex < sortedPosts.length - 1
+        ? sortedPosts[currentIndex + 1]
+        : null;
+
     return {
       path: page.path,
       pageTree: await blogSource.serializePageTree(blogSource.getPageTree()),
+      newerPost: newerPost
+        ? { url: newerPost.url, title: newerPost.data.title }
+        : null,
+      olderPost: olderPost
+        ? { url: olderPost.url, title: olderPost.data.title }
+        : null,
     };
   });
 
-function Content({ path }: { path: string }) {
+function Content({
+  path,
+  newerPost,
+  olderPost,
+}: {
+  path: string;
+  newerPost: { url: string; title: string } | null;
+  olderPost: { url: string; title: string } | null;
+}) {
   const page = blogDocs.getPage(path);
   if (!page) throw new Error(`unknown page: ${path}`);
 
@@ -42,19 +71,20 @@ function Content({ path }: { path: string }) {
   const MDX = page.body;
 
   return (
-    <main className="flex-1 flex flex-col items-center overflow-x-hidden bg-background w-full pb-32">
-      <div className="w-full max-w-200 mx-auto px-6 pt-16 pb-12 relative z-10">
-        <div className="mb-10 border-b border-border/50 pb-6">
+    <main className="flex-1 flex flex-col items-center overflow-x-hidden bg-background w-full pb-28">
+      <div className="w-full max-w-200 mx-auto px-6 pt-16 pb-8 relative z-10">
+        <div className="mb-8 border-b border-border/50 pb-6">
           <Link
             to="/blog"
-            className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors inline-flex items-center gap-2 mb-8"
+            className="text-sm font-medium text-muted-foreground hover:text-emerald-500 transition-colors inline-flex items-center gap-2 mb-8"
           >
-            &larr; Back to Blog
+            <ArrowLeft className="w-3.5 h-3.5" />
+            Back to Blog
           </Link>
 
-          <div className="flex items-center gap-3 text-xs font-mono uppercase tracking-widest text-muted-foreground mb-6">
+          <div className="flex items-center gap-3 text-xs font-mono uppercase tracking-widest text-muted-foreground mb-5">
             {(page as any).data?.tags && (
-              <span className="bg-[#ff2e93] text-white px-2 py-0.5 rounded-sm font-bold">
+              <span className="bg-emerald-500 text-white px-2.5 py-0.5 rounded-sm font-bold">
                 {(page as any).data.tags[0] || "Release"}
               </span>
             )}
@@ -69,11 +99,11 @@ function Content({ path }: { path: string }) {
             )}
           </div>
 
-          <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold tracking-tight mb-6 leading-tight text-foreground text-balance">
+          <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold tracking-tight mb-5 leading-tight text-foreground text-balance">
             {page.title}
           </h1>
 
-          <p className="text-lg text-muted-foreground mb-8 leading-relaxed text-balance">
+          <p className="text-lg text-muted-foreground mb-6 leading-relaxed text-balance">
             {page.description}
           </p>
 
@@ -81,24 +111,67 @@ function Content({ path }: { path: string }) {
             <span>Pace Team</span>
           </div>
         </div>
+
+        {toc.length > 0 && <InlineTOC items={toc} className="mb-4" />}
       </div>
 
       <div className="w-full max-w-200 mx-auto px-6 relative z-10">
         <DocsBody>
           <MDX components={useMDXComponents()} />
         </DocsBody>
+
+        {(newerPost || olderPost) && (
+          <nav
+            aria-label="Blog post navigation"
+            className="mt-16 pt-8 border-t border-border/60 grid gap-4 sm:grid-cols-2"
+          >
+            {newerPost ? (
+              <Link
+                to={newerPost.url}
+                className="group rounded-xl border border-border/70 bg-card/50 p-4 hover:border-emerald-500/50 transition-colors"
+              >
+                <div className="flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-muted-foreground">
+                  <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
+                  Newer Post
+                </div>
+                <div className="mt-1.5 font-semibold text-sm text-foreground group-hover:text-emerald-500 transition-colors line-clamp-2">
+                  {newerPost.title}
+                </div>
+              </Link>
+            ) : (
+              <div />
+            )}
+
+            {olderPost ? (
+              <Link
+                to={olderPost.url}
+                className="group rounded-xl border border-border/70 bg-card/50 p-4 text-right hover:border-emerald-500/50 transition-colors"
+              >
+                <div className="flex items-center justify-end gap-1.5 text-xs font-mono uppercase tracking-wider text-muted-foreground">
+                  Older Post
+                  <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                </div>
+                <div className="mt-1.5 font-semibold text-sm text-foreground group-hover:text-emerald-500 transition-colors line-clamp-2">
+                  {olderPost.title}
+                </div>
+              </Link>
+            ) : null}
+          </nav>
+        )}
       </div>
     </main>
   );
 }
 
 function Page() {
-  const { path } = useFumadocsLoader(Route.useLoaderData());
+  const { path, newerPost, olderPost } = useFumadocsLoader(
+    Route.useLoaderData(),
+  );
 
   return (
     <HomeLayout {...baseOptions()}>
       <Suspense>
-        <Content path={path} />
+        <Content path={path} newerPost={newerPost} olderPost={olderPost} />
       </Suspense>
     </HomeLayout>
   );

@@ -1,0 +1,89 @@
+---
+title: CLI & Migration Cheatsheet
+description: Complete reference for every pace command and a quick translation guide if you are coming from Node/Bun, Python, Go, or Rust.
+---
+
+The `pace` CLI is an all-in-one toolchain. You do not need separate tools for formatting, linting, testing, package management, or an LSP.
+
+## Command Cheatsheet
+
+| Command | What it does | Common flags |
+| :--- | :--- | :--- |
+| `pace run [file]` | Compile (debug) and run immediately | `--release`, `-- <args...>` |
+| `pace build [file]` | Compile a standalone native binary into `build/` | `--release`, `--debug` |
+| `pace check [file]` | Type-check and validate null/error safety without linking | — |
+| `pace test [filter]` | Run `test/*.pace` suites in parallel (cached) | `--fail-fast`, `-v`, `--release` |
+| `pace fmt [file]` | Format `.pace` files in place | `--stdout` |
+| `pace lint` | Check naming & style rules | — |
+| `pace new <name>` | Create a new app (`--lib` for a library) | `--lib` |
+| `pace init` | Initialize `pace.toml` in an existing folder | — |
+| `pace add <pkg>` | Add a dependency to `pace.toml` | `--path <dir>`, `--offline` |
+| `pace install` | Resolve and install dependencies | `--locked`, `--frozen`, `--offline` |
+| `pace update [pkg]` | Update dependencies and refresh `pace.lock` | — |
+| `pace outdated` | Check for newer dependency versions | `--json`, `--exit-code` |
+| `pace clean` | Remove generated `build/` and `target/` artifacts | — |
+| `pace lsp` | Start the Language Server over stdio | — |
+| `pace upgrade` | Update the `pace` toolchain in place | — |
+
+<Callout type="tip">
+Pass program arguments after `--` when using `pace run`: `pace run src/main.pace -- --port 8080`.
+</Callout>
+
+---
+
+## Coming from Another Language?
+
+Use this quick mapping to translate your existing workflow into Pace:
+
+<Tabs items={["Node / Bun", "Python", "Go", "Rust"]}>
+<Tab value="Node / Bun">
+
+| Task | Node / Bun | Pace |
+| :--- | :--- | :--- |
+| Run a file | `node index.js` / `bun run index.ts` | `pace run src/main.pace` |
+| Init project | `npm init` / `bun init` | `pace new my_app` / `pace init` |
+| Install deps | `npm install` / `bun install` | `pace install` |
+| Add package | `npm i zod` / `bun add zod` | `pace add <pkg>` |
+| Run tests | `bun test` | `pace test` |
+| Format & lint | `biome check` / `prettier` | `pace fmt` & `pace lint` |
+| Compile binary | `bun build --compile` | `pace build --release` |
+
+</Tab>
+<Tab value="Python">
+
+| Task | Python | Pace |
+| :--- | :--- | :--- |
+| Run a script | `python main.py` | `pace run main.pace` |
+| Virtualenv + deps | `uv sync` / `pip install` | `pace install` (no venv needed) |
+| Add package | `uv add requests` | `pace add <pkg>` |
+| Type check | `mypy` / `pyright` | `pace check` (built-in) |
+| Format & lint | `ruff format` / `ruff check` | `pace fmt` & `pace lint` |
+| Run tests | `pytest` | `pace test` |
+| Native executable | `pyinstaller` | `pace build --release` |
+
+</Tab>
+<Tab value="Go">
+
+| Task | Go | Pace |
+| :--- | :--- | :--- |
+| Run program | `go run .` | `pace run` |
+| Build binary | `go build` | `pace build --release` |
+| Init module | `go mod init` | `pace init` |
+| Run tests | `go test ./...` | `pace test` |
+| Format code | `gofmt -w .` | `pace fmt` |
+| Null / error style | `nil` + `if err != nil` | `T?` (`?.`, `??`) + `Result<T, E>` (`?`, `catch`) |
+
+</Tab>
+<Tab value="Rust">
+
+| Task | Rust | Pace |
+| :--- | :--- | :--- |
+| Run binary | `cargo run` | `pace run` |
+| Release build | `cargo build --release` | `pace build --release` |
+| Fast check | `cargo check` | `pace check` |
+| Run tests | `cargo test` | `pace test` |
+| Format & lint | `cargo fmt` / `cargo clippy` | `pace fmt` & `pace lint` |
+| Memory model | Borrow checker + lifetimes | Deterministic ARC + Escape Analysis + value `struct`s |
+
+</Tab>
+</Tabs>

@@ -51,10 +51,14 @@ function Content({ path, markdownUrl }: { path: string; markdownUrl: string }) {
   const MDX = page.body;
 
   return (
-    <DocsPage toc={toc}>
+    <DocsPage
+      toc={toc}
+      breadcrumb={{ enabled: true }}
+      tableOfContent={{ style: "clerk" }}
+    >
       <DocsTitle>{page.title}</DocsTitle>
       <DocsDescription>{page.description}</DocsDescription>
-      <div className="flex flex-row gap-2 items-center border-b -mt-4 pb-6">
+      <div className="flex flex-row flex-wrap gap-2 items-center border-b border-border/80 -mt-4 pb-5 mb-2">
         <MarkdownCopyButton markdownUrl={markdownUrl} />
         <ViewOptionsPopover
           markdownUrl={markdownUrl}

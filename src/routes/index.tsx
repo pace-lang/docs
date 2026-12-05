@@ -125,6 +125,68 @@ const COMPARISON_ROWS = [
   },
 ];
 
+const TOUR_PLAIN_CODE: Record<TourTab, string> = {
+  oop: `trait Serializable {
+  fn toJson() -> string
+}
+
+class User with Serializable {
+  name: string
+  role: string?
+
+  init(name: string, role: string?) {
+    self.name = name
+    self.role = role
+  }
+
+  @override
+  fn toJson() -> string {
+    let tag = self.role ?? "member"
+    return "\${self.name} (\${tag})"
+  }
+}`,
+  safety: `import io
+
+enum LinkState { Connected, Offline }
+
+fn readConfigPort(path: string) -> Result<int, string> {
+  let raw = File.readText(path)?
+  return raw.trim().toInt()
+}
+
+fn statusLabel(s: LinkState) -> string {
+  return match s {
+    LinkState.Connected => "online",
+    LinkState.Offline => "offline"
+  }
+}`,
+  actors: `actor Counter {
+  var total: int = 0
+
+  fn increment() { self.total = self.total + 1 }
+  fn get() -> int { return self.total }
+}
+
+async fn main() -> Future<Unit> {
+  let c = Counter()
+  c.increment() // Detached fire-and-forget dispatch
+  let n = await c.get()
+  println("Count: \${n}")
+}`,
+  modules: `import io
+import os
+import process as process
+import domain show User, UserConfig
+
+fn main() -> Result<Unit, string> {
+  let out = process.run("uname -s")?
+  let logFile = Path.join(OS.tempDir(), "pace.log")
+  let _ = File.writeText(logFile, out.stdout)?
+  println("Arch \${OS.arch()} (\${OS.cpus()} CPUs)")
+  return ok()
+}`,
+};
+
 function TourCodeBlock({ tab }: { tab: TourTab }) {
   if (tab === "oop") {
     return (
@@ -281,12 +343,19 @@ function TourCodeBlock({ tab }: { tab: TourTab }) {
 function Home() {
   const [os, setOs] = useState<"linux" | "windows">("linux");
   const [copied, setCopied] = useState(false);
+  const [copiedTour, setCopiedTour] = useState(false);
   const [tourTab, setTourTab] = useState<TourTab>("oop");
 
   const handleCopy = (text: string) => {
     navigator.clipboard.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
+  };
+
+  const handleCopyTour = () => {
+    navigator.clipboard.writeText(TOUR_PLAIN_CODE[tourTab]);
+    setCopiedTour(true);
+    setTimeout(() => setCopiedTour(false), 2000);
   };
 
   const installCommand =
@@ -311,17 +380,18 @@ function Home() {
               {/* Left: Text & Install */}
               <div className="min-w-0">
                 <Link
-                  className="group inline-flex max-w-full items-center gap-2 rounded-full border border-border bg-card/50 py-1 pl-1 pr-3 text-sm leading-none text-muted-foreground hover:border-emerald-500/50 transition-colors"
+                  className="group inline-flex max-w-full items-center gap-2.5 rounded-full border border-border/80 bg-card/80 py-1 pl-1 pr-3.5 text-xs sm:text-sm leading-none text-muted-foreground backdrop-blur-sm hover:border-emerald-500/40 hover:bg-card transition-all"
                   to="/blog/$"
                   params={{ _splat: "v0-6-0-release" }}
                 >
-                  <span className="shrink-0 rounded-full bg-emerald-500 px-2.5 py-0.5 font-mono text-[0.7rem] font-medium uppercase tracking-wider text-white shadow-[0_0_10px_rgba(52,211,153,0.8)]">
+                  <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-1 font-mono text-[0.72rem] font-semibold tracking-tight text-emerald-600 dark:text-emerald-400">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                     v0.6.0
                   </span>
-                  <span className="min-w-0 truncate text-foreground">
+                  <span className="min-w-0 truncate font-medium text-foreground/90 group-hover:text-foreground transition-colors">
                     Selective Imports, Stdlib Expansion &amp; 3.7x Faster Actors
                   </span>
-                  <ArrowRight className="w-3 h-3 text-muted-foreground group-hover:translate-x-0.5 transition-transform" />
+                  <ArrowRight className="w-3.5 h-3.5 shrink-0 text-muted-foreground group-hover:text-emerald-500 group-hover:translate-x-0.5 transition-all" />
                 </Link>
 
                 <h1 className="text-balance font-bold leading-[1.1] tracking-tight text-foreground mt-6 text-4xl md:text-5xl xl:text-[clamp(2.3rem,3vw,3rem)]">
@@ -399,11 +469,18 @@ function Home() {
                 <div className="mt-6 flex flex-wrap items-center gap-5">
                   <Link
                     to="/docs/$"
-                    params={{ _splat: "" }}
+                    params={{ _splat: "getting-started/quickstart" }}
                     className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-600 transition-colors shadow-sm"
                   >
-                    Read the Docs
+                    Quickstart (5 min)
                     <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                  <Link
+                    to="/docs/$"
+                    params={{ _splat: "" }}
+                    className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground hover:text-emerald-500 transition-colors underline underline-offset-4 decoration-border hover:decoration-emerald-500"
+                  >
+                    Read the Docs
                   </Link>
                   <Link
                     to="/docs/$"
@@ -431,12 +508,12 @@ function Home() {
               </div>
 
               {/* Right: Compact Hero Snippet */}
-              <div className="overflow-hidden rounded-xl border border-border bg-card w-full min-w-0 shadow-2xl">
-                <div className="flex items-center border-b border-border gap-2.5 px-5 py-3.5 bg-muted/50">
+              <div className="overflow-hidden rounded-xl border border-border bg-[#0d1117] text-[#e6edf3] w-full min-w-0 shadow-2xl">
+                <div className="flex items-center border-b border-white/10 gap-2.5 px-5 py-3.5 bg-white/5">
                   <span className="h-3 w-3 rounded-full bg-[#ff5f56]" />
                   <span className="h-3 w-3 rounded-full bg-[#ffbd2e]" />
                   <span className="h-3 w-3 rounded-full bg-[#27c93f]" />
-                  <div className="ml-2 text-xs font-mono text-muted-foreground flex items-center gap-2">
+                  <div className="ml-2 text-xs font-mono text-zinc-400 flex items-center gap-2">
                     <Terminal className="w-3 h-3" />
                     hello.pace
                   </div>
@@ -572,15 +649,35 @@ function Home() {
               </div>
 
               {/* Right Column: Program Code */}
-              <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-xl flex flex-col">
-                <div className="flex items-center border-b border-border gap-2.5 px-5 py-3.5 bg-muted/50">
-                  <span className="h-3 w-3 rounded-full bg-[#ff5f56]" />
-                  <span className="h-3 w-3 rounded-full bg-[#ffbd2e]" />
-                  <span className="h-3 w-3 rounded-full bg-[#27c93f]" />
-                  <div className="ml-2 text-xs font-mono text-muted-foreground flex items-center gap-2">
-                    <Terminal className="w-3 h-3" />
-                    {activeTour.file}
+              <div className="overflow-hidden rounded-2xl border border-border bg-[#0d1117] text-[#e6edf3] shadow-xl flex flex-col">
+                <div className="flex items-center justify-between border-b border-white/10 px-5 py-3.5 bg-white/5">
+                  <div className="flex items-center gap-2.5">
+                    <span className="h-3 w-3 rounded-full bg-[#ff5f56]" />
+                    <span className="h-3 w-3 rounded-full bg-[#ffbd2e]" />
+                    <span className="h-3 w-3 rounded-full bg-[#27c93f]" />
+                    <div className="ml-2 text-xs font-mono text-zinc-400 flex items-center gap-2">
+                      <Terminal className="w-3 h-3" />
+                      {activeTour.file}
+                    </div>
                   </div>
+                  <button
+                    type="button"
+                    onClick={handleCopyTour}
+                    aria-label="Copy example code"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-white/5 px-2.5 py-1 text-xs font-mono text-zinc-300 hover:border-emerald-500/50 hover:text-emerald-400 transition-colors"
+                  >
+                    {copiedTour ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-emerald-400" />
+                        Copied
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" />
+                        Copy
+                      </>
+                    )}
+                  </button>
                 </div>
                 <pre className="flex-1 overflow-x-auto font-mono px-6 py-5 text-[0.9rem] leading-loose">
                   <TourCodeBlock tab={tourTab} />
@@ -885,52 +982,254 @@ function Home() {
         </section>
 
         {/* Global Footer */}
-        <footer className="w-full bg-muted/30 z-10">
-          <div className="mx-auto w-full max-w-352 px-6 py-12 sm:px-8 md:flex md:items-center md:justify-between">
-            <div className="flex justify-center space-x-6 md:order-2 text-sm text-muted-foreground">
-              <Link
-                to="/docs/$"
-                params={{ _splat: "" }}
-                className="hover:text-foreground"
-              >
-                Docs
-              </Link>
-              <Link
-                to="/docs/$"
-                params={{ _splat: "benchmarks" }}
-                className="hover:text-foreground"
-              >
-                Benchmarks
-              </Link>
-              <Link
-                to="/docs/$"
-                params={{ _splat: "comparisons" }}
-                className="hover:text-foreground"
-              >
-                Comparisons
-              </Link>
-              <Link to="/blog" className="hover:text-foreground">
-                Blog
-              </Link>
-              <a
-                href="https://github.com/pace-lang/pace"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:text-foreground"
-              >
-                GitHub
-              </a>
-            </div>
-            <div className="mt-8 md:order-1 md:mt-0 flex flex-col md:flex-row gap-4 items-center">
-              <div className="flex items-center gap-2">
-                <img src="/logo.png" alt="Pace Logo" className="w-6 h-6" />
-                <span className="font-semibold tracking-tight text-foreground">
-                  Pace<span className="text-emerald-500">.</span>
-                </span>
+        <footer className="w-full border-t border-border bg-card/30 z-10">
+          <div className="mx-auto w-full max-w-352 px-6 py-16 sm:px-8">
+            <div className="grid gap-12 lg:grid-cols-[minmax(0,1.4fr)_repeat(4,minmax(0,1fr))]">
+              {/* Brand & Tagline */}
+              <div className="flex flex-col gap-4">
+                <div className="flex items-center gap-2.5">
+                  <img src="/logo.png" alt="Pace Logo" className="w-7 h-7" />
+                  <span className="text-lg font-bold tracking-tight text-foreground">
+                    Pace<span className="text-emerald-500">.</span>
+                  </span>
+                </div>
+                <p className="max-w-xs text-sm leading-relaxed text-muted-foreground">
+                  The statically typed, natively compiled language that feels
+                  like scripting—zero GC pauses, strict null safety, and
+                  isolated actors.
+                </p>
+                <div className="flex items-center gap-4 pt-1 text-muted-foreground">
+                  <a
+                    href="https://github.com/pace-lang/pace"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Pace on GitHub"
+                    className="hover:text-foreground transition-colors text-xs font-mono"
+                  >
+                    GitHub
+                  </a>
+                  <a
+                    href="https://pace-registry.pace-lang.workers.dev/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Pace Package Registry"
+                    className="hover:text-emerald-500 transition-colors text-xs font-mono"
+                  >
+                    Registry
+                  </a>
+                  <a
+                    href="/rss.xml"
+                    aria-label="Pace Blog RSS"
+                    className="hover:text-foreground transition-colors text-xs font-mono"
+                  >
+                    RSS
+                  </a>
+                </div>
               </div>
-              <p className="text-center text-sm leading-5 text-muted-foreground">
-                &copy; 2026 Pace Language Contributors. All rights reserved.
-              </p>
+
+              {/* Docs */}
+              <div>
+                <h3 className="font-mono text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+                  Docs
+                </h3>
+                <ul className="mt-4 space-y-2.5 text-sm text-muted-foreground">
+                  <li>
+                    <Link
+                      to="/docs/$"
+                      params={{ _splat: "" }}
+                      className="hover:text-foreground transition-colors"
+                    >
+                      Documentation
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      to="/docs/$"
+                      params={{ _splat: "getting-started/quickstart" }}
+                      className="hover:text-foreground transition-colors"
+                    >
+                      Quickstart
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      to="/docs/$"
+                      params={{ _splat: "getting-started/installation" }}
+                      className="hover:text-foreground transition-colors"
+                    >
+                      Installation
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      to="/docs/$"
+                      params={{ _splat: "cookbook" }}
+                      className="hover:text-foreground transition-colors"
+                    >
+                      Cookbook
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      to="/blog"
+                      className="hover:text-foreground transition-colors"
+                    >
+                      Blog
+                    </Link>
+                  </li>
+                </ul>
+              </div>
+
+              {/* Toolkit */}
+              <div>
+                <h3 className="font-mono text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+                  Toolkit
+                </h3>
+                <ul className="mt-4 space-y-2.5 text-sm text-muted-foreground">
+                  <li>
+                    <Link
+                      to="/docs/$"
+                      params={{ _splat: "getting-started/cli-reference" }}
+                      className="hover:text-foreground transition-colors"
+                    >
+                      CLI &amp; Migration
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      to="/docs/$"
+                      params={{ _splat: "getting-started/package-management" }}
+                      className="hover:text-foreground transition-colors"
+                    >
+                      Package Manager
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      to="/docs/$"
+                      params={{ _splat: "getting-started/testing" }}
+                      className="hover:text-foreground transition-colors"
+                    >
+                      Test Runner
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      to="/docs/$"
+                      params={{ _splat: "stdlib/io" }}
+                      className="hover:text-foreground transition-colors"
+                    >
+                      Standard Library
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      to="/docs/$"
+                      params={{ _splat: "benchmarks" }}
+                      className="hover:text-foreground transition-colors"
+                    >
+                      Benchmarks
+                    </Link>
+                  </li>
+                </ul>
+              </div>
+
+              {/* Ecosystem */}
+              <div>
+                <h3 className="font-mono text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+                  Ecosystem
+                </h3>
+                <ul className="mt-4 space-y-2.5 text-sm text-muted-foreground">
+                  <li>
+                    <a
+                      href="https://pace-registry.pace-lang.workers.dev/"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="hover:text-emerald-500 transition-colors"
+                    >
+                      Package Registry
+                    </a>
+                  </li>
+                  <li>
+                    <Link
+                      to="/docs/$"
+                      params={{ _splat: "comparisons" }}
+                      className="hover:text-foreground transition-colors"
+                    >
+                      Comparisons
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      to="/docs/$"
+                      params={{ _splat: "getting-started/tooling" }}
+                      className="hover:text-foreground transition-colors"
+                    >
+                      Editor &amp; LSP
+                    </Link>
+                  </li>
+                  <li>
+                    <a
+                      href="https://github.com/pace-lang/pace"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="hover:text-foreground transition-colors"
+                    >
+                      GitHub
+                    </a>
+                  </li>
+                </ul>
+              </div>
+
+              {/* Project */}
+              <div>
+                <h3 className="font-mono text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+                  Project
+                </h3>
+                <ul className="mt-4 space-y-2.5 text-sm text-muted-foreground">
+                  <li>
+                    <Link
+                      to="/blog/$"
+                      params={{ _splat: "v0-6-0-release" }}
+                      className="hover:text-foreground transition-colors"
+                    >
+                      v0.6.0 Release
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      to="/blog/$"
+                      params={{ _splat: "arc-vs-gc" }}
+                      className="hover:text-foreground transition-colors"
+                    >
+                      Why ARC?
+                    </Link>
+                  </li>
+                  <li>
+                    <a
+                      href="/rss.xml"
+                      className="hover:text-foreground transition-colors"
+                    >
+                      RSS Feed
+                    </a>
+                  </li>
+                  <li>
+                    <a
+                      href="https://github.com/pace-lang/pace/blob/main/LICENSE"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="hover:text-foreground transition-colors"
+                    >
+                      License
+                    </a>
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            <div className="mt-14 pt-6 border-t border-border/60 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-muted-foreground">
+              <p>&copy; 2026 Pace Language Contributors. All rights reserved.</p>
+              <span className="font-mono text-muted-foreground/80">v0.6.0</span>
             </div>
           </div>
         </footer>

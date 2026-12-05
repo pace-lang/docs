@@ -22,6 +22,12 @@ export function baseOptions(): BaseLayoutProps {
         on: "nav",
       },
       {
+        text: "Registry",
+        url: "https://pace-registry.pace-lang.workers.dev/",
+        external: true,
+        on: "nav",
+      },
+      {
         text: "Blog",
         url: "/blog",
         active: "nested-url",

@@ -1,4 +1,11 @@
 {
   "title": "Getting Started",
-  "pages": ["installation", "tooling", "testing", "package-management"]
+  "pages": [
+    "installation",
+    "quickstart",
+    "cli-reference",
+    "tooling",
+    "testing",
+    "package-management"
+  ]
 }

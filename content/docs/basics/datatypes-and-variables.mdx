@@ -5,7 +5,11 @@ description: Variable declarations (let, var, const), type inference, primitive 
 
 import { TypeTable } from 'fumadocs-ui/components/type-table';
 
-Pace is **statically typed**: every expression has a known type at compile time, enabling ahead-of-time native C code generation with zero dynamic dispatch surprises while keeping everyday syntax concise via **type inference**.
+Pace is **statically typed**—every expression has a known type at compile time so bugs are caught before your program runs. Thanks to **type inference**, you only write type annotations where they add clarity.
+
+<Callout type="info">
+**Quick rule of thumb:** Use `let` by default (immutable binding), `var` when you need to reassign a variable, and `const` for module-level constants.
+</Callout>
 
 ## Declaring Variables (`let`, `var`, `const`)
 
@@ -73,7 +77,11 @@ A `let` or `var` inside an inner block or function safely shadows an outer or gl
 
 ## Built-in Prelude Collections
 
-`List<T>`, `Map<K, V>`, and `Set<T>` are available everywhere in Pace without imports. All three are **ARC-managed mutable reference types**: assigning a collection to another variable or passing it to a function shares the underlying reference (retaining its ARC count, not copy-on-write). `let` prevents reassigning the binding itself, while in-place methods like `.push()`, `.set()`, `.add()`, and `.remove()` mutate the shared collection. Use explicit helpers such as `xs.slice(0, xs.len)` when you need an independent copy.
+`List<T>`, `Map<K, V>`, and `Set<T>` are available everywhere in Pace without imports.
+
+<Callout type="warn">
+All three collections are **ARC-managed mutable reference types**: assigning a list or map to another variable shares the same underlying collection (not copy-on-write). `let` prevents reassigning the variable itself, while `.push()`, `.set()`, and `.add()` mutate the shared collection. Use `xs.slice(0, xs.len)` when you need an independent copy.
+</Callout>
 
 ### Lists (`List<T>`)
 
@@ -136,6 +144,8 @@ let display = nickname ?? "Anonymous"
 
 Pace supports single-line `//`, doc `///`, and multi-line `/* ... */` comments, without mandatory semicolons.
 
+<Accordions>
+<Accordion title="Full Keyword & Operator Reference">
 <TypeTable
   type={{
     'Operators': {
@@ -156,6 +166,8 @@ Pace supports single-line `//`, doc `///`, and multi-line `/* ... */` comments, 
     },
   }}
 />
+</Accordion>
+</Accordions>
 
 ---
 

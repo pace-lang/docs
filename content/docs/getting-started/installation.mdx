@@ -1,68 +1,37 @@
 ---
 title: Installation
-description: Install Pace v0.6.0 and run your first natively compiled Pace program.
+description: Install the Pace toolchain in one command on Linux, macOS, or Windows.
 ---
 
-Ready to write your first line of Pace? Install the prebuilt native toolchain—**no Rust, Cargo, or LLVM installation required** (only a system C compiler such as `cc`, `gcc`, `clang`, or MSVC Build Tools `cl.exe` on Windows). Both installers verify release `.sha256` checksums automatically.
+Install the prebuilt native Pace toolchain—**no Rust, Cargo, or LLVM required**. You only need a system C compiler (`cc`, `gcc`, `clang`, or MSVC Build Tools `cl.exe` on Windows). Both installers verify release `.sha256` checksums automatically.
 
-## Install the Pace Toolchain
+## Install Pace
 
-### Linux / macOS
+<Tabs items={["Linux / macOS", "Windows (PowerShell)", "From Source (Contributors)"]}>
+<Tab value="Linux / macOS">
 
 ```bash title="Terminal"
 curl -fsSL https://raw.githubusercontent.com/pace-lang/pace/main/installer/install.sh | bash
 ```
 
-### Windows (PowerShell)
+The installer detects your shell (`bash`, `zsh`, or `fish`) and adds `pace` to your `PATH`.
+
+</Tab>
+<Tab value="Windows (PowerShell)">
 
 ```powershell title="PowerShell"
 irm https://raw.githubusercontent.com/pace-lang/pace/main/installer/install.ps1 | iex
 ```
 
-### Verify Installation
+Make sure you have MSVC Build Tools (`cl.exe`) or `clang-cl` installed so `pace` can link native Windows executables.
 
-```bash title="Terminal"
-pace --version
-```
-
-You can also upgrade any existing installation in place:
-
-```bash title="Terminal"
-pace upgrade
-```
-
----
-
-## Hello, World!
-
-Create a file named `hello.pace`:
-
-```pace title="hello.pace"
-fn main() {
-    println("Hello, Pace v0.6!")
-}
-```
-
-Compile and execute it natively with `pace run`:
-
-```bash title="Terminal"
-pace run hello.pace
-```
-
-To build an optimized standalone executable (`-O3`), run:
-
-```bash title="Terminal"
-pace build hello.pace
-```
-
----
-
-## Building From Source (Contributors)
+</Tab>
+<Tab value="From Source (Contributors)">
 
 If you are contributing to the Pace compiler (`compiler/`):
 
 1. Install Rust via [rustup](https://rustup.rs/).
-2. Build and run workspace checks:
+2. Clone and build the workspace:
 
 ```bash title="Terminal"
 git clone https://github.com/pace-lang/pace.git
@@ -70,3 +39,71 @@ cd pace/compiler
 cargo test --workspace
 cargo build --release -p pace-cli
 ```
+
+</Tab>
+</Tabs>
+
+---
+
+## Verify & Run Your First File
+
+<Steps>
+<Step>
+### Check the version
+
+Open a new terminal and verify `pace` is on your `PATH`:
+
+```bash title="Terminal"
+pace --version
+```
+</Step>
+
+<Step>
+### Create and run `hello.pace`
+
+```pace title="hello.pace"
+fn main() {
+    println("Hello, Pace!")
+}
+```
+
+Run it immediately with `pace run`:
+
+```bash title="Terminal"
+pace run hello.pace
+```
+</Step>
+
+<Step>
+### Build a standalone executable
+
+Compile an optimized (`-O3`) native binary:
+
+```bash title="Terminal"
+pace build hello.pace --release
+```
+</Step>
+</Steps>
+
+---
+
+## Upgrading & Troubleshooting
+
+To upgrade an existing installation in place at any time:
+
+```bash title="Terminal"
+pace upgrade
+```
+
+<Accordions>
+<Accordion title="Command not found: pace">
+Restart your terminal so your shell reloads its profile (`~/.bashrc`, `~/.zshrc`, or `~/.config/fish/config.fish`), or check that `~/.pace/bin` is included in your `$PATH`.
+</Accordion>
+<Accordion title="No C compiler found">
+Pace compiles via a system C compiler. On Ubuntu/Debian run `sudo apt install build-essential`; on macOS run `xcode-select --install`; on Windows install Visual Studio Build Tools with the C++ workload (or `clang`). You can also override the compiler with `CC=clang pace build`.
+</Accordion>
+</Accordions>
+
+## Next Step
+
+Ready to build a real project? Follow the [5-Minute Quickstart](/docs/getting-started/quickstart).

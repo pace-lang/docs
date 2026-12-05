@@ -3,7 +3,19 @@ title: Strict Null Safety
 description: Non-nullable by default types (T?), optional chaining (?.), optional indexing (?[i]), null coalescing (??), inline catch, and smart flow narrowing.
 ---
 
-In Pace, **types cannot hold `null` by default**. If a value can be absent, you must mark its type explicitly with `?`.
+In Pace, **types cannot hold `null` by default**. If a value might be absent, you explicitly opt in by adding `?` to the type (`T?`). The compiler then guarantees you handle the `null` case before using the value—eliminating null-pointer crashes at compile time.
+
+## Which Operator Should I Use?
+
+| Operator | Use When | Example |
+| :--- | :--- | :--- |
+| **`T?`** | A value can be `null` | `var nickname: string? = null` |
+| **`?.` / `?[i]`** | Access a field, method, or index only if non-null | `user?.profile?.display()` |
+| **`??`** | Provide a fallback value when `null` | `nickname ?? "Guest"` |
+| **`?`** | Return `null` early from a `T?` function | `let n = val?` |
+| **`catch`** | Handle `null` inline with a fallback or `return`/`continue` | `port catch => 8080` |
+| **`if x != null`** | Compiler narrows `x` to non-null automatically | `if s != null { s.trim() }` |
+| **`!`** | Force unwrap when `null` is a bug (panics if `null`) | `maybeName!` |
 
 ## Non-Null vs Optional (`T?`)
 

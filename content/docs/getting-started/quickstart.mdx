@@ -1,0 +1,153 @@
+---
+title: Quickstart
+description: Go from zero to a natively compiled, tested Pace application in under 5 minutes.
+---
+
+In this guide, you will scaffold a new Pace project, write a small program that uses **type inference**, **strict null safety**, and **`Result` error handling**, run a test, and compile a release binary.
+
+<Callout type="info">
+Haven't installed `pace` yet? Follow the 1-command [Installation](/docs/getting-started/installation) guide first.
+</Callout>
+
+## Your First 5 Minutes
+
+<Steps>
+<Step>
+### Create a new project
+
+Run `pace new` to scaffold an application directory with a manifest, source entry point, and test folder:
+
+```bash title="Terminal"
+pace new hello_pace
+cd hello_pace
+```
+
+This creates a clean project structure:
+
+<Files>
+  <Folder name="src" defaultOpen>
+    <File name="main.pace" />
+  </Folder>
+  <Folder name="test" defaultOpen>
+    <File name="main.pace" />
+  </Folder>
+  <File name="pace.toml" />
+  <File name=".gitignore" />
+</Files>
+</Step>
+
+<Step>
+### Run the starter app
+
+Execute `src/main.pace` immediately—Pace compiles it to native machine code and runs it in milliseconds:
+
+```bash title="Terminal"
+pace run
+```
+
+</Step>
+
+<Step>
+### Write real Pace code
+
+Open `src/main.pace` and replace it with a small greeter that demonstrates Pace's core ergonomics:
+
+```pace title="src/main.pace"
+// Optional parameters can be `null` (marked with `?`), or have defaults.
+fn formatGreeting(name: string, role: string? = null) -> string {
+    // `??` provides a fallback when an optional value is `null`
+    let badge = role ?? "builder"
+    return "Hello, ${name} (${badge})!"
+}
+
+// Functions that can fail return `Result<Value, Error>`
+fn parsePort(raw: string) -> Result<int, string> {
+    let port = raw.trim().toInt()?
+    if port <= 0 || port > 65535 {
+        return error("Port out of range: ${port}")
+    }
+    return ok(port)
+}
+
+fn main() {
+    let team = ["Alice", "Bob", "Cara"]
+    for member in team {
+        let role = if member == "Alice" { "lead" } else { null }
+        println(formatGreeting(member, role))
+    }
+
+    // Handle Result inline with `catch`
+    let port = parsePort("8080") catch err {
+        println("Invalid port: ${err}")
+        return
+    }
+    println("Ready on port ${port}")
+}
+```
+
+Run it again:
+
+```bash title="Terminal"
+pace run
+```
+
+```text title="Output"
+Hello, Alice (lead)!
+Hello, Bob (builder)!
+Hello, Cara (builder)!
+Ready on port 8080
+```
+</Step>
+
+<Step>
+### Run tests & format your code
+
+Pace includes a built-in formatter, linter, type checker, and parallel test runner—no extra packages needed:
+
+```bash title="Terminal"
+pace fmt       # Format all .pace files
+pace check     # Fast type-check without linking
+pace test      # Run test/*.pace in parallel
+```
+</Step>
+
+<Step>
+### Compile a standalone native binary
+
+When you're ready to ship, compile with `-O3` optimizations:
+
+```bash title="Terminal"
+pace build --release
+./build/hello_pace
+```
+
+<Callout type="tip">
+`pace run` compiles with `-O0` and content-addressed caching for instant iteration, while `pace build --release` optimizes with `-O3` and strips dead code for tiny, fast binaries.
+</Callout>
+</Step>
+</Steps>
+
+## What to Read Next
+
+<Cards>
+  <Card
+    title="Types & Variables"
+    description="Learn let, var, const, primitives, and built-in List, Map, and Set collections."
+    href="/docs/basics/datatypes-and-variables"
+  />
+  <Card
+    title="Strict Null Safety"
+    description="Master T?, ?., ??, catch, and compile-time flow narrowing."
+    href="/docs/safety/null-safety"
+  />
+  <Card
+    title="CLI & Migration Cheatsheet"
+    description="Map Pace commands to tools you already know from Node, Python, Go, or Rust."
+    href="/docs/getting-started/cli-reference"
+  />
+  <Card
+    title="Examples & Cookbook"
+    description="Copy-pasteable recipes for REST servers, file I/O, JSON, and actors."
+    href="/docs/cookbook"
+  />
+</Cards>

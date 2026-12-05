@@ -74,8 +74,11 @@ async fn main() -> Future<Unit> {
 
 ## API Reference
 
-- **Client**: `Http.get(url, headers = {}, timeoutMs = 10000)`, `Http.post(url, body = "", headers = {}, timeoutMs = 10000)`, `Http.postJson`, `Http.putJson`, `Http.delete`, `Http.head`, `Http.request(...)`, `Http.client(method, url)` (`HttpClientBuilder`)
-- **`HttpResponse`**: `status`, `statusText`, `headers`, `body`, `isOk()`, `header(name)`, `json()`
-- **Server**: `HttpServer.bind(host = "127.0.0.1", port = 8080, router = null)`, `.use(mw)`, `.mount(prefix, router)`, `.get`/`.post`/`.put`/`.patch`/`.delete`/`.options`/`.any`/`.ws`, `localPort()`, `serveOne(timeoutMs)`, `serveN(count)`, `serve()`, `close()`
-- **Router**: `HttpRouter` (`get`, `post`, `put`, `patch`, `delete`, `options`, `any`, `ws`, `use`, `mount`, `route`, `handle`) with `:param`, `*` wildcards, URL percent-decoding, and trailing-slash normalization
-- **`HttpRequest` / `HttpServerResponse`**: `header()`, `param()`, `queryParam()`, `cookies()`, `cookie()`, `json()`, `form()`, `multipart()`; `HttpServerResponse.ok()`, `notFound()`, `text(status, body)`, `json(status, val)`, `file(path, contentType = "")`, `withHeader(k, v)`, `withCookie(c)`, `setCookie(...)`
+| Area | Key APIs |
+| :--- | :--- |
+| **Client** | `Http.get(url, headers = {}, timeoutMs = 10000)`, `Http.post(url, body = "", headers = {}, timeoutMs = 10000)`, `Http.postJson`, `Http.putJson`, `Http.delete`, `Http.head`, `Http.request(...)`, `Http.client(method, url)` (`HttpClientBuilder`) |
+| **`HttpResponse`** | `status`, `statusText`, `headers`, `body`, `isOk()`, `header(name)`, `json()` |
+| **Server** | `HttpServer.bind(host = "127.0.0.1", port = 8080, router = null)`, `.use(mw)`, `.mount(prefix, router)`, `.get` / `.post` / `.put` / `.patch` / `.delete` / `.options` / `.any` / `.ws`, `localPort()`, `serveOne(timeoutMs)`, `serveN(count)`, `serve()`, `close()` |
+| **`HttpRouter`** | `get`, `post`, `put`, `patch`, `delete`, `options`, `any`, `ws`, `use`, `mount`, `route`, `handle` (supports `:param`, `*` wildcards, percent-decoding, trailing-slash normalization) |
+| **`HttpRequest`** | `header()`, `param()`, `queryParam()`, `cookies()`, `cookie()`, `json()`, `form()`, `multipart()` |
+| **`HttpServerResponse`** | `ok()`, `notFound()`, `text(status, body)`, `json(status, val)`, `file(path, contentType = "")`, `withHeader(k, v)`, `withCookie(c)`, `setCookie(...)` |

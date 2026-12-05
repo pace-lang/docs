@@ -1,48 +1,93 @@
 ---
 title: Welcome to Pace
-description: An introduction to the Pace programming language, its deterministic ARC architecture, and its optimizing native compilation pipeline.
+description: A statically typed, natively compiled language that feels like scripting—with zero GC pauses, strict null safety, and isolated actors.
 ---
 
-Welcome to the official documentation for **Pace v0.6.0**!
+**Pace** is a statically typed, natively compiled programming language built for systems speed with everyday clarity. You write clean, expressive code; Pace compiles it to a standalone native binary with **sub-millisecond startup**, **zero garbage-collector pauses**, and **strict compile-time safety**.
 
-Pace is a statically typed, natively compiled programming language designed for systems speed with scripting ergonomics. It delivers native machine binaries, sub-millisecond startup, strict null safety, isolated actors, and deterministic Automatic Reference Counting (ARC) without tracing garbage-collector pauses.
+```pace title="hello.pace"
+fn greet(name: string, role: string? = null) -> string {
+    return "Hello, ${name} (${role ?? "builder"})!"
+}
+
+fn main() {
+    for member in ["Alice", "Bob", "Cara"] {
+        println(greet(member))
+    }
+}
+```
+
+## Choose Your Path
+
+<Cards>
+  <Card
+    title="1. Install Pace"
+    description="Get the native toolchain running in one command on Linux, macOS, or Windows."
+    href="/docs/getting-started/installation"
+  />
+  <Card
+    title="2. 5-Minute Quickstart"
+    description="Create your first project, run tests, and compile a release binary."
+    href="/docs/getting-started/quickstart"
+  />
+  <Card
+    title="3. Language Basics"
+    description="Variables, types, functions, control flow, and built-in collections."
+    href="/docs/basics/datatypes-and-variables"
+  />
+  <Card
+    title="4. CLI & Migration Cheatsheet"
+    description="Coming from Node/Bun, Python, Go, or Rust? Map your workflow in 30 seconds."
+    href="/docs/getting-started/cli-reference"
+  />
+</Cards>
+
+---
 
 ## Why Pace?
 
-Modern software development often forces an awkward trade-off:
-- **Dynamic scripting languages** (Python, JavaScript, Ruby) prioritize ergonomics, at the cost of runtime type errors and 20–100x slower compute loops.
-- **Garbage-collected languages** (Java, Go, Dart) simplify memory safety, but pay tracing-GC stop-the-world pauses and higher memory footprints (`37+ MB` baseline RSS on JVM).
-- **Manual / borrow-checked languages** (C, C++, Rust) unlock bare-metal predictability, but require managing pointers manually or fighting lifetime annotations during everyday app development.
+Modern languages usually force a trade-off between **developer ergonomics** and **predictable native performance**:
 
-**Pace bridges this gap**: a clean, approachable syntax backed by value `struct`s, ARC `class`es, compile-time Escape Analysis, native `actor`s, and a zero-overhead standard library.
+| Language Family | Strengths | The Trade-off |
+| :--- | :--- | :--- |
+| **Scripting** (Python, JS, Ruby) | Fast to write, low ceremony | Runtime type errors, slow compute loops, heavy runtime |
+| **Tracing GC** (Go, Java, Dart) | Memory-safe without manual frees | Stop-the-world GC latency spikes, larger baseline memory |
+| **Manual / Borrowed** (C, C++, Rust) | Bare-metal speed, zero GC | Steep learning curve, manual pointers or lifetime annotations |
+| **Pace** | **Scripting ergonomics + native `-O3` speed** | **Strict compile-time checks, deterministic ARC (no GC pauses)** |
 
-## Core Pillars
+---
+
+## Three Core Pillars
 
 ### 1. Strict Null Safety & Explicit Errors
-Non-nullable types cannot hold `null` unless explicitly typed as `T?`. Safe chaining (`?.`), coalescing (`??`), forced unwrapping (`!`), algebraic `Result<T, E>` with `?` error propagation, and exhaustive `match` checks eliminate whole classes of runtime crashes before execution.
+Variables cannot be `null` unless you opt in with `T?`. Safe chaining (`?.`), null coalescing (`??`), `Result<T, E>` with `?` propagation, inline `catch`, and exhaustive `match` eliminate entire classes of runtime crashes before your binary ever runs.
 
 ### 2. Zero-Pause ARC + Escape Analysis
-Pace tracks `class`, `List<T>`, `Map<K, V>`, `Set<T>`, `StringBuilder`, and closure lifetimes deterministically using ARC (`pace_retain` / `pace_release`). Stack-allocated `struct`s carry zero heap overhead, and `pace-mir` Escape Analysis promotes non-escaping class instances directly onto the stack (**0.963 ms for 1M class operations**).
+Pace manages heap objects (`class`, `List<T>`, `Map<K, V>`, `Set<T>`, closures) deterministically with **Automatic Reference Counting (ARC)**—no tracing garbage collector, no stop-the-world pauses. Value `struct`s live directly on the stack, and the compiler's Escape Analysis automatically stack-promotes non-escaping class instances (**0.963 ms for 1M class ops**).
 
-### 3. Isolated Actors & Async/Await Fibers
-`actor` types isolate mutable state behind thread-pool mailboxes with batch draining, while `async fn` / `await` run on lightweight stackful fibers (**64 KB** fiber stack, allocated on demand).
+### 3. Isolated Actors & Stackful Fibers
+`actor` types isolate mutable state behind thread-pool mailboxes with batch draining, while `async fn` and `await` run on lightweight stackful fibers (**64 KB** fiber stack, allocated on demand) so concurrent apps scale safely across cores.
 
-## How Pace Compiles Your Code
+---
+
+## Under the Hood: How Pace Compiles Your Code
+
+<Accordions>
+<Accordion title="Explore the 5-stage Rust compiler pipeline">
 
 Running `pace build` or `pace run` drives a five-stage compiler written in Rust:
 
-1. **Lexing & Parsing (`pace-lexer`, `pace-parser`)**: Parses modules, `@annotation`s, `async`/`actor` constructs, Dart-style `$var` / `${expr}` string interpolation, and selective `import ... show / hide` & `export import` declarations into a spanned AST.
-2. **HIR Lowering & Type Checking (`pace-hir`, `pace-ty`)**: Desugars `for ... in` loops, enforces strict `T?` null safety, monomorphizes generic types/functions (`List<T>`, `Map<K, V>`, `Result<T, E>`), checks `match` exhaustiveness, and validates module visibility.
-3. **MIR Optimization (`pace-mir`)**: Lowers typed HIR to Control-Flow MIR and runs:
-   - `@inline` expansion (`MirInliner`)
-   - Escape Analysis & stack promotion (`Rvalue::StackInstantiate`)
-   - Constant Folding, Copy Propagation, Branch Simplification, Dead Code Elimination, Devirtualization, and whole-program Tree Shaking
-   - Lexical block-scope RAII & ARC retain/release insertion
+1. **Lexing & Parsing (`pace-lexer`, `pace-parser`)**: Parses modules, `@annotation`s, `async`/`actor` constructs, `$var` / `${expr}` string interpolation, and selective `import ... show / hide` & `export import` declarations into a spanned AST.
+2. **HIR Lowering & Type Checking (`pace-hir`, `pace-ty`)**: Desugars `for ... in` loops, enforces strict `T?` null safety and smart flow narrowing, monomorphizes generic types/functions, checks `match` exhaustiveness, and validates module visibility.
+3. **MIR Optimization (`pace-mir`)**: Lowers typed HIR to Control-Flow MIR and runs `@inline` expansion, Escape Analysis & stack promotion, Constant Folding, Dead Store Elimination, Tail-Call Optimization, Loop-Invariant Code Motion, Devirtualization, Tree Shaking, and lexical RAII / ARC insertion.
 4. **C Code Generation (`pace-codegen`)**: Emits portable C with in-place heap object initialization and links against `libpace_rt.a` (`mimalloc`, pthreads, POSIX/Win32 fibers, open-addressing hash collections).
-5. **Native Machine Binary (`gcc` / `clang`)**: Debug runs (`pace run`) compile fast with `-O0 -pipe` and content-addressed binary caching; release builds (`pace build` / `--release`) compile with `-O3` optimizations.
+5. **Native Machine Binary (`gcc` / `clang` / `cl.exe`)**: `pace run` compiles fast with `-O0 -pipe` and content-addressed binary caching; `pace build --release` compiles with `-O3` and dead-code stripping.
 
-## Where to Go Next
+</Accordion>
+</Accordions>
 
-- Ready to build? Start with [Installation](/docs/getting-started/installation) and [Project Tooling](/docs/getting-started/tooling).
-- Want real-world code? Read the [Examples & Cookbook](/docs/cookbook).
-- Curious how Pace stacks up? See [Benchmarks & Performance](/docs/benchmarks) and [Language Comparisons](/docs/comparisons).
+## Next Steps
+
+- **New to Pace?** Start with [Installation](/docs/getting-started/installation) and the [5-Minute Quickstart](/docs/getting-started/quickstart).
+- **Want real-world code?** Browse the [Examples & Cookbook](/docs/cookbook).
+- **Evaluating performance?** Check [Benchmarks](/docs/benchmarks) and [Language Comparisons](/docs/comparisons).
