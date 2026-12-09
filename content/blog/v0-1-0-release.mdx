@@ -1,169 +1,168 @@
 ---
-title: "Pace v0.1.0 - The Journey Begins"
-description: Welcome to the first official release of the Pace programming language! Discover how Pace delivers blazing speed, modern ergonomics, and native performance.
-date: 2026-09-21
-tags: ["release", "v0.1"]
+title: "Introducing Pace v0.1.0: Native Speed, Deterministic ARC & Modern Ergonomics"
+description: Announcing the first public release of Pace (v0.1.0) — a statically typed, compiled systems and application language with deterministic ARC memory management, actors & async fibers, zero-overhead C FFI, a batteries-included standard library, package manager, and full LSP tooling.
+date: 2026-12-09
+tags: ["release", "announcement", "v0.1", "arc", "concurrency", "ffi", "stdlib", "lsp"]
 draft: false
 ---
 
-We are incredibly excited to announce the first official release of **Pace (v0.1.0)**! 🎉
+Today we are excited to introduce **Pace v0.1.0** — the first public release of the Pace programming language and toolchain.
 
-Whether you're a seasoned systems engineer or a beginner looking for an intuitive programming language, Pace was built for you. We've completely reimagined what a modern, statically typed language should feel like, combining high-performance execution with developer-first ergonomics.
-
----
-
-## What is Pace?
-
-**Pace** is a modern, statically typed, **pure Ahead-Of-Time (AOT) compiled** programming language designed to be intuitive, safe, and blazingly fast. It stands entirely on its own, powered by a native Cranelift backend.
-
-At its core, Pace is built on three pillars:
-
-1. **Safety**: Strict, compiler-enforced null safety (`T?`) prevents entire classes of runtime errors. You'll never see a `NullPointerException` again.
-2. **Predictable Performance**: Pace uses deterministic Automatic Reference Counting (ARC) instead of a tracing garbage collector, guaranteeing memory safety without unpredictable pause times.
-3. **Expressiveness**: First-class support for Object-Oriented (Classes, Interfaces) and Functional (Generic Algebraic Data Types, Pattern Matching) paradigms.
+Pace is designed around a straightforward idea: **you shouldn't have to choose between native C-level performance and modern, ergonomic application code**. Pace compiles directly to native machine code via C, manages memory deterministically with **Automatic Reference Counting (ARC)** and **Escape Analysis** (no garbage collector pauses), and ships with everything you need out of the box — from `async`/`await` fibers and `actor` concurrency to HTTP/TLS/WebSockets, JSON, C FFI, a package manager, a native test runner, static doc generation, and a Language Server.
 
 ---
 
-## 🚀 Core Language Features
+## Install Pace v0.1.0
 
-### The Modern Mutability Model
-
-Pace optimizes for real-world ergonomics. Variables are **mutable by default** using the `var` keyword. To declare immutable bindings, you simply use the `let` keyword. For compile-time constant primitives, use `const`.
-
-```pace
-var name = "Pace Developer" // Mutable string
-let version = "0.1.0"  // Immutable string
-
-// The compiler enforces immutability!
-// version = "0.2.0" // ❌ COMPILER ERROR
-```
-
-### Generics & True Monomorphization
-
-Pace features a robust generics system, powering **true monomorphization** for functions, classes, and enums. When you use `Result<T, E>` or a generic class, the compiler generates a unique version of that type for each type argument. This completely eliminates the need for boxing or opaque pointers, leading to zero-cost abstractions, massive execution speed improvements, and full C-FFI compatibility for generic structs!
-
-We have officially introduced **Standard Generic Algebraic Data Types**, including `Option<T>`, `Result<T, E>`, `List<T>`, and `Map<K, V>`.
-
-### Pattern Matching (`match`)
-
-To complement ADTs, Pace supports comprehensive pattern matching via the `match` expression! You can safely unwrap variants and extract payloads with compile-time exhaustiveness checking. Furthermore, you can explicitly pattern match on generic ADT variants using the new generic pattern matching syntax to ensure absolute type safety.
-
-```pace
-var result: Result<int, string> = fetch_data()
-match result {
-    ok(data) => println("Success: ${data}")
-    error(e) => println("Failed with error: ${e}")
-}
-```
-
-### The `?` Error Bubbling Operator
-
-Dealing with `Result<T, E>` is frictionless. The postfix `?` operator elegantly unpacks the `Ok` payload or returns early with an `Err`.
-
-```pace
-fn fetchAndProcess(): Result<string, Error> {
-    var data = fetch()? // Returns early if fetch() fails!
-    return ok(process(data))
-}
-```
-
-### Value Types (`struct`)
-
-You can define highly efficient, stack-allocated, non-ARC value types using the `struct` keyword! Structs guarantee pass-by-value semantics and explicitly forbid ARC-managed fields, giving you fine-grained control over memory layout.
-
-### string Interpolation
-
-Pace now supports string interpolation using both `\{expr}` and `${expr}` syntax. Expressions are directly evaluated and safely concatenated inside string literals—no manual type conversions necessary!
-
-```pace
-var name = "Pace Developer"
-println("Welcome to v0.1.0, ${name}!")
-```
-
-### Function Overloading
-
-The compiler now supports function overloading via a custom name mangling system. Developers can declare multiple functions with the same name, so long as their parameter signatures differ!
-
-### Null-Safety Operators
-
-Dealing with optional data is now frictionless. We've introduced full support for the null-coalescing operator (`??`) and the null-coalesce assignment operator (`??=`). This allows you to easily provide default fallbacks for `T?` types.
-
-### Type Aliases
-
-You can now define type aliases using the `type` keyword. They are completely transparent to the compiler but drastically improve the readability of your code and diagnostic messages!
-
-```pace
-type StatusCode = int
-type UserId = string
-```
-
-### Generic Interfaces
-
-Classes can now formally implement generic interfaces, and the typechecker will properly validate them (e.g. `class MyCollection implements Iterable<T>`). We also lowered `for` loops to natively use `.iter()` and `.next()` under the hood, natively integrating with these interfaces.
-
-### Custom Destructors (`deinit`)
-
-Classes can now define a custom `func deinit()`. The compiler dynamically tracks this function and automatically invokes it right before the object's reference count drops to 0 and its memory is freed. Perfect for closing files, network sockets, or releasing resources!
-
-### Access Modifiers & Constructor Checks
-
-- **Access Modifiers**: We use the underscore (`_`) prefix convention to restrict visibility, dropping the `private` keyword, and making everything public by default.
-- **Constructor Checks**: The typechecker now rigorously tracks uninitialized properties inside class constructors, producing robust compile-time errors if you attempt to use a partially initialized object.
-
----
-
-## 🏗️ Standard Library & Architecture
-
-### The Dynamic Standard Library
-
-We have successfully decoupled standard types from the core compiler. The standard library has been expanded to include powerful new modules for real-world application development:
-- **Collections**: Fully typed `List<T>`, `Map<K, V>`, `Set<T>`, `Queue<T>`, and `TreeSet<T>`.
-- **File System (`std:fs`)**: Perform IO operations using `fs_readText`, `fs_writeText`, and `fs_exists`.
-- **Networking (`std:http`)**: Native `http_get` support for external API calls.
-- **Strings (`std:string`)**: Comprehensive string manipulation methods like `string_replace`, `string_substring`, etc.
-- **Math (`std:math`)**: Provides `Math.Pi`, `Math.abs()`, etc.
-
-Collections like `List` and `Map` are **native-backed**, utilizing highly optimized implementations over a C-ABI bridge.
-
-### Pure AOT Compilation (Goodbye VM!)
-
-Pace is now a **pure Ahead-Of-Time (AOT) compiled language**. When you execute `pace run`, it compiles your code into a lightning-fast native executable and seamlessly spawns it, dropping the interpreter overhead entirely.
-
-### Local Module Resolution
-
-We've overhauled the module loader! Imports like `import "math_utils"` now successfully resolve if `math_utils.pace` exists in your local directory. No more fighting with explicit relative paths or package configurations for simple sibling modules.
-
----
-
-## 🛠️ Tooling & Ecosystem
-
-### Built-in Style Linter
-
-Pace introduces a brand new, highly opinionated style linter built directly into the compiler pipeline. It intelligently enforces the Pace design philosophy (`camelCase` for functions and variables, `PascalCase` for types and constants, `static` members on classes) without failing compilation for perfectly valid code. 
-
-### Ergonomic Project Creation
-
-The `pace create <name>` command provides helpful step-by-step instructions so you can jump into coding immediately. We've also locked down package naming conventions to enforce ecosystem consistency: `pace create` and `pace init` strictly require project names to use `kebab-case`.
-
-### Seamless CLI Upgrades & Diagnostics
-
-- **Seamless Upgrades**: You can update your Pace installation directly from the terminal by running `pace upgrade`.
-- **Upgraded Diagnostics**: CLI-level project errors (e.g., missing `main` function, linker issues, missing `pace.toml`) are now beautifully styled global diagnostics (like `[E001]`). If a required system C compiler is missing, the linker prints the exact terminal commands needed to install it.
-
-### Optimized Release Builds
-
-The `pace build` and `pace run` commands now officially support the `--release` flag! Running in release mode automatically leverages optimizations (`speed_and_size`) and strips debug symbols during the linking phase, radically shrinking the size of your compiled binaries and producing a lightning-fast executable.
-
----
-
-## Get Started
-
-Pace v0.1.0 is available right now. You can jump into coding immediately:
-
+**Linux & macOS:**
 ```bash
-pace create my-app
-cd my-app
+curl -fsSL https://raw.githubusercontent.com/pace-lang/pace/main/installer/install.sh | sh
+```
+
+**Windows (PowerShell):**
+```powershell
+irm https://raw.githubusercontent.com/pace-lang/pace/main/installer/install.ps1 | iex
+```
+
+Create your first project in seconds:
+```bash
+pace new hello_pace
+cd hello_pace
 pace run
 ```
 
-We invite you to read the [Getting Started](/docs) guide, check out the new features, update your syntax, and let us know what you build!
+---
+
+## Language Highlights
+
+### 1. Clean Syntax, Strong Static Typing & Null Safety
+
+Pace combines the readability of TypeScript and Dart with strict static type checking and zero-cost native compilation:
+
+```pace title="src/main.pace"
+struct User {
+    let id: int
+    let name: string
+    let email: string?
+}
+
+fn formatContact(user: User) -> string {
+    let email = user.email ?? "no-email@example.com"
+    return "${user.name} <${email}>"
+}
+
+fn main() {
+    let u = User(id: 1, name: "Ada", email: null)
+    println(formatContact(u))
+}
+```
+
+- **Optionals (`T?`)** are checked at compile time with smart flow narrowing (`if x != null`), optional chaining (`?.`, `?[i]`), null coalescing (`??`), and explicit force-unwrap (`!`).
+- **Errors as Values (`Result<T, E>`)**: Propagate errors cleanly with `?` or recover inline with `catch`:
+
+```pace
+fn parsePort(raw: string) -> Result<int, string> {
+    let port = raw.toInt()?
+    if port <= 0 || port > 65535 {
+        return error("port out of range: ${port}")
+    }
+    return ok(port)
+}
+
+fn main() {
+    let port = parsePort("8080") catch _ => 3000
+    println("Listening on ${port}")
+}
+```
+
+### 2. Deterministic ARC + Escape Analysis (No Garbage Collector)
+
+Pace uses **Automatic Reference Counting (ARC)** with lexical RAII scopes and `mimalloc`:
+- **Predictable latency**: Memory is freed deterministically when the last reference leaves scope — zero stop-the-world GC pauses.
+- **Compile-time Escape Analysis**: Non-escaping allocations are promoted to the stack automatically, eliminating heap allocation and atomic refcount overhead on hot paths.
+- **MIR Optimization Pipeline**: Includes `@inline`, constant folding, copy propagation, branch simplification, LICM, dead store elimination, tail-call optimization, and whole-program tree shaking.
+
+### 3. Concurrency: `async`/`await` Fibers & Isolated `actor`s
+
+Write concurrent I/O and stateful services using lightweight fibers and message-passing actors:
+
+```pace
+actor Counter {
+    var count: int = 0
+
+    fn increment(by: int) -> int {
+        self.count += by
+        return self.count
+    }
+}
+
+async fn main() -> Future<Unit> {
+    let counter = Counter()
+    let total = await counter.increment(10)
+    println("Count: ${total}")
+}
+```
+
+### 4. Generics, Traits, Enums & Exhaustive Pattern Matching
+
+Pace supports generic functions and types, `trait` conformance (`with`), algebraic `enum`s with payloads, and exhaustive `match` expressions with guards and OR patterns (`|`):
+
+```pace
+enum Shape {
+    Circle(radius: float)
+    Rect(width: float, height: float)
+}
+
+fn area(s: Shape) -> float => match s {
+    Shape.Circle(r) => 3.14159265 * r * r
+    Shape.Rect(w, h) => w * h
+}
+```
+
+### 5. Zero-Overhead C FFI (`extern fn`, `@link`, `Ptr`)
+
+Call any native C library directly from Pace with automatic `string` ↔ `const char*` marshaling, FFI-safe `struct` validation, C function-pointer callbacks, and portable `@link` directives (supporting `-l<name>`, `-L<dir>` / `/LIBPATH:<dir>`, `pkg-config:<pkg>`, direct library paths, and `-framework`):
+
+```pace title="examples/ffi_sqlite/src/sqlite.pace"
+@link("pkg-config:sqlite3")
+extern fn sqlite3_open(filename: string, ppDb: Ptr) -> int
+extern fn sqlite3_close(db: Ptr) -> int
+extern fn sqlite3_errmsg(db: Ptr) -> string
+```
+
+See the full SQLite3 client showcase in `examples/ffi_sqlite`!
+
+---
+
+## Batteries-Included Standard Library
+
+Pace v0.1.0 ships with a rich standard library under `std`:
+- **Core Collections**: `List<T>`, `Map<K, V>`, `Set<T>`, and `StringBuilder` with higher-order helpers (`map`, `filter`, `reduce`, `flatMap`, `sortBy`, `find`, `any`, `every`).
+- **System & Files**: `std.io` (`File`, `Directory`), `std.path`, `std.env`, `std.process`, `std.os`, `std.cli`, `std.log`.
+- **Math & Time**: `std.math`, `std.time`, `std.datetime` (`DateTime`, `Duration`, `Stopwatch`).
+- **Networking & Data**: `std.net` (`TcpListener`, `TcpStream`, `UdpSocket`), `std.tls`, `std.http` (`Http`, `HttpServer`, `HttpRouter`), `std.ws`, `std.url`, and `std.json` (`JsonValue`, `JsonSerializable`, `parse`, `stringify`).
+- **Testing**: `std.test` (`test`, `testAsync`, `beforeAll`/`afterAll`/`beforeEach`/`afterEach`, `assert*`, `assertThrows`, `assertPanics`).
+
+---
+
+## Complete Developer Toolchain
+
+Everything ships in a single `pace` binary:
+
+| Command | Purpose |
+| :--- | :--- |
+| `pace new <name>` / `pace init` | Scaffold a binary or `--lib` package with `pace.toml` & `pace.lock` |
+| `pace run` | Fast cached execution with `.env` / `.env.local` auto-loading & `--watch` |
+| `pace build` | Optimized native binary (`--release`, `--emit-c`, `--json`, `--watch`) |
+| `pace check` | Fast typecheck (`--json`, `--watch`) |
+| `pace test` | Parallel native test runner (`--name`, `--fail-fast`, `--verbose`, `--watch`) |
+| `pace doc` | Generate static HTML, Markdown, or `--json` docs from `///` comments (`--open`) |
+| `pace fmt` | Opinionated code formatter (`--check`, `--stdout`) |
+| `pace add` / `install` / `update` | SemVer dependency management with `--locked`, `--frozen`, `--offline` |
+| `pace lsp` | Language Server with completions, hover, references, symbols, semantic tokens & rename |
+
+---
+
+## What's Next?
+
+Explore the [Documentation](/docs), try the [Cookbook](/docs/cookbook), check out the [Multi-Language Benchmarks](/docs/benchmarks), or browse the source on [GitHub](https://github.com/pace-lang/pace).

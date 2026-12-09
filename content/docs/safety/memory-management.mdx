@@ -44,4 +44,4 @@ Before generating C code, `pace-mir`'s **Escape Analysis** analyzes allocation s
 - On the **Classes (`N=1M`)** benchmark, this improves throughput from **25.9 ms / 65.9 MB** to **0.963 ms / 15.51 MB** (**26.9x faster**).
 
 > [!NOTE]
-> Automatic cycle breaking (`weak` references) is tracked for a future milestone (`v0.9.0`). Until then, avoid cyclic `class` ownership graphs or break references explicitly in cleanup methods.
+> Automatic cycle breaking (`weak` references) is tracked for a future release. Until then, avoid cyclic `class` ownership graphs or break references explicitly in cleanup methods.

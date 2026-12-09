@@ -382,11 +382,11 @@ function Home() {
                 <Link
                   className="group inline-flex max-w-full items-center gap-2.5 rounded-full border border-border/80 bg-card/80 py-1 pl-1 pr-3.5 text-xs sm:text-sm leading-none text-muted-foreground backdrop-blur-sm hover:border-emerald-500/40 hover:bg-card transition-all"
                   to="/blog/$"
-                  params={{ _splat: "v0-6-0-release" }}
+                  params={{ _splat: "v0-1-0-release" }}
                 >
                   <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-1 font-mono text-[0.72rem] font-semibold tracking-tight text-emerald-600 dark:text-emerald-400">
                     <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                    v0.6.0
+                    v0.1.0
                   </span>
                   <span className="min-w-0 truncate font-medium text-foreground/90 group-hover:text-foreground transition-colors">
                     Selective Imports, Stdlib Expansion &amp; 3.7x Faster Actors
@@ -604,7 +604,7 @@ function Home() {
                 Expressive Across Every Paradigm
               </h2>
               <p className="mt-4 text-balance text-muted-foreground text-lg">
-                Switch between examples to inspect real Pace v0.6.0 code—zero
+                Switch between examples to inspect real Pace v0.1.0 code—zero
                 boilerplate, strict compile-time safety, and native C
                 performance.
               </p>
@@ -832,7 +832,7 @@ function Home() {
                 <thead>
                   <tr className="border-b border-border bg-muted/50 text-xs font-mono uppercase text-muted-foreground">
                     <th className="px-6 py-4">Capability</th>
-                    <th className="px-6 py-4 text-emerald-500">Pace v0.6</th>
+                    <th className="px-6 py-4 text-emerald-500">Pace v0.1</th>
                     <th className="px-6 py-4">Rust</th>
                     <th className="px-6 py-4">Go</th>
                     <th className="px-6 py-4">Dart AOT</th>
@@ -1190,19 +1190,10 @@ function Home() {
                   <li>
                     <Link
                       to="/blog/$"
-                      params={{ _splat: "v0-6-0-release" }}
+                      params={{ _splat: "v0-1-0-release" }}
                       className="hover:text-foreground transition-colors"
                     >
-                      v0.6.0 Release
-                    </Link>
-                  </li>
-                  <li>
-                    <Link
-                      to="/blog/$"
-                      params={{ _splat: "arc-vs-gc" }}
-                      className="hover:text-foreground transition-colors"
-                    >
-                      Why ARC?
+                      v0.1.0 Release
                     </Link>
                   </li>
                   <li>
@@ -1229,7 +1220,7 @@ function Home() {
 
             <div className="mt-14 pt-6 border-t border-border/60 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-muted-foreground">
               <p>&copy; 2026 Pace Language Contributors. All rights reserved.</p>
-              <span className="font-mono text-muted-foreground/80">v0.6.0</span>
+              <span className="font-mono text-muted-foreground/80">v0.1.0</span>
             </div>
           </div>
         </footer>

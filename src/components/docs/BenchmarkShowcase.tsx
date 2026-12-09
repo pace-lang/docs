@@ -39,7 +39,7 @@ const SUITES: BenchmarkSuite[] = [
     entries: [
       { lang: "Rust", execMs: 0.899, rssMb: 15.57, compileMs: 85.3 },
       {
-        lang: "Pace v0.6",
+        lang: "Pace v0.1",
         execMs: 0.963,
         rssMb: 15.51,
         compileMs: 121.6,
@@ -61,7 +61,7 @@ const SUITES: BenchmarkSuite[] = [
       "Pace ranks #1 across all 7 tested languages at 17.905 ms — 1.46x faster than Zig, 1.59x faster than Rust, and 2.87x faster than Go.",
     entries: [
       {
-        lang: "Pace v0.6",
+        lang: "Pace v0.1",
         execMs: 17.905,
         rssMb: 15.63,
         compileMs: 130.2,
@@ -86,7 +86,7 @@ const SUITES: BenchmarkSuite[] = [
     entries: [
       { lang: "Zig", execMs: 0.569, rssMb: 15.63, compileMs: 16251.3 },
       {
-        lang: "Pace v0.6",
+        lang: "Pace v0.1",
         execMs: 0.887,
         rssMb: 15.63,
         compileMs: 96.3,
@@ -111,7 +111,7 @@ const SUITES: BenchmarkSuite[] = [
       { lang: "Zig", execMs: 1.426, rssMb: 15.63, compileMs: 16589.3 },
       { lang: "Rust", execMs: 1.615, rssMb: 15.63, compileMs: 217.4 },
       {
-        lang: "Pace v0.6",
+        lang: "Pace v0.1",
         execMs: 2.84,
         rssMb: 15.63,
         compileMs: 107.5,
@@ -134,7 +134,7 @@ const SUITES: BenchmarkSuite[] = [
     entries: [
       { lang: "Zig", execMs: 0.533, rssMb: 15.63, compileMs: 221.1 },
       {
-        lang: "Pace v0.6",
+        lang: "Pace v0.1",
         execMs: 0.964,
         rssMb: 15.63,
         compileMs: 122.9,
@@ -158,7 +158,7 @@ const SUITES: BenchmarkSuite[] = [
     entries: [
       { lang: "Rust", execMs: 1.285, rssMb: 15.63, compileMs: 177.2 },
       {
-        lang: "Pace v0.6",
+        lang: "Pace v0.1",
         execMs: 2.362,
         rssMb: 15.63,
         compileMs: 158.2,
@@ -180,7 +180,7 @@ const SUITES: BenchmarkSuite[] = [
       "30.555 ms (~3.27M msgs/sec) at 17.65 MB RSS — 3.7x faster and 6.3x less memory than Pace v0.4.0 (112.555 ms / 111.60 MB).",
     entries: [
       {
-        lang: "Pace v0.6",
+        lang: "Pace v0.1",
         execMs: 30.555,
         rssMb: 17.65,
         compileMs: 135.6,

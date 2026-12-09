@@ -1,13 +1,13 @@
 ---
 title: Comparing Pace to Other Languages
-description: Detailed technical comparison of Pace v0.6.0 against Rust, Go, Zig, Dart, Java, and Python across memory, safety, generics, concurrency, and syntax.
+description: Detailed technical comparison of Pace v0.1.0 against Rust, Go, Zig, Dart, Java, and Python across memory, safety, generics, concurrency, and syntax.
 ---
 
 Pace combines ideas proven in modern systems and application languages while keeping day-to-day code clean and predictable. This guide breaks down how Pace compares to the ecosystems developers know best.
 
 ## High-Level Feature Matrix
 
-| Dimension | **Pace v0.6** | **Rust** | **Go** | **Zig** | **Dart AOT** | **Java 27** | **Python 3.15** |
+| Dimension | **Pace v0.1** | **Rust** | **Go** | **Zig** | **Dart AOT** | **Java 27** | **Python 3.15** |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Execution** | Native binary (via C `-O3`) | Native binary (LLVM) | Native binary | Native binary | Native AOT snapshot | JVM JIT bytecode | Bytecode interpreter |
 | **Memory Safety** | Deterministic ARC + stack `struct`s | Compile-time borrow checker | Tracing GC | Manual (`allocator`) | Tracing generational GC | Tracing GC | Refcounting + cycle GC |
