@@ -16,7 +16,7 @@ fn fetchAndPost() -> Result<Unit, string> {
     println("Status: ${resp.status}")
 
     // Convenience JSON helper
-    let created = Http.postJson("http://127.0.0.1:8080/api/tasks", {"title": "Ship v0.7"})?
+    let created = Http.postJson("http://127.0.0.1:8080/api/tasks", {"title": "Ship v0.1.0"})?
     println(created.body)
 
     // Fluent builder

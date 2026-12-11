@@ -63,10 +63,10 @@ Modern languages usually force a trade-off between **developer ergonomics** and 
 Variables cannot be `null` unless you opt in with `T?`. Safe chaining (`?.`), null coalescing (`??`), `Result<T, E>` with `?` propagation, inline `catch`, and exhaustive `match` eliminate entire classes of runtime crashes before your binary ever runs.
 
 ### 2. Zero-Pause ARC + Escape Analysis
-Pace manages heap objects (`class`, `List<T>`, `Map<K, V>`, `Set<T>`, closures) deterministically with **Automatic Reference Counting (ARC)**—no tracing garbage collector, no stop-the-world pauses. Value `struct`s live directly on the stack, and the compiler's Escape Analysis automatically stack-promotes non-escaping class instances (**0.963 ms for 1M class ops**).
+Pace manages heap objects (`class`, `List<T>`, `Map<K, V>`, `Set<T>`, closures) deterministically with **Automatic Reference Counting (ARC)**—no tracing garbage collector, no stop-the-world pauses. Value `struct`s live inline on the stack, and Escape Analysis stack-promotes non-escaping primitive-only class instances (`v0.1.0` experimental; `weak` cycle breaking and full composite RC hardening are in progress).
 
-### 3. Isolated Actors & Stackful Fibers
-`actor` types isolate mutable state behind thread-pool mailboxes with batch draining, while `async fn` and `await` run on lightweight stackful fibers (**64 KB** fiber stack, allocated on demand) so concurrent apps scale safely across cores.
+### 3. Actors & Stackful Fibers
+`actor` types dispatch methods onto a POSIX worker thread pool (`async fn` / `await` runs on cooperative `64 KB` stackful fibers). Compile-time `Sendable` isolation and Windows actor support are planned for `v0.1.0` Milestone 2.
 
 ---
 

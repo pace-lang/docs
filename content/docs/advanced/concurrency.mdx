@@ -71,8 +71,8 @@ async fn main() -> Future<Unit> {
 }
 ```
 
-### v0.1.0 Runtime Architecture & Speedups
-- **Lazy Thread Pool**: Worker threads spawn on the first actor message rather than at process startup (**0.96 ms** cold startup for CLI apps).
-- **Detached `void` Dispatch**: Fire-and-forget `void` actor calls use `pace_send_actor_message_detached`, eliminating future heap allocations.
-- **Batch Mailbox Draining & Single-`self` Fast Path**: `Actors (N=100K messages)` runs in **30.555 ms** at **17.65 MB RSS** (~3.27M messages/second).
-- **Cross-Platform**: Supported on Linux, macOS (`ucontext_t` + pthreads), and Windows (`CreateFiber` + Win32 threads).
+### v0.1.0 Runtime Architecture Notes
+- **Lazy Thread Pool**: Worker threads spawn on the first actor message rather than at process startup.
+- **Detached `void` Dispatch**: Fire-and-forget `void` actor calls use `pace_send_actor_message_detached`, avoiding future heap allocations.
+- **Batch Mailbox Draining & Single-`self` Fast Path**: Reduces synchronization overhead for sequential actor loops.
+- **Platform Status (`v0.1.0` Experimental)**: Cooperative fibers (`ucontext_t` / `CreateFiber`) work on Linux, macOS, and Windows; multi-threaded `actor` dispatch currently supports POSIX (Linux/macOS) and exits on Windows until Milestone 2 lands. Compile-time `Sendable` isolation checks are not yet enforced.

@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { HomeLayout } from "fumadocs-ui/layouts/home";
 import { ArrowRight, Rss } from "lucide-react";
 import { useState } from "react";
+import { Badge } from "@/components/ui/badge";
 import { baseOptions } from "@/lib/layout.shared";
 import { blogSource } from "@/lib/source";
 
@@ -35,14 +36,12 @@ function BlogIndex() {
     return true;
   });
 
-  const featuredPost = filteredPosts[0];
-  const olderPosts =
-    filteredPosts.length > 1 ? filteredPosts.slice(1) : [];
+  const featuredPost = posts[0];
 
   return (
     <HomeLayout {...baseOptions()}>
       <main className="flex-1 flex flex-col items-center bg-background w-full pb-24">
-        <div className="w-full max-w-5xl mx-auto px-6 pt-16 relative z-10">
+        <div className="w-full max-w-4xl mx-auto px-6 pt-16 relative z-10">
           {/* Header */}
           <div className="flex items-end justify-between mb-12 border-b border-border/50 pb-6">
             <h1 className="text-5xl font-black tracking-tight text-foreground">
@@ -65,9 +64,9 @@ function BlogIndex() {
                 className="group relative flex flex-col p-8 md:p-10 border border-border/50 rounded-xl hover:border-border transition-all duration-300 bg-card/20 hover:bg-card/40 w-full"
               >
                 <div className="mb-6 flex items-center gap-3 text-xs font-mono uppercase tracking-widest text-muted-foreground">
-                  <span className="bg-emerald-500 text-white px-2 py-0.5 rounded-sm font-bold">
+                  <Badge variant="emerald" className="font-mono uppercase tracking-wider">
                     Latest
-                  </span>
+                  </Badge>
                   {(featuredPost.data as any)?.date && (
                     <span>
                       {new Date(
@@ -133,13 +132,19 @@ function BlogIndex() {
               </span>
             </div>
 
-            {/* Older Posts List */}
-            {olderPosts.length > 0 && (
+            {/* Posts List (all matching posts, including featured) */}
+            {filteredPosts.length > 0 ? (
               <div className="flex flex-col gap-12 w-full">
-                {olderPosts.map((post) => {
+                {filteredPosts.map((post) => {
                   const date = (post.data as any)?.date
                     ? new Date((post.data as any).date)
                     : null;
+                  const tags = ((post.data as any)?.tags || []) as string[];
+                  const isRelease = tags.some(
+                    (t) =>
+                      t.toLowerCase().includes("release") ||
+                      t.toLowerCase().startsWith("v0."),
+                  );
                   return (
                     <div
                       key={post.url}
@@ -153,7 +158,7 @@ function BlogIndex() {
                           month: "short",
                           day: "numeric",
                           year: "numeric",
-                        }) || "Aug 11, 2026"}
+                        }) || "Dec 11, 2026"}
                       </div>
                       <Link to={post.url} className="block">
                         <div className="md:hidden text-xs font-mono uppercase tracking-widest text-muted-foreground mb-2">
@@ -161,11 +166,16 @@ function BlogIndex() {
                             month: "short",
                             day: "numeric",
                             year: "numeric",
-                          }) || "Aug 11, 2026"}
+                          }) || "Dec 11, 2026"}
                         </div>
-                        <h3 className="text-xl font-bold mb-2 text-foreground group-hover:text-emerald-500 transition-colors leading-tight">
-                          {post.data.title}
-                        </h3>
+                        <div className="flex items-center gap-2.5 mb-2">
+                          <h3 className="text-xl font-bold text-foreground group-hover:text-emerald-500 transition-colors leading-tight">
+                            {post.data.title}
+                          </h3>
+                          <Badge variant="outline" className="font-mono text-[11px] uppercase">
+                            {isRelease ? "Release" : "Article"}
+                          </Badge>
+                        </div>
                         <p className="text-base text-muted-foreground mb-4 leading-relaxed">
                           {post.data.description}
                         </p>
@@ -177,6 +187,10 @@ function BlogIndex() {
                   );
                 })}
               </div>
+            ) : (
+              <p className="text-sm text-muted-foreground py-8 text-center">
+                No posts in this category yet.
+              </p>
             )}
 
             {filteredPosts.length === 0 && (

@@ -8,6 +8,7 @@ import { HomeLayout } from "fumadocs-ui/layouts/home";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { Suspense, use } from "react";
 import { useMDXComponents } from "@/components/mdx";
+import { Badge } from "@/components/ui/badge";
 import { baseOptions } from "@/lib/layout.shared";
 import { blogDocs, blogSource } from "@/lib/source";
 
@@ -72,7 +73,7 @@ function Content({
 
   return (
     <main className="flex-1 flex flex-col items-center overflow-x-hidden bg-background w-full pb-28">
-      <div className="w-full max-w-200 mx-auto px-6 pt-16 pb-8 relative z-10">
+      <div className="w-full max-w-4xl mx-auto px-6 pt-16 pb-8 relative z-10">
         <div className="mb-8 border-b border-border/50 pb-6">
           <Link
             to="/blog"
@@ -84,9 +85,9 @@ function Content({
 
           <div className="flex items-center gap-3 text-xs font-mono uppercase tracking-widest text-muted-foreground mb-5">
             {(page as any).data?.tags && (
-              <span className="bg-emerald-500 text-white px-2.5 py-0.5 rounded-sm font-bold">
+              <Badge variant="emerald" className="font-mono uppercase tracking-wider">
                 {(page as any).data.tags[0] || "Release"}
-              </span>
+              </Badge>
             )}
             {(page as any).data?.date && (
               <span>
@@ -115,7 +116,7 @@ function Content({
         {toc.length > 0 && <InlineTOC items={toc} className="mb-4" />}
       </div>
 
-      <div className="w-full max-w-200 mx-auto px-6 relative z-10">
+      <div className="w-full max-w-4xl mx-auto px-6 relative z-10">
         <DocsBody>
           <MDX components={useMDXComponents()} />
         </DocsBody>

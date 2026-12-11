@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { BenchmarkShowcase } from "@/components/docs/BenchmarkShowcase";
+import { Badge } from "@/components/ui/badge";
 import { baseOptions } from "@/lib/layout.shared";
 
 export const Route = createFileRoute("/")({
@@ -23,24 +24,24 @@ type TourTab = "oop" | "safety" | "actors" | "modules";
 
 const HIGHLIGHTS = [
   {
-    metric: "0.96 ms",
-    label: "Cold Startup",
-    sub: "Native binary, lazy actor pool",
+    metric: "1.94 ms",
+    label: "Actor Fanout (100K)",
+    sub: "8 workers, 184.2 KB binary",
   },
   {
-    metric: "0.96 ms",
-    label: "1M Class Ops",
-    sub: "26.9x faster via Escape Analysis",
+    metric: "7.91 ms",
+    label: "SQLite C FFI (10K)",
+    sub: "1.47x faster than Dart AOT",
   },
   {
-    metric: "17.9 ms",
-    label: "Fibonacci(35)",
-    sub: "#1 across 7 tested languages",
+    metric: "16.96 ms",
+    label: "JSON 1MB Pipeline",
+    sub: "3,168 UTF-8 records parsed",
   },
   {
-    metric: "30.6 ms",
-    label: "100K Actor Msgs",
-    sub: "17.65 MB RSS (~3.27M msgs/s)",
+    metric: "~150 ms",
+    label: "Release Compile",
+    sub: "Native C11 (-O3) + mimalloc",
   },
 ];
 
@@ -55,7 +56,7 @@ const TOUR_TABS: {
     label: "Classes & Traits",
     file: "src/user.pace",
     summary:
-      "Reference-counted classes, strict traits with with, optional types (T?), and @override polymorphism.",
+      "Reference-counted classes, strict traits with with, and compile-time optional types (T?).",
   },
   {
     id: "safety",
@@ -69,7 +70,7 @@ const TOUR_TABS: {
     label: "Actors & Async",
     file: "src/worker.pace",
     summary:
-      "State-isolated actor mailboxes paired with stackful async/await fibers (~3.27M msgs/sec).",
+      "State-isolated actor mailboxes paired with stackful async/await fibers (100K tasks in 1.94 ms).",
   },
   {
     id: "modules",
@@ -118,7 +119,7 @@ const COMPARISON_ROWS = [
   },
   {
     feature: "Compilation",
-    pace: "~100 ms native C (-O3) binary",
+    pace: "~150 ms native C (-O3) binary",
     rust: "Slow LLVM builds",
     go: "Very fast native binary",
     dart: "~1.7 s AOT snapshot",
@@ -131,21 +132,20 @@ const TOUR_PLAIN_CODE: Record<TourTab, string> = {
 }
 
 class User with Serializable {
-  name: string
-  role: string?
+  let name: string
+  let role: string?
 
-  init(name: string, role: string?) {
+  fn init(name: string, role: string?) {
     self.name = name
     self.role = role
   }
 
-  @override
   fn toJson() -> string {
     let tag = self.role ?? "member"
     return "\${self.name} (\${tag})"
   }
 }`,
-  safety: `import io
+  safety: `import std.io show File
 
 enum LinkState { Connected, Offline }
 
@@ -156,8 +156,8 @@ fn readConfigPort(path: string) -> Result<int, string> {
 
 fn statusLabel(s: LinkState) -> string {
   return match s {
-    LinkState.Connected => "online",
-    LinkState.Offline => "offline"
+    Connected => "online"
+    Offline => "offline"
   }
 }`,
   actors: `actor Counter {
@@ -173,9 +173,9 @@ async fn main() -> Future<Unit> {
   let n = await c.get()
   println("Count: \${n}")
 }`,
-  modules: `import io
-import os
-import process as process
+  modules: `import std.io show File, Path
+import std.os show OS
+import std.process as process
 import domain show User, UserConfig
 
 fn main() -> Result<Unit, string> {
@@ -202,16 +202,19 @@ function TourCodeBlock({ tab }: { tab: TourTab }) {
         <span className="text-[#79c0ff]">User</span>{" "}
         <span className="text-[#ff7b72] font-semibold">with</span> Serializable{" "}
         {"{\n"}
-        {"  "}name: <span className="text-[#79c0ff]">string</span>
-        {"\n  "}role: <span className="text-[#79c0ff]">string</span>?{"\n\n  "}
+        {"  "}
+        <span className="text-[#ff7b72] font-semibold">let</span> name:{" "}
+        <span className="text-[#79c0ff]">string</span>
+        {"\n  "}
+        <span className="text-[#ff7b72] font-semibold">let</span> role:{" "}
+        <span className="text-[#79c0ff]">string</span>?{"\n\n  "}
+        <span className="text-[#ff7b72] font-semibold">fn</span>{" "}
         <span className="text-[#ff7b72] font-semibold">init</span>(name:{" "}
         <span className="text-[#79c0ff]">string</span>, role:{" "}
         <span className="text-[#79c0ff]">string</span>?) {"{\n"}
         {"    "}
         <span className="text-[#79c0ff]">self</span>.name = name{"\n    "}
         <span className="text-[#79c0ff]">self</span>.role = role{"\n  }\n\n  "}
-        <span className="text-[#d2a8ff]">@override</span>
-        {"\n  "}
         <span className="text-[#ff7b72] font-semibold">fn</span>{" "}
         <span className="text-[#d2a8ff]">toJson</span>() -&gt;{" "}
         <span className="text-[#79c0ff]">string</span> {"{\n"}
@@ -230,7 +233,8 @@ function TourCodeBlock({ tab }: { tab: TourTab }) {
   if (tab === "safety") {
     return (
       <code>
-        <span className="text-[#ff7b72] font-semibold">import</span> io{"\n\n"}
+        <span className="text-[#ff7b72] font-semibold">import</span> std.io{" "}
+        <span className="text-[#ff7b72] font-semibold">show</span> File{"\n\n"}
         <span className="text-[#ff7b72] font-semibold">enum</span>{" "}
         <span className="text-[#79c0ff]">LinkState</span>{" "}
         {"{ Connected, Offline }\n\n"}
@@ -252,9 +256,9 @@ function TourCodeBlock({ tab }: { tab: TourTab }) {
         {"  "}
         <span className="text-[#ff7b72] font-semibold">return</span>{" "}
         <span className="text-[#ff7b72] font-semibold">match</span> s {"{\n"}
-        {"    "}LinkState.Connected =&gt;{" "}
-        <span className="text-[#a5d6ff]">"online"</span>,{"\n    "}
-        LinkState.Offline =&gt;{" "}
+        {"    "}Connected =&gt;{" "}
+        <span className="text-[#a5d6ff]">"online"</span>{"\n    "}
+        Offline =&gt;{" "}
         <span className="text-[#a5d6ff]">"offline"</span>
         {"\n  }\n}"}
       </code>
@@ -306,9 +310,12 @@ function TourCodeBlock({ tab }: { tab: TourTab }) {
 
   return (
     <code>
-      <span className="text-[#ff7b72] font-semibold">import</span> io{"\n"}
-      <span className="text-[#ff7b72] font-semibold">import</span> os{"\n"}
-      <span className="text-[#ff7b72] font-semibold">import</span> process{" "}
+      <span className="text-[#ff7b72] font-semibold">import</span> std.io{" "}
+      <span className="text-[#ff7b72] font-semibold">show</span> File, Path
+      {"\n"}
+      <span className="text-[#ff7b72] font-semibold">import</span> std.os{" "}
+      <span className="text-[#ff7b72] font-semibold">show</span> OS{"\n"}
+      <span className="text-[#ff7b72] font-semibold">import</span> std.process{" "}
       <span className="text-[#ff7b72] font-semibold">as</span> process{"\n"}
       <span className="text-[#ff7b72] font-semibold">import</span> domain{" "}
       <span className="text-[#ff7b72] font-semibold">show</span> User,
@@ -384,12 +391,15 @@ function Home() {
                   to="/blog/$"
                   params={{ _splat: "v0-1-0-release" }}
                 >
-                  <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-1 font-mono text-[0.72rem] font-semibold tracking-tight text-emerald-600 dark:text-emerald-400">
+                  <Badge
+                    variant="emerald"
+                    className="shrink-0 gap-1.5 py-1 font-mono text-[0.72rem] tracking-tight"
+                  >
                     <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                     v0.1.0
-                  </span>
+                  </Badge>
                   <span className="min-w-0 truncate font-medium text-foreground/90 group-hover:text-foreground transition-colors">
-                    Selective Imports, Stdlib Expansion &amp; 3.7x Faster Actors
+                    Announcement
                   </span>
                   <ArrowRight className="w-3.5 h-3.5 shrink-0 text-muted-foreground group-hover:text-emerald-500 group-hover:translate-x-0.5 transition-all" />
                 </Link>
@@ -832,7 +842,7 @@ function Home() {
                 <thead>
                   <tr className="border-b border-border bg-muted/50 text-xs font-mono uppercase text-muted-foreground">
                     <th className="px-6 py-4">Capability</th>
-                    <th className="px-6 py-4 text-emerald-500">Pace v0.1</th>
+                    <th className="px-6 py-4 text-emerald-500">Pace v0.1.0</th>
                     <th className="px-6 py-4">Rust</th>
                     <th className="px-6 py-4">Go</th>
                     <th className="px-6 py-4">Dart AOT</th>

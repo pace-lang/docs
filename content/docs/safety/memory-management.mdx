@@ -39,9 +39,8 @@ fn runWork() {
 
 ### 3. MIR Escape Analysis & Stack Promotion
 Before generating C code, `pace-mir`'s **Escape Analysis** analyzes allocation sites across constructors and method calls:
-- Non-escaping `class` allocations are promoted directly onto the stack (`StackInstantiate`).
+- Non-escaping primitive-only `class` allocations (`int`, `float`, `bool` fields without custom `deinit`) are promoted onto the stack (`StackInstantiate`).
 - Redundant ARC `retain`/`release` pairs are elided automatically.
-- On the **Classes (`N=1M`)** benchmark, this improves throughput from **25.9 ms / 65.9 MB** to **0.963 ms / 15.51 MB** (**26.9x faster**).
 
 > [!NOTE]
-> Automatic cycle breaking (`weak` references) is tracked for a future release. Until then, avoid cyclic `class` ownership graphs or break references explicitly in cleanup methods.
+> Pace `v0.1.0` is experimental: `weak` cycle-breaking references and full ARC hardening for composite value types (`struct` with RC fields, `Result`, `Future`) are in active development. Until `weak` lands, avoid cyclic `class` ownership graphs.

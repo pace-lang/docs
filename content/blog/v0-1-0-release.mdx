@@ -1,14 +1,32 @@
 ---
-title: "Introducing Pace v0.1.0: Native Speed, Deterministic ARC & Modern Ergonomics"
-description: Announcing the first public release of Pace (v0.1.0) — a statically typed, compiled systems and application language with deterministic ARC memory management, actors & async fibers, zero-overhead C FFI, a batteries-included standard library, package manager, and full LSP tooling.
-date: 2026-12-09
-tags: ["release", "announcement", "v0.1", "arc", "concurrency", "ffi", "stdlib", "lsp"]
+title: "Pace v0.1.0 Announcement"
+description: Announcing Pace v0.1.0 — an AI-first, human-friendly compiled language combining Dart-like syntax, deterministic Automatic Reference Counting (ARC), actor + fiber concurrency, zero-overhead C FFI, and a Bun-inspired single-binary toolchain.
+date: 2026-12-11
+tags: ["release", "announcement", "v0.1.0", "arc", "concurrency", "ffi", "benchmarks", "stdlib"]
 draft: false
 ---
 
-Today we are excited to introduce **Pace v0.1.0** — the first public release of the Pace programming language and toolchain.
+Today we are introducing **Pace v0.1.0** — the first public preview release of the Pace programming language and toolchain.
 
-Pace is designed around a straightforward idea: **you shouldn't have to choose between native C-level performance and modern, ergonomic application code**. Pace compiles directly to native machine code via C, manages memory deterministically with **Automatic Reference Counting (ARC)** and **Escape Analysis** (no garbage collector pauses), and ships with everything you need out of the box — from `async`/`await` fibers and `actor` concurrency to HTTP/TLS/WebSockets, JSON, C FFI, a package manager, a native test runner, static doc generation, and a Language Server.
+Building a new programming language means asking a hard question: *why leave an established ecosystem?* Every developer already has Rust, Go, TypeScript, Dart, or Python. For Pace to deserve a place in your stack, it has to solve a combination of problems that no single existing language puts together cleanly.
+
+**Pace's answer is four pillars working together:**
+1. **Dart-clean ergonomics with native C11 speed** — readable, familiar syntax (`struct`, `class`, `async`/`await`, `?.`, `??`, `$interpolation`, `show`/`hide` imports) compiled ahead-of-time to standalone native binaries (~184–262 KB) with ~150 ms builds.
+2. **Deterministic ARC instead of a Tracing GC** — predictable memory release via Automatic Reference Counting (`mimalloc` + Escape Analysis stack promotion), with no stop-the-world garbage collector pauses and no Rust borrow-checker lifetime annotations.
+3. **Bun-style all-in-one toolchain** — a single `pace` binary handles project scaffolding, cached execution, native release builds, testing, formatting, package management, static docs, and LSP.
+4. **AI-first & human-first clarity** — one canonical way to express things, explicit nullability (`T?`) and errors (`Result<T, E>`), zero-ambiguity APIs, and compiler diagnostics designed so both humans and coding agents get it right on the first try.
+
+---
+
+## Why ARC Instead of a Garbage Collector?
+
+Pace is inspired by **Dart**'s developer ergonomics and **Bun**'s all-in-one tooling velocity, with a long-term vision toward cross-platform UI and application frameworks. To make that possible without runtime stutter:
+- **Value types (`struct`)** live inline on the stack and pass by value.
+- **Reference types (`class`, `List<T>`, `Map<K, V>`, `Set<T>`, closures)** are managed by **Automatic Reference Counting (ARC)** with lexical RAII scopes.
+- **Escape Analysis** promotes non-escaping primitive-only class instances directly onto the stack and elides refcount traffic on hot paths.
+- **No GC pauses:** memory is reclaimed deterministically the moment the last reference leaves scope.
+
+*(Note on `v0.1.0` status: `weak` cycle-breaking references and full composite ARC hardening for structs/enums containing RC fields are actively being completed in Milestone 1.)*
 
 ---
 
@@ -24,7 +42,7 @@ curl -fsSL https://raw.githubusercontent.com/pace-lang/pace/main/installer/insta
 irm https://raw.githubusercontent.com/pace-lang/pace/main/installer/install.ps1 | iex
 ```
 
-Create your first project in seconds:
+Create and run your first project in seconds:
 ```bash
 pace new hello_pace
 cd hello_pace
@@ -33,11 +51,11 @@ pace run
 
 ---
 
-## Language Highlights
+## Language Highlights in v0.1.0
 
-### 1. Clean Syntax, Strong Static Typing & Null Safety
+### 1. Null Safety & Errors as Values (`T?` and `Result<T, E>`)
 
-Pace combines the readability of TypeScript and Dart with strict static type checking and zero-cost native compilation:
+Pace eliminates null-pointer crashes and hidden exceptions at compile time:
 
 ```pace title="src/main.pace"
 struct User {
@@ -51,16 +69,6 @@ fn formatContact(user: User) -> string {
     return "${user.name} <${email}>"
 }
 
-fn main() {
-    let u = User(id: 1, name: "Ada", email: null)
-    println(formatContact(u))
-}
-```
-
-- **Optionals (`T?`)** are checked at compile time with smart flow narrowing (`if x != null`), optional chaining (`?.`, `?[i]`), null coalescing (`??`), and explicit force-unwrap (`!`).
-- **Errors as Values (`Result<T, E>`)**: Propagate errors cleanly with `?` or recover inline with `catch`:
-
-```pace
 fn parsePort(raw: string) -> Result<int, string> {
     let port = raw.toInt()?
     if port <= 0 || port > 65535 {
@@ -70,42 +78,42 @@ fn parsePort(raw: string) -> Result<int, string> {
 }
 
 fn main() {
+    let u = User(id: 1, name: "Ada", email: null)
+    println(formatContact(u))
+
     let port = parsePort("8080") catch _ => 3000
     println("Listening on ${port}")
 }
 ```
 
-### 2. Deterministic ARC + Escape Analysis (No Garbage Collector)
+### 2. Concurrency: `actor` Isolation + `async`/`await` Fibers
 
-Pace uses **Automatic Reference Counting (ARC)** with lexical RAII scopes and `mimalloc`:
-- **Predictable latency**: Memory is freed deterministically when the last reference leaves scope — zero stop-the-world GC pauses.
-- **Compile-time Escape Analysis**: Non-escaping allocations are promoted to the stack automatically, eliminating heap allocation and atomic refcount overhead on hot paths.
-- **MIR Optimization Pipeline**: Includes `@inline`, constant folding, copy propagation, branch simplification, LICM, dead store elimination, tail-call optimization, and whole-program tree shaking.
-
-### 3. Concurrency: `async`/`await` Fibers & Isolated `actor`s
-
-Write concurrent I/O and stateful services using lightweight fibers and message-passing actors:
+Pace gives you both **multi-threaded `actor`s** for isolated mutable state and **cooperative `async`/`await` fibers** for concurrent I/O:
 
 ```pace
-actor Counter {
-    var count: int = 0
+actor Worker {
+    var processed: int = 0
 
-    fn increment(by: int) -> int {
-        self.count += by
-        return self.count
+    fn runBatch(n: int) -> int {
+        var acc = 0
+        var i = 0
+        while i < n {
+            acc = acc + (i * 3 + 1) % 97
+            i = i + 1
+        }
+        self.processed = self.processed + n
+        return acc
     }
 }
 
 async fn main() -> Future<Unit> {
-    let counter = Counter()
-    let total = await counter.increment(10)
-    println("Count: ${total}")
+    let w = Worker()
+    let total = await w.runBatch(12500)
+    println("Batch sum: ${total}")
 }
 ```
 
-### 4. Generics, Traits, Enums & Exhaustive Pattern Matching
-
-Pace supports generic functions and types, `trait` conformance (`with`), algebraic `enum`s with payloads, and exhaustive `match` expressions with guards and OR patterns (`|`):
+### 3. Generics, Traits, Algebraic Enums & Exhaustive `match`
 
 ```pace
 enum Shape {
@@ -114,40 +122,45 @@ enum Shape {
 }
 
 fn area(s: Shape) -> float => match s {
-    Shape.Circle(r) => 3.14159265 * r * r
-    Shape.Rect(w, h) => w * h
+    Circle(r) => 3.14159265 * r * r
+    Rect(w, h) => w * h
 }
 ```
 
-### 5. Zero-Overhead C FFI (`extern fn`, `@link`, `Ptr`)
+### 4. Zero-Overhead C FFI (`extern fn`, `@link`, `Ptr`)
 
-Call any native C library directly from Pace with automatic `string` ↔ `const char*` marshaling, FFI-safe `struct` validation, C function-pointer callbacks, and portable `@link` directives (supporting `-l<name>`, `-L<dir>` / `/LIBPATH:<dir>`, `pkg-config:<pkg>`, direct library paths, and `-framework`):
+Link directly against native C libraries with portable `@link` directives (`pkg-config:...`, `-l...`, `-L...`, `-framework`), automatic `string` ↔ `const char*` marshaling, and raw `Ptr` handles:
 
 ```pace title="examples/ffi_sqlite/src/sqlite.pace"
 @link("pkg-config:sqlite3")
 extern fn sqlite3_open(filename: string, ppDb: Ptr) -> int
 extern fn sqlite3_close(db: Ptr) -> int
-extern fn sqlite3_errmsg(db: Ptr) -> string
+extern fn sqlite3_exec(db: Ptr, sql: string, cb: Ptr, arg: Ptr, errmsg: Ptr) -> int
 ```
 
-See the full SQLite3 client showcase in `examples/ffi_sqlite`!
+---
+
+## Real-World v0.1.0 Benchmarks
+
+We benchmarked `pace 0.1.0` (C11 `-O3`, `mimalloc`) against **Rust 1.100**, **Go 1.27**, **Dart 3.14 AOT**, **Java 27**, and **Python 3.15** on Linux x86_64 (AMD Ryzen 7 7730U, 15 GiB RAM) across 5 real-world workloads with verified outputs:
+
+| Workload | Pace v0.1.0 | Go 1.27 | Rust 1.100 | Dart 3.14 AOT | Python 3.15 | Pace Binary |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **SQLite C FFI** (`10K inserts + query`) | **7.905 ms** | — | — | 11.615 ms | 31.370 ms | **185.9 KB** |
+| **Actor Fanout** (`8 workers × 12.5K tasks`) | **1.940 ms** | 1.408 ms | 1.834 ms | 3.606 ms | — | **184.2 KB** |
+| **CLI Log Grep** (`2.3 MB / 30K lines`) | **14.609 ms** | 6.870 ms | 4.606 ms | 21.180 ms | 24.566 ms | **193.9 KB** |
+| **JSON 1MB Pipeline** (`3,168 records`) | **16.959 ms** | 11.350 ms | — | 15.977 ms | 29.626 ms | **261.6 KB** |
+| **Object Churn Cache** (`200K ops / 2048 cap`) | **60.411 ms** | 27.711 ms | 30.187 ms | 41.587 ms | 99.052 ms | **189.7 KB** |
+
+What these numbers tell us honestly in `v0.1.0`:
+- **Where Pace already shines:** C FFI overhead is lower than Dart AOT (`7.905 ms` vs `11.615 ms`), actor fanout nearly matches Go/Rust (`1.940 ms`) and beats Dart Isolates (`3.606 ms`), CLI/JSON pipelines beat Python and match or beat Dart, and native binaries are **184–262 KB** (vs 2.3–6.5 MB) with **~150 ms** builds.
+- **Where we are actively optimizing next:** Heavy heap-churn workloads (`Object Churn Cache`, `60.411 ms`) and `std.net` event-loop I/O (`epoll`/`kqueue`/IOCP replacing `1 ms` polling) are clear optimization targets on the `v0.1.0` roadmap.
 
 ---
 
-## Batteries-Included Standard Library
+## Batteries-Included Standard Library & CLI Toolchain
 
-Pace v0.1.0 ships with a rich standard library under `std`:
-- **Core Collections**: `List<T>`, `Map<K, V>`, `Set<T>`, and `StringBuilder` with higher-order helpers (`map`, `filter`, `reduce`, `flatMap`, `sortBy`, `find`, `any`, `every`).
-- **System & Files**: `std.io` (`File`, `Directory`), `std.path`, `std.env`, `std.process`, `std.os`, `std.cli`, `std.log`.
-- **Math & Time**: `std.math`, `std.time`, `std.datetime` (`DateTime`, `Duration`, `Stopwatch`).
-- **Networking & Data**: `std.net` (`TcpListener`, `TcpStream`, `UdpSocket`), `std.tls`, `std.http` (`Http`, `HttpServer`, `HttpRouter`), `std.ws`, `std.url`, and `std.json` (`JsonValue`, `JsonSerializable`, `parse`, `stringify`).
-- **Testing**: `std.test` (`test`, `testAsync`, `beforeAll`/`afterAll`/`beforeEach`/`afterEach`, `assert*`, `assertThrows`, `assertPanics`).
-
----
-
-## Complete Developer Toolchain
-
-Everything ships in a single `pace` binary:
+Everything ships in the single `pace` binary:
 
 | Command | Purpose |
 | :--- | :--- |
@@ -156,13 +169,20 @@ Everything ships in a single `pace` binary:
 | `pace build` | Optimized native binary (`--release`, `--emit-c`, `--json`, `--watch`) |
 | `pace check` | Fast typecheck (`--json`, `--watch`) |
 | `pace test` | Parallel native test runner (`--name`, `--fail-fast`, `--verbose`, `--watch`) |
-| `pace doc` | Generate static HTML, Markdown, or `--json` docs from `///` comments (`--open`) |
+| `pace doc` | Generate static HTML, Markdown, or `--json` docs from `///` comments |
 | `pace fmt` | Opinionated code formatter (`--check`, `--stdout`) |
 | `pace add` / `install` / `update` | SemVer dependency management with `--locked`, `--frozen`, `--offline` |
 | `pace lsp` | Language Server with completions, hover, references, symbols, semantic tokens & rename |
 
+Standard library modules included out of the box: `std.io`, `std.path`, `std.env`, `std.process`, `std.os`, `std.cli`, `std.log`, `std.math`, `std.time`, `std.datetime`, `std.net`, `std.tls`, `std.http`, `std.ws`, `std.url`, `std.json`, and `std.test`.
+
 ---
 
-## What's Next?
+## What's Next for v0.1.0?
 
-Explore the [Documentation](/docs), try the [Cookbook](/docs/cookbook), check out the [Multi-Language Benchmarks](/docs/benchmarks), or browse the source on [GitHub](https://github.com/pace-lang/pace).
+`v0.1.0` is an experimental public preview. Our immediate focus before moving beyond `v0.1.0`:
+1. **Memory Safety Hardening:** `weak` cycle-breaking references, full composite ARC retain/release across structs/enums/closures, and `unsafe {}` isolation for raw `Ptr` FFI.
+2. **Concurrency & Async I/O:** Replace `1 ms` fiber polling with OS-native `epoll` / `kqueue` / IOCP, enforce compile-time `Sendable` isolation across actors, and bring multi-threaded actors to Windows.
+3. **Ecosystem & UI Foundation:** Harden `std` APIs, `Map`/ARC throughput on churn-heavy workloads, and lay the groundwork for Pace's cross-platform application framework.
+
+Explore the [Documentation](/docs), try the [Cookbook](/docs/cookbook), inspect the [Benchmarks](/docs/benchmarks), or follow development on [GitHub](https://github.com/pace-lang/pace).

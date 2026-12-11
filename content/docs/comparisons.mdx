@@ -10,7 +10,7 @@ Pace combines ideas proven in modern systems and application languages while kee
 | Dimension | **Pace v0.1** | **Rust** | **Go** | **Zig** | **Dart AOT** | **Java 27** | **Python 3.15** |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Execution** | Native binary (via C `-O3`) | Native binary (LLVM) | Native binary | Native binary | Native AOT snapshot | JVM JIT bytecode | Bytecode interpreter |
-| **Memory Safety** | Deterministic ARC + stack `struct`s | Compile-time borrow checker | Tracing GC | Manual (`allocator`) | Tracing generational GC | Tracing GC | Refcounting + cycle GC |
+| **Memory Safety** | ARC (experimental `v0.1.0`; `weak` & composite RC hardening in progress) | Compile-time borrow checker | Tracing GC | Manual (`allocator`) | Tracing generational GC | Tracing GC | Refcounting + cycle GC |
 | **GC Pauses** | **None** | **None** | Periodic STW/concurrent pauses | **None** | Periodic GC cycles | Periodic GC pauses | Refcount + cycle GC pauses |
 | **Null Safety** | Strict `T?`, `?.`, `??`, `!` | `Option<T>` | Nullable pointers (`nil`) | Optional `?T` | Sound null safety | Nullable (`@Nullable` lint only) | `None` runtime errors |
 | **Error Handling** | `Result<T, E>` + `?` + `match` | `Result<T, E>` + `?` | `(T, error)` tuple checks | Error union `!T` + `try` | Unchecked `throw`/`catch` | Checked/unchecked exceptions | Unchecked exceptions |
@@ -26,7 +26,7 @@ Pace combines ideas proven in modern systems and application languages while kee
 ### Pace vs Rust
 - **Shared DNA**: Both provide strict null handling (`T?` vs `Option<T>`), algebraic `Result<T, E>` with postfix `?` error propagation, exhaustive `match` expressions, monomorphized generics, traits, and zero GC pauses.
 - **Where Rust wins**: Rust enforces alias/lifetime rules at compile time with zero runtime refcounting (`Arc`) unless you opt in, and has zero-cost C FFI and unsafe low-level control today.
-- **Where Pace wins**: **No lifetime annotations or borrow-checker friction** for UI/app graphs, OOP inheritance (`extends`), built-in batteries-included `actor` concurrency without choosing between Tokio/async-std, faster release iteration builds (~100 ms vs multi-second LLVM crate graphs), and Dart-clean syntax (`$var`, trailing optional types, `show`/`hide` imports).
+- **Where Pace aims to win**: **No lifetime annotations or borrow-checker friction** for application graphs, OOP inheritance (`extends`), built-in `actor` + `async`/`await` syntax, faster debug/C11 builds on small projects, and Dart-clean syntax (`$var`, trailing optional types, `show`/`hide` imports). *(Note: `v0.1.0` is experimental and does not yet enforce `Sendable` isolation or `unsafe {}` FFI blocks like Rust.)*
 
 ### Pace vs Go
 - **Where Go wins**: Go's `go` compile speeds (~45–65 ms) are legendary, goroutines + `select` channels scale across huge network fleets, and Go's stdlib HTTP ecosystem is battle-tested.
