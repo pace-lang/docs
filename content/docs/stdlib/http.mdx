@@ -1,84 +1,186 @@
 ---
 title: HTTP Client & Server
-description: Native HTTP/1.1 & HTTPS client, concurrent fiber server, composable routing, middleware, cookies, forms, and WebSockets.
+description: Config-first HTTP/1.1 & HTTPS client (`fetch`, `HttpClient`), concurrent fiber server (`HttpServer`), composable routing, middleware, cookies, forms, static files, and WebSockets.
 ---
 
-The `std.http` module provides an HTTP/1.1 + HTTPS client (`Http`, `HttpClientBuilder`, `HttpResponse`) and a fiber-concurrent REST & WebSocket server (`HttpServer`, `HttpRouter`, `HttpRequest`, `HttpServerResponse`, `Cookie`, `MultipartPart`).
+The `std.http` module provides an HTTP/1.1 + HTTPS client (`fetch`, `HttpClient`, `HttpClientConfig`, `HttpResponse`) and a fiber-concurrent REST & WebSocket server (`HttpServer`, `HttpServerConfig`, `HttpRouter`, `StaticDirConfig`, `Request`, `Response`, `HttpHeaders`, `Cookie`, `MultipartPart`).
 
-## HTTP & HTTPS Client
+Because Pace's `std.net` and `std.tls` sockets are **fiber-aware under the hood**, `fetch(...)`, `HttpClient` calls, and `HttpServer.serve()` yield on network I/O automatically without requiring `async`/`await` at every call site.
+
+---
+
+## Quick One-Off Requests (`fetch`)
+
+Use top-level `fetch(url, ...)` with named arguments for one-off HTTP/1.1 or HTTPS requests:
 
 ```pace
 import std.http
-import std.json as json
 
-fn fetchAndPost() -> Result<Unit, string> {
-    let resp = Http.get("https://example.com")?
-    println("Status: ${resp.status}")
+fn main() -> Result<Unit, string> {
+    // Simple GET
+    let res = fetch("https://example.com")?
+    println("Status: ${res.status}")
 
-    // Convenience JSON helper
-    let created = Http.postJson("http://127.0.0.1:8080/api/tasks", {"title": "Ship v0.1.0"})?
+    // POST with JSON body, custom headers, query params, and timeout
+    let created = fetch(
+        "http://127.0.0.1:8080/api/tasks",
+        method: "POST",
+        body: {"title": "Ship v0.1.0"},
+        headers: {"Authorization": "Bearer demo-token"},
+        query: {"notify": "true"},
+        timeoutMs: 5000
+    )?
     println(created.body)
-
-    // Fluent builder
-    let res = Http.client("PATCH", "http://127.0.0.1:8080/api/tasks/1")
-        .header("Authorization", "Bearer token")
-        .json({"done": true})
-        .timeout(5000)
-        .redirects(true, 5)
-        .send()?
-    println(res.body)
     return ok()
 }
 ```
 
-## Concurrent REST Server, Middleware & Routing
+### Smart `body: Any` Encoding
+
+Both `fetch(...)` and `HttpClient` accept `body: Any = ""` across `post`, `put`, `patch`, and `delete`:
+
+- `string` → sent raw without overriding `Content-Type`.
+- `Bytes` → sent as binary (`Content-Type: application/octet-stream` if unset).
+- Any other value (`Map`, `List`, `JsonValue`, `JsonSerializable`, etc.) → automatically encoded with `json.encode(body)` and `Content-Type: application/json; charset=utf-8` (if `Content-Type` is unset).
+
+---
+
+## Reusable Configured Client (`HttpClient` & `HttpClientConfig`)
+
+For services or APIs that share a base URL, default headers, timeouts, or size limits, create an `HttpClient` with `HttpClientConfig`:
 
 ```pace
 import std.http
-import std.json as json
 
-async fn main() -> Future<Unit> {
-    var api = HttpRouter()
-    api.get("/users/:id", (req) => {
-        let id = req.param("id") ?? ""
-        let role = req.cookie("role") ?? "guest"
-        return HttpServerResponse.json(200, {"id": id, "role": role})
-    })
+fn main() -> Result<Unit, string> {
+    let cfg = HttpClientConfig(
+        baseUrl: "https://api.example.com",
+        timeoutMs: 5000,
+        maxBodyBytes: 10485760
+    ).withHeader("Authorization", "Bearer my-token")
 
-    let server = HttpServer.bind(host: "127.0.0.1", port: 8080) catch err {
-        println("Bind error: ${err}")
-        return
-    }
+    let api = HttpClient(cfg)
 
-    let _ = server
-        .use((req, next) => next(req).withHeader("X-Powered-By", "Pace"))
-        .mount("/api", api)
-        .get("/static/*", (req) => HttpServerResponse.file("public/${req.param("*") ?? ""}"))
-        .ws("/ws", (_req, ws) => {
-            while true {
-                let msg = ws.recv() catch _ { break }
-                if msg.isClose() { break }
-                let _ = ws.send("echo:${msg.text}")
-            }
-        })
-
-    let _ = server.serve()
+    let tasks = api.get("/tasks", query: {"done": "false"})?
+    let created = api.post("/tasks", {"title": "Write docs"})?
+    let updated = api.patch("/tasks/1", {"done": true})?
+    let deleted = api.delete("/tasks/1")?
+    return ok()
 }
 ```
 
-## Cookies, Forms & Static Files
+### `HttpClientConfig` Options
 
-- **Cookies**: `req.cookies()`, `req.cookie(name)`, `Cookie(name, value).withPath("/").withMaxAge(3600).withHttpOnly().withSecure().withSameSite("Lax")`, `resp.withCookie(cookie)` / `resp.setCookie(...)`.
-- **Forms & Multipart**: `req.form()` (`application/x-www-form-urlencoded`), `req.multipart()` -> `Result<List<MultipartPart>, string>` (`name`, `filename`, `contentType`, `headers`, `body`).
-- **Static Files**: `HttpServerResponse.file(path, contentType = "")` serves files with automatic MIME type detection and returns `404` if missing.
+| Field | Type | Default | Fluent Setter |
+| :--- | :--- | :--- | :--- |
+| `baseUrl` | `string` | `""` | `.withBaseUrl(url)` |
+| `defaultHeaders` | `Map<string, string>` | `{}` | `.withHeader(k, v)`, `.withHeaders(map)` |
+| `timeoutMs` | `int` | `10000` | `.withTimeout(ms)` |
+| `followRedirects` | `bool` | `true` | `.withRedirects(follow, maxHops = 10)` |
+| `maxRedirects` | `int` | `10` | `.withRedirects(follow, maxHops = 10)` |
+| `maxHeaderBytes` | `int` | `65536` | `.withMaxHeaderBytes(bytes)` |
+| `maxBodyBytes` | `int` | `67108864` | `.withMaxBodyBytes(bytes)` |
+| `userAgent` | `string` | `"pace-http/0.1"` | `.withUserAgent(ua)` |
+
+---
+
+## Concurrent REST & WebSocket Server (`HttpServer` & `HttpServerConfig`)
+
+Configure the server with `HttpServerConfig` and register routes on `HttpRouter` (or directly on `HttpServer`):
+
+```pace
+import std.http
+
+fn main() -> Result<Unit, string> {
+    let router = HttpRouter()
+    router.get("/health", (_req) => Response.json({"status": "ok"}))
+    router.get("/hello", (_req) => Response.text("hello from pace"))
+    router.post("/users", (req) => {
+        let payload = req.json() catch _ {
+            return Response.badRequest("invalid json")
+        }
+        return Response.json({"created": payload}, status: 201)
+    })
+
+    // Serve static files with cache headers and SPA fallback
+    router.staticDir("/app", "./public", StaticDirConfig(
+        cacheControl: "public, max-age=3600",
+        spaFallback: true
+    ))
+
+    let cfg = HttpServerConfig(
+        host: "0.0.0.0",
+        port: 8080,
+        readTimeoutMs: 10000,
+        maxBodyBytes: 16777216,
+        shutdownTimeoutMs: 2000
+    )
+
+    let server = HttpServer.bind(cfg, router)?
+    let _ = server.use((req, next) => next(req).withHeader("X-Powered-By", "Pace"))
+    let _ = server.ws("/ws", (_req, ws) => {
+        while true {
+            let msg = ws.recv(30000) catch _ { break }
+            if msg.isClose() { break }
+            let _ = ws.send("echo:${msg.text}")
+        }
+    })
+
+    return server.serve()
+}
+```
+
+### `HttpServerConfig` Options
+
+| Field | Type | Default | Fluent Setter |
+| :--- | :--- | :--- | :--- |
+| `host` | `string` | `"127.0.0.1"` | `.withHost(host)` |
+| `port` | `int` | `8080` | `.withPort(port)` |
+| `readTimeoutMs` | `int` | `5000` | `.withReadTimeout(ms)` |
+| `maxHeaderBytes` | `int` | `65536` | `.withMaxHeaderBytes(bytes)` |
+| `maxBodyBytes` | `int` | `67108864` | `.withMaxBodyBytes(bytes)` |
+| `keepAlive` | `bool` | `true` | `.withKeepAlive(enabled)` |
+| `acceptPollMs` | `int` | `100` | `.withAcceptPollMs(ms)` |
+| `shutdownTimeoutMs` | `int` | `1000` | `.withShutdownTimeout(ms)` |
+
+### `StaticDirConfig` Options
+
+| Field | Type | Default | Fluent Setter |
+| :--- | :--- | :--- | :--- |
+| `indexFile` | `string` | `"index.html"` | `.withIndexFile(name)` |
+| `cacheControl` | `string` | `""` | `.withCacheControl(value)` |
+| `spaFallback` | `bool` | `false` | `.withSpaFallback(enabled = true)` |
+
+---
+
+## Headers, Cookies, Forms & Static Files
+
+- **Case-Insensitive & Multi-Value Headers (`HttpHeaders`)**:
+  - `headers.get(name)` returns the first value (case-insensitive).
+  - `headers.getAll(name)` / `resp.headerValues(name)` returns all values for repeated headers (such as multiple `Set-Cookie` headers).
+  - `Response.withHeader(k, v)` replaces existing values case-insensitively; `Response.addHeader(k, v)` appends.
+- **Cookies**:
+  - Read request cookies: `req.cookies()` or `req.cookie(name)`.
+  - Set response cookies: `Cookie(name, value).withPath("/").withMaxAge(3600).withHttpOnly().withSecure().withSameSite("Lax")`, attached via `resp.withCookie(cookie)` or `resp.setCookie(...)`.
+- **Forms & Multipart**:
+  - `req.form()` parses `application/x-www-form-urlencoded` bodies into `Map<string, string>`.
+  - `req.multipart()` parses `multipart/form-data` bodies into `Result<List<MultipartPart>, string>` (`name`, `filename`, `contentType`, `headers`, `body`).
+- **Automatic Protocol Handling**:
+  - `HEAD` requests automatically fall back to matching `GET` routes (with the response body omitted on the wire).
+  - Returns `405 Method Not Allowed` with `Allow` header when a path matches another method, `408 Request Timeout` on read timeouts, `413 Payload Too Large` when `maxBodyBytes` is exceeded, and `431 Request Header Fields Too Large` when `maxHeaderBytes` is exceeded.
+  - Supports HTTP/1.1 keep-alive connections, chunked transfer encoding, and `Expect: 100-continue`.
+
+---
 
 ## API Reference
 
-| Area | Key APIs |
+| Type / Function | Key Members |
 | :--- | :--- |
-| **Client** | `Http.get(url, headers = {}, timeoutMs = 10000)`, `Http.post(url, body = "", headers = {}, timeoutMs = 10000)`, `Http.postJson`, `Http.putJson`, `Http.delete`, `Http.head`, `Http.request(...)`, `Http.client(method, url)` (`HttpClientBuilder`) |
-| **`HttpResponse`** | `status`, `statusText`, `headers`, `body`, `isOk()`, `header(name)`, `json()` |
-| **Server** | `HttpServer.bind(host = "127.0.0.1", port = 8080, router = null)`, `.use(mw)`, `.mount(prefix, router)`, `.get` / `.post` / `.put` / `.patch` / `.delete` / `.options` / `.any` / `.ws`, `localPort()`, `serveOne(timeoutMs)`, `serveN(count)`, `serve()`, `close()` |
-| **`HttpRouter`** | `get`, `post`, `put`, `patch`, `delete`, `options`, `any`, `ws`, `use`, `mount`, `route`, `handle` (supports `:param`, `*` wildcards, percent-decoding, trailing-slash normalization) |
-| **`HttpRequest`** | `header()`, `param()`, `queryParam()`, `cookies()`, `cookie()`, `json()`, `form()`, `multipart()` |
-| **`HttpServerResponse`** | `ok()`, `notFound()`, `text(status, body)`, `json(status, val)`, `file(path, contentType = "")`, `withHeader(k, v)`, `withCookie(c)`, `setCookie(...)` |
+| **`fetch(...)`** | `fetch(url, method = "GET", body = "", headers = {}, query = {}, timeoutMs = 10000, followRedirects = true, maxRedirects = 10, maxHeaderBytes = 65536, maxBodyBytes = 67108864) -> Result<HttpResponse, string>` |
+| **`HttpClient`** | `HttpClient(config = HttpClientConfig())`, `fetch(...)`, `get`, `post`, `put`, `patch`, `delete`, `head`, `options` |
+| **`HttpResponse`** | `status`, `statusText`, `headers`, `body`, `isOk()`, `header(name)`, `headerValues(name)`, `json()` |
+| **`HttpHeaders`** | `set(name, value)`, `add(name, value)`, `get(name)`, `getAll(name)`, `has(name)`, `remove(name)`, `keys()`, `displayName(lowerKey)`, `toMap()` |
+| **`HttpServer`** | `HttpServer.bind(config = HttpServerConfig(), router = null)`, `HttpServer.listen(host = "127.0.0.1", port = 8080, router = null)`, `.use`, `.mount`, `.route`, `.get`, `.post`, `.put`, `.patch`, `.delete`, `.options`, `.any`, `.ws`, `.staticDir`, `localPort()`, `serveOne(timeoutMs = -1)`, `serveN(count)`, `serve()`, `close()` |
+| **`HttpRouter`** | `get`, `post`, `put`, `patch`, `delete`, `options`, `any`, `ws`, `use`, `mount`, `route`, `staticDir`, `handle` (`:param` params, `*` wildcards, percent-decoding, trailing-slash normalization, `HEAD` fallback) |
+| **`Request`** | `method`, `path`, `rawTarget`, `query`, `params`, `headers`, `body`, `remoteAddr`, `header(name)`, `headerValues(name)`, `param(name)`, `queryParam(name)`, `cookies()`, `cookie(name)`, `json()`, `form()`, `multipart()` |
+| **`Response`** | `ok(body = "")`, `created(body = "")`, `noContent()`, `text(body, status = 200)`, `html(body, status = 200)`, `json(val, status = 200)`, `bytes(data, contentType = "application/octet-stream", status = 200)`, `file(filePath, contentType = "")`, `redirect(url, status = 302)`, `badRequest`, `unauthorized`, `forbidden`, `notFound`, `internalError`, `withHeader`, `addHeader`, `withCookie`, `setCookie` |
