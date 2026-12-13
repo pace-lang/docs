@@ -3,7 +3,7 @@ title: JSON
 description: Parse, decode, build, and encode JSON in Pace with std.json.
 ---
 
-The `std.json` module provides an RFC 8259 JSON parser (with recursion depth protection up to 512 levels), a streaming `Any` encoder/decoder (`json.encode` / `json.decode`), fluent builders (`json.obj()` / `json.arr()`), and the `JsonValue` tree API.
+The `std.json` module provides an RFC 8259 JSON parser (with recursion depth protection up to 512 levels and line/column error reporting), a single-pass `Any` encoder/decoder (`json.encode` / `json.decode`), zero-allocation validation (`json.isValid`), fluent builders (`json.object()` / `json.array()`), and the `JsonValue` tree API.
 
 ## Direct `Any` Encoding & Decoding (Recommended)
 
@@ -24,6 +24,72 @@ fn handleUser(raw: string) -> Result<Unit, string> {
     })
     println(reply)
     return ok()
+}
+```
+
+## Typed Model Classes (`fromJson` & `toJson`)
+
+For production apps, map decoded JSON to strongly-typed classes with a static `fromJson` factory and the `JsonSerializable` trait (`toJson`):
+
+```pace
+import std.json as json
+import std.json show JsonSerializable
+
+class User with JsonSerializable {
+    var name: string
+    var age: int
+
+    fn init(name: string, age: int) {
+        self.name = name
+        self.age = age
+    }
+
+    static fn fromJson(m: Map<string, Any>) -> Result<User, string> {
+        let name = m["name"] as? string
+        if name == null {
+            return error("Missing or invalid 'name' (expected string)")
+        }
+        let age = m["age"] as? int
+        if age == null {
+            return error("Missing or invalid 'age' (expected int)")
+        }
+        return ok(User(name: name, age: age))
+    }
+
+    fn toJson() -> Any {
+        return {"name": self.name, "age": self.age}
+    }
+}
+
+fn main() -> Result<Unit, string> {
+    let raw = "{\"name\": \"Priya\", \"age\": 25}"
+
+    // Decode string -> Map -> User
+    let user = User.fromJson(json.decodeObject(raw)?)?
+    println(user.name) // Priya
+
+    // Encode User directly (json.encode calls user.toJson() automatically)
+    println(json.encode(user)) // {"name":"Priya","age":25}
+    return ok()
+}
+```
+
+### Lists & Nested Models
+
+Decode arrays with `json.decodeArray` and delegate each item to the child model's `fromJson`:
+
+```pace
+fn parseUsers(raw: string) -> Result<List<User>, string> {
+    let items = json.decodeArray(raw)?
+    var users: List<User> = []
+    for item in items {
+        let obj = item as? Map<string, Any>
+        if obj == null {
+            return error("Expected JSON object in user list")
+        }
+        users.push(User.fromJson(obj)?)
+    }
+    return ok(users)
 }
 ```
 
@@ -50,12 +116,12 @@ fn inspectUser(raw: string) -> Result<Unit, string> {
 import std.json as json
 
 fn main() {
-    let doc = json.obj()
+    let doc = json.object()
         .set("service", "pace-api")
         .set("port", 8080)
-        .set("tags", json.arr().push("fast").push("safe"))
+        .set("tags", json.array().push("fast").push("safe"))
 
-    println(doc.stringifyPretty())
+    println(doc.stringifyPretty(indent: 2))
 }
 ```
 
@@ -63,8 +129,9 @@ fn main() {
 
 | Category | Functions / Methods |
 | :--- | :--- |
-| **Direct `Any` JSON** | `json.encode(val)`, `json.encodePretty(val)`, `json.decode(raw)`, `json.decodeObject(raw)`, `json.decodeArray(raw)`, `json.fromAny(val)` |
-| **Tree Parsing & Builders** | `json.parse(raw)`, `json.stringify(val)`, `json.stringifyPretty(val)`, `json.obj()` (`.set(k, v)`), `json.arr()` (`.push(v)`), `json.nullVal()`, `json.boolVal(v)`, `json.intVal(v)`, `json.numberVal(v)`, `json.stringVal(v)`, `json.arrayVal(items)`, `json.objectVal(fields)` |
-| **`JsonValue` Predicates** | `isNull()`, `isBool()`, `isNumber()`, `isString()`, `isArray()`, `isObject()`, `kind() -> string` |
-| **`JsonValue` Accessors** | `asBool()`, `asInt()`, `asFloat()`, `asNumber()`, `asString()`, `asArray()`, `asObject()`, `toAny()` |
-| **`JsonValue` Object & Array** | `get(key)`, `getString(key)`, `getInt(key)`, `getFloat(key)`, `getBool(key)`, `getArray(key)`, `getObject(key)`, `at(index)`, `has(key)`, `len()`, `stringify()`, `stringifyPretty()` |
+| **Direct `Any` JSON** | `json.encode(val)`, `json.encodePretty(val, indent: 2)`, `json.tryEncode(val, pretty, indent, maxDepth)`, `json.decode(raw, maxDepth)`, `json.decodeObject(raw, maxDepth)`, `json.decodeArray(raw, maxDepth)`, `json.fromAny(val)` |
+| **Validation & Parsing** | `json.isValid(raw, maxDepth)`, `json.parse(raw, maxDepth)`, `json.parseObject(raw, maxDepth)`, `json.parseArray(raw, maxDepth)` |
+| **Tree Builders** | `json.object()` (`.set(k, v)`), `json.array()` (`.push(v)`), `json.nullValue()`, `JsonValue.ofNull()`, `JsonValue.ofBool(v)`, `JsonValue.ofInt(v)`, `JsonValue.ofFloat(v)`, `JsonValue.ofString(v)`, `JsonValue.ofArray(items)`, `JsonValue.ofObject(fields)` (legacy aliases `obj`, `arr`, `*Val` also supported) |
+| **`JsonValue` Predicates** | `isNull()`, `isBool()`, `isNumber()`, `isInt()`, `isString()`, `isArray()`, `isObject()`, `kind() -> string`, `kindType() -> JsonKind` |
+| **`JsonValue` Accessors** | `asBool()`, `asInt()`, `asFloat()`, `asNumber()`, `asString()`, `asArray()`, `asObject()`, `asBoolOr(fallback)`, `asIntOr(fallback)`, `asFloatOr(fallback)`, `asStringOr(fallback)`, `toAny()` |
+| **`JsonValue` Object & Array** | `get(key)`, `getOr(key, fallback)`, `getString(key)`, `getInt(key)`, `getFloat(key)`, `getBool(key)`, `getArray(key)`, `getObject(key)`, `getStringOr(key, fallback)`, `getIntOr(key, fallback)`, `getFloatOr(key, fallback)`, `getBoolOr(key, fallback)`, `at(index)`, `has(key)`, `remove(key)`, `keys()`, `values()`, `len()`, `isEmpty()`, `clear()`, `clone()`, `equals(other)`, `stringify()`, `stringifyPretty(indent: 2)`, `toString()` |
