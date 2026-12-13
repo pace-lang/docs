@@ -1,5 +1,5 @@
 {
-  "title": "Learn Pace",
+  "title": "Pace Documentation",
   "pages": [
     "---Getting Started---",
     "index",
@@ -9,12 +9,14 @@
     "structures",
     "safety",
     "advanced",
+    "---Standard Library---",
+    "stdlib",
+    "---Testing & Packages---",
+    "testing",
+    "packages",
     "---Guides & Benchmarks---",
     "cookbook",
     "benchmarks",
-    "comparisons",
-    "stdlib",
-    "testing",
-    "packages"
+    "comparisons"
   ]
 }
