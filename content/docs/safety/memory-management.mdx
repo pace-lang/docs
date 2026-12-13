@@ -37,10 +37,44 @@ fn runWork() {
 } // BufferGuard.deinit() runs deterministically right here
 ```
 
-### 3. MIR Escape Analysis & Stack Promotion
+### 3. Breaking Cycles with `Weak<T>`
+Strong reference cycles between `class` instances (such as parent ↔ child graphs) are broken deterministically with `Weak<T>`:
+
+```pace
+class Child {
+    var parent: Weak<Parent>
+
+    fn init(parent: Weak<Parent>) {
+        self.parent = parent
+    }
+
+    fn parentName() -> string? {
+        let p = self.parent.upgrade()
+        if p != null {
+            return p.name
+        }
+        return null
+    }
+}
+
+class Parent {
+    let name: string
+    var child: Child?
+
+    fn init(name: string) {
+        self.name = name
+        self.child = null
+    }
+}
+```
+
+- Construct a weak reference with `Weak(obj)` (or `null` for an empty `Weak<T>`).
+- Call `.upgrade()` to atomically obtain `T?` — returning `null` if the target's strong count has already dropped to `0`.
+
+### 4. MIR Escape Analysis & Stack Promotion
 Before generating C code, `pace-mir`'s **Escape Analysis** analyzes allocation sites across constructors and method calls:
 - Non-escaping primitive-only `class` allocations (`int`, `float`, `bool` fields without custom `deinit`) are promoted onto the stack (`StackInstantiate`).
 - Redundant ARC `retain`/`release` pairs are elided automatically.
 
 > [!NOTE]
-> Pace `v0.1.0` is experimental: `weak` cycle-breaking references and full ARC hardening for composite value types (`struct` with RC fields, `Result`, `Future`) are in active development. Until `weak` lands, avoid cyclic `class` ownership graphs.
+> `weak` references (`Weak<T>`) and `Future<T>` ARC ownership are implemented in `v0.1.0`. Compile-time `Sendable` actor isolation and `unsafe { ... }` FFI boundaries remain in active development on the `v0.1.0` roadmap.
