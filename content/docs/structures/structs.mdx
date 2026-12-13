@@ -38,5 +38,5 @@ Structs can also hold mutable fields (`var x: int`) and methods, and implement t
 | Choose `struct` when... | Choose `class` when... |
 | :--- | :--- |
 | Representing coordinates, colors, ranges, configs, or small payloads | You need shared mutable state or identity |
-| Passing data in hot math/graphics loops | You need inheritance (`extends`) or custom cleanup (`fn deinit()`) |
+| Passing data in hot math/graphics loops | You need shared mutable identity (`weak`) or custom cleanup (`fn deinit()`) |
 | Embedding inside `List<Point>` or `Result<Config, string>` | Building recursive object trees (`Node?`) |

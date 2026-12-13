@@ -26,7 +26,7 @@ Pace combines ideas proven in modern systems and application languages while kee
 ### Pace vs Rust
 - **Shared DNA**: Both provide strict null handling (`T?` vs `Option<T>`), algebraic `Result<T, E>` with postfix `?` error propagation, exhaustive `match` expressions, monomorphized generics, traits, and zero GC pauses.
 - **Where Rust wins**: Rust enforces alias/lifetime rules at compile time with zero runtime refcounting (`Arc`) unless you opt in, and has zero-cost C FFI and unsafe low-level control today.
-- **Where Pace aims to win**: **No lifetime annotations or borrow-checker friction** for application graphs, OOP inheritance (`extends`), built-in `actor` + `async`/`await` syntax, faster debug/C11 builds on small projects, and Dart-clean syntax (`$var`, trailing optional types, `show`/`hide` imports). *(Note: `v0.1.0` is experimental and does not yet enforce `Sendable` isolation or `unsafe {}` FFI blocks like Rust.)*
+- **Where Pace aims to win**: **No lifetime annotations or borrow-checker friction** for application graphs, clean composition (`struct`/`class` + `trait`/`dyn Trait`), built-in `actor` + `async`/`await` syntax, faster debug/C11 builds on small projects, and Dart-clean syntax (`$var`, trailing optional types, `show`/`hide` imports). *(Note: `v0.1.0` is experimental and does not yet enforce `Sendable` isolation or `unsafe {}` FFI blocks like Rust.)*
 
 ### Pace vs Go
 - **Where Go wins**: Go's `go` compile speeds (~45–65 ms) are legendary, goroutines + `select` channels scale across huge network fleets, and Go's stdlib HTTP ecosystem is battle-tested.

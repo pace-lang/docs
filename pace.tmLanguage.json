@@ -7,7 +7,7 @@
       "name": "entity.name.function.decorator.pace"
     },
     {
-      "match": "\\b(let|const|var|fn|struct|class|trait|enum|type|static|if|else|while|for|loop|in|match|break|continue|return|is|as|with|extends|extend|super|import|show|hide|export|spawn|actor|defer|weak|async|await|catch|extern|unsafe|private)\\b",
+      "match": "\\b(let|const|var|fn|struct|class|trait|enum|type|static|if|else|while|for|loop|in|match|break|continue|return|is|as|with|dyn|extension|on|import|show|hide|export|spawn|actor|defer|weak|async|await|catch|extern|unsafe|private)\\b",
       "name": "keyword.control.pace"
     },
     {

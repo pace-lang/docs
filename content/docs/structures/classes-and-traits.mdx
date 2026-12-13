@@ -1,9 +1,9 @@
 ---
 title: Classes & Traits
-description: Reference-counted classes, constructors, fn deinit(), extends inheritance, @override, static members, and traits with default methods.
+description: Reference-counted classes, constructors, fn deinit(), static members, traits with default methods, and dyn Trait dynamic dispatch.
 ---
 
-Classes in Pace model heap-allocated, ARC-managed objects with single inheritance (`extends`), multiple `trait` conformance (`with`), static members, and deterministic cleanup hooks (`fn deinit()`).
+Classes in Pace model heap-allocated, ARC-managed objects with multiple `trait` conformance (`with`), `dyn Trait` dynamic dispatch, static members, and deterministic cleanup hooks (`fn deinit()`). Pace uses composition over class inheritance (`struct`/`class` + `trait`/`dyn Trait`).
 
 ## Defining a Class
 
@@ -65,40 +65,35 @@ class IdGenerator {
 
 ---
 
-## Inheritance (`extends`) & `@override`
+## Composition & `dyn Trait`
 
-Subclasses inherit parent fields and methods, call `super.init(...)`, and mark overridden methods with `@override`:
+Pace favors composition over class inheritance. Share data via `struct` fields and share polymorphic behavior via `trait`, `with`, and `dyn Trait`:
 
 ```pace
-class Animal {
-    name: string
-
-    init(name: string) {
-        self.name = name
-    }
-
-    fn speak() {
-        println("${self.name} makes a sound")
-    }
+trait Animal {
+    fn speak()
 }
 
-class Dog extends Animal {
+class Dog with Animal {
+    name: string
     breed: string
 
-    init(name: string, breed: string) {
-        super.init(name)
+    fn init(name: string, breed: string) {
+        self.name = name
         self.breed = breed
     }
 
-    @override
     fn speak() {
         println("${self.name} barks")
     }
 }
-```
 
-> [!NOTE]
-> Use the `@override` annotation rather than an `override fn` keyword. Note also that `static fn` methods cannot use `@override`.
+fn makeSpeak(animals: List<dyn Animal>) {
+    for a in animals {
+        a.speak()
+    }
+}
+```
 
 ---
 
