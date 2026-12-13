@@ -3,6 +3,7 @@
   "pages": [
     "null-safety",
     "memory-management",
+    "safety-and-concurrency-spec",
     "error-handling",
     "compile-time-errors"
   ]

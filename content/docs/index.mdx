@@ -1,9 +1,9 @@
 ---
 title: Welcome to Pace
-description: A statically typed, natively compiled language that feels like scripting—with zero GC pauses, strict null safety, and isolated actors.
+description: A statically typed, natively compiled language that feels like scripting—with zero GC pauses, strict null safety, effortless C FFI, and an all-in-one toolchain.
 ---
 
-**Pace** is a statically typed, natively compiled programming language built for systems speed with everyday clarity. You write clean, expressive code; Pace compiles it to a standalone native binary with **sub-millisecond startup**, **zero garbage-collector pauses**, and **strict compile-time safety**.
+**Pace** (`v0.1.0` experimental) is a statically typed, natively compiled programming language built for everyday clarity and predictable native execution. You write clean, expressive code; Pace compiles it to a standalone native binary with **deterministic ARC** (no tracing GC pauses), **strict null and `Result` error handling**, **effortless C FFI**, and a **single-binary toolchain**.
 
 ```pace title="hello.pace"
 fn greet(name: string, role: string? = null) -> string {

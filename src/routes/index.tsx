@@ -410,8 +410,8 @@ function Home() {
                 </h1>
 
                 <p className="text-balance text-lg leading-[1.75] text-muted-foreground md:text-xl mt-6">
-                  A statically typed, natively compiled language built for speed
-                  and clarity. Deliver predictable native binaries with{" "}
+                  A statically typed, natively compiled language built for
+                  clarity and predictable execution. Ship native binaries with{" "}
                   <span className="text-foreground font-medium">
                     zero GC pauses
                   </span>
@@ -421,7 +421,7 @@ function Home() {
                   </span>
                   , and{" "}
                   <span className="text-foreground font-medium">
-                    isolated actors
+                    effortless C FFI
                   </span>
                   .
                 </p>
