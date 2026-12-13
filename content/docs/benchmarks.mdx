@@ -33,7 +33,7 @@ Pace is engineered for predictable native performance with fast developer compil
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Actor Fanout (`8 × 12.5K = 100K`)** | **2.506 ms** | 1.777 ms | 2.554 ms | 8.292 ms | 53.183 ms | — | **188.2 KB** |
 | **SQLite C FFI (`10K inserts + query`)** | **10.160 ms** | — | — | 12.407 ms | — | 33.871 ms | **186.9 KB** |
-| **CLI Log Grep (`2.3 MB / 30K lines`)** | **18.288 ms** | 7.657 ms | 5.566 ms | 27.401 ms | — | 28.774 ms | **194.9 KB** |
+| **CLI Log Grep (`2.3 MB / 30K lines`)** | **4.739 ms** | 6.426 ms | 4.905 ms | 21.930 ms | — | 26.683 ms | **194.9 KB** |
 | **JSON 1MB Pipeline (`3,168 records`)** | **11.784 ms** | 11.972 ms | — | 16.615 ms | — | 32.938 ms | **275.2 KB** |
 | **Object Churn Cache (`200K ops / 2048 cap`)** | **64.396 ms** | 30.674 ms | 32.848 ms | 42.664 ms | 101.902 ms | 105.569 ms | **190.7 KB** |
 
