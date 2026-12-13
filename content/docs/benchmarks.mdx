@@ -35,7 +35,7 @@ Pace is engineered for predictable native performance with fast developer compil
 | **SQLite C FFI (`10K inserts + query`)** | **10.160 ms** | — | — | 12.407 ms | — | 33.871 ms | **186.9 KB** |
 | **CLI Log Grep (`2.3 MB / 30K lines`)** | **4.739 ms** | 6.426 ms | 4.905 ms | 21.930 ms | — | 26.683 ms | **194.9 KB** |
 | **JSON 1MB Pipeline (`3,168 records`)** | **11.784 ms** | 11.972 ms | — | 16.615 ms | — | 32.938 ms | **275.2 KB** |
-| **Object Churn Cache (`200K ops / 2048 cap`)** | **64.396 ms** | 30.674 ms | 32.848 ms | 42.664 ms | 101.902 ms | 105.569 ms | **190.7 KB** |
+| **Object Churn Cache (`200K ops / 2048 cap`)** | **59.957 ms** | 29.288 ms | 30.965 ms | 41.277 ms | 90.622 ms | 101.675 ms | **190.7 KB** |
 
 ---
 
@@ -45,7 +45,7 @@ Pace is engineered for predictable native performance with fast developer compil
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Classes (`N=1M`)** | **0.922 ms** | 1.660 ms | — | 2.294 ms | 3.294 ms | 29.619 ms | 176.022 ms |
 | **Fibonacci (`fib(35)`)** | **15.766 ms** | 26.957 ms | — | 52.572 ms | 70.747 ms | 56.443 ms | 1076.343 ms |
-| **Hash Maps (`N=10K`)** | **3.683 ms** | 1.922 ms | — | 2.490 ms | 4.828 ms | 36.073 ms | 22.019 ms |
+| **Hash Maps (`N=10K`)** | **2.437 ms** | 1.490 ms | — | 2.515 ms | 3.729 ms | 26.290 ms | 16.909 ms |
 | **Cold Startup** | **0.893 ms** | 0.920 ms | 0.414 ms | 1.438 ms | 2.793 ms | 19.477 ms | 13.950 ms |
 | **String Concat (`N=10K`)** | **1.410 ms** | 0.888 ms | — | 1.646 ms | 2.844 ms | 22.253 ms | 14.483 ms |
 

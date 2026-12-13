@@ -105,20 +105,20 @@ const SUITES: BenchmarkSuite[] = [
     subtitle:
       "Open-addressing linear-probing hash table insertions and lookups (SplitMix64 / FNV-1a).",
     takeaway:
-      "Pace completes 10K insertions and 10K lookups in 3.683 ms — faster than Dart (4.828 ms), Python (22.019 ms), and Java (36.073 ms).",
+      "Pace completes 10K insertions and 10K lookups in 2.437 ms — faster than Go (2.515 ms), Dart (3.729 ms), Python (16.909 ms), and Java (26.290 ms).",
     entries: [
-      { lang: "Rust", execMs: 1.922, rssMb: 18.22, compileMs: 260.2 },
-      { lang: "Go", execMs: 2.49, rssMb: 18.22, compileMs: 134.4 },
+      { lang: "Rust", execMs: 1.49, rssMb: 18.08, compileMs: 205.4 },
       {
         lang: "Pace v0.1.0",
-        execMs: 3.683,
-        rssMb: 18.22,
-        compileMs: 153.9,
+        execMs: 2.437,
+        rssMb: 18.08,
+        compileMs: 115.5,
         highlight: true,
       },
-      { lang: "Dart AOT", execMs: 4.828, rssMb: 18.22, compileMs: 1632.6 },
-      { lang: "Python", execMs: 22.019, rssMb: 18.22, compileMs: null },
-      { lang: "Java", execMs: 36.073, rssMb: 40.05, compileMs: 576.6 },
+      { lang: "Go", execMs: 2.515, rssMb: 18.08, compileMs: 132.8 },
+      { lang: "Dart AOT", execMs: 3.729, rssMb: 18.08, compileMs: 1560.0 },
+      { lang: "Python", execMs: 16.909, rssMb: 18.08, compileMs: null },
+      { lang: "Java", execMs: 26.29, rssMb: 40.08, compileMs: 579.9 },
     ],
   },
   {
