@@ -1,4 +1,31 @@
 {
   "title": "Standard Library",
-  "pages": ["collections", "strings", "json", "datetime", "net", "http", "ws", "io", "os", "env", "process", "math", "time", "test"]
+  "root": true,
+  "pages": [
+    "index",
+    "---Core & Collections---",
+    "collections",
+    "strings",
+    "math",
+    "---System & I/O---",
+    "io",
+    "path",
+    "os",
+    "env",
+    "process",
+    "cli",
+    "log",
+    "---Time & Data---",
+    "time",
+    "datetime",
+    "json",
+    "url",
+    "---Networking & Web---",
+    "net",
+    "tls",
+    "http",
+    "ws",
+    "---Testing---",
+    "test"
+  ]
 }

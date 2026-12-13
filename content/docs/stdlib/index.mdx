@@ -1,0 +1,41 @@
+---
+title: Standard Library
+description: Batteries-included modules for I/O, networking, HTTP/WebSockets, JSON, time, OS, CLI, logging, and testing.
+---
+
+Pace's standard library (`pace_std`) ships out of the box with zero external dependencies. Import any module with `import std.<module>`.
+
+## Core & Collections
+
+<Cards>
+  <Card title="Collections" href="/docs/stdlib/collections/list" description="Generic List<T>, Map<K, V>, and Set<T> with functional helpers." />
+  <Card title="Strings" href="/docs/stdlib/strings" description="UTF-8 strings, StringBuilder, slicing, splitting, and formatting." />
+  <Card title="Math" href="/docs/stdlib/math" description="Constants (PI, E, TAU, INF, NAN), trig, lerp, gcd/lcm, and randomInt." />
+</Cards>
+
+## System & I/O
+
+<Cards>
+  <Card title="I/O (File & Directory)" href="/docs/stdlib/io" description="Synchronous File/Directory helpers and streaming FileHandle." />
+  <Card title="Path" href="/docs/stdlib/path" description="Cross-platform path joining, normalization, dirname, basename, and extname." />
+  <Card title="OS & Environment" href="/docs/stdlib/os" description="Host OS, CPU count, tempDir, env vars, and .env loading." />
+  <Card title="Process, CLI & Logging" href="/docs/stdlib/process" description="Subprocess execution, CLI argument parsing, and leveled logging." />
+</Cards>
+
+## Time & Data
+
+<Cards>
+  <Card title="Time & Duration" href="/docs/stdlib/time" description="Monotonic clocks, sleep, Duration, and Stopwatch." />
+  <Card title="Date & Time" href="/docs/stdlib/datetime" description="Calendar DateTime, UTC/local timezones, and ISO-8601 parsing." />
+  <Card title="JSON" href="/docs/stdlib/json" description="JsonValue AST, parser, encoder, and JsonSerializable." />
+  <Card title="URL" href="/docs/stdlib/url" description="URL parsing (including IPv6), percent-encoding, and query maps." />
+</Cards>
+
+## Networking & Web
+
+<Cards>
+  <Card title="Net (TCP / UDP / DNS)" href="/docs/stdlib/net" description="Fiber-aware TcpStream, TcpListener, UdpSocket, and DNS." />
+  <Card title="TLS" href="/docs/stdlib/tls" description="TLS client streams with TlsStream." />
+  <Card title="HTTP/1.1" href="/docs/stdlib/http" description="Concurrent HTTP client, HttpRouter, middleware, and HttpServer." />
+  <Card title="WebSockets" href="/docs/stdlib/ws" description="RFC 6455 WebSocket client and server upgrade support." />
+</Cards>

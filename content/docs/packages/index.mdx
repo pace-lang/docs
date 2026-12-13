@@ -1,0 +1,77 @@
+---
+title: Packages & Workspaces
+description: Manage dependencies, pace.toml manifests, lockfiles, and module imports in Pace.
+---
+
+Pace uses `pace.toml` as its package manifest, `pace.lock` for deterministic builds, and `src/lib.pace` as the library barrel entrypoint.
+
+## Project Layout
+
+<Files>
+  <Folder name="my_app" defaultOpen>
+    <File name="pace.toml" />
+    <File name="pace.lock" />
+    <Folder name="src" defaultOpen>
+      <File name="lib.pace" />
+      <File name="main.pace" />
+      <Folder name="http">
+        <File name="routes.pace" />
+      </Folder>
+    </Folder>
+    <Folder name="test">
+      <File name="app_test.pace" />
+    </Folder>
+  </Folder>
+</Files>
+
+## Manifest (`pace.toml`)
+
+```toml
+[package]
+name = "my_app"
+version = "0.1.0"
+description = "My Pace service"
+license = "MIT"
+
+[environment]
+sdk = ">=0.1.0"
+
+[dependencies]
+# Registry or local path dependencies
+```
+
+## Managing Dependencies
+
+<Tabs items={["CLI", "pace.toml"]}>
+  <Tab value="CLI">
+```bash
+# Create a new project or library
+pace init my_app
+pace init my_lib --lib
+
+# Add a dependency from the Pace Registry
+pace add some_pkg
+
+# Install dependencies from pace.lock
+pace install
+```
+  </Tab>
+  <Tab value="pace.toml">
+```toml
+[dependencies]
+some_pkg = "^1.0.0"
+local_lib = { path = "../local_lib" }
+```
+  </Tab>
+</Tabs>
+
+## Importing Modules
+
+- **Standard Library:** `import std.http`, `import std.json as json`, `import std.path as path`
+- **Current Package (`src/`):** `import my_app.http.routes` or `import http.routes`
+- **Relative to Current File:** `import routes` (for sibling `routes.pace`)
+- **Selective & Re-export:** `import std.io show File, Directory` and `export import http` inside `src/lib.pace`
+
+<Callout type="tip">
+Internal standard library modules prefixed with `_` (such as `std._internal`) are encapsulated inside `pace_std` and cannot be imported by external packages.
+</Callout>

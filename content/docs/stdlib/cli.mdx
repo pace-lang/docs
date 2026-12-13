@@ -1,0 +1,34 @@
+---
+title: CLI
+description: Parse command-line positional arguments, flags, and key-value options.
+---
+
+Import `std.cli as cli` to parse `process.args()` into positional arguments, boolean flags, and key-value options.
+
+```pace
+import std.cli as cli
+import std.process as process
+
+fn main() {
+    let parsed = cli.parseArgs(["build", "--release", "--out=dist/app", "-vf", "--", "--literal"])
+    if parsed.hasFlag("release") {
+        println("Release build -> ${parsed.getOption("out") ?? "out"}")
+    }
+    println("Target: ${parsed.positional(0) ?? "default"}")
+}
+```
+
+<Callout type="info">
+`parseArgs` supports `--key=value`, `--key value`, negative numbers as option values (`--offset -5`), combined short flags (`-vf`), and `--` to stop flag parsing.
+</Callout>
+
+## API Reference
+
+- **`cli.parseArgs(argv: List<string>) -> ParsedArgs`**
+- **`ParsedArgs`**:
+  - `positionals: List<string>`
+  - `flags: Map<string, bool>`
+  - `options: Map<string, string>`
+  - `hasFlag(name: string) -> bool`
+  - `getOption(name: string) -> string?`
+  - `positional(index: int) -> string?`

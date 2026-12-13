@@ -4,7 +4,6 @@ import { gitConfig } from "./shared";
 export function baseOptions(): BaseLayoutProps {
   return {
     nav: {
-      // JSX supported
       title: (
         <div className="flex items-center gap-2">
           <img src="/logo.png" alt="Pace Logo" className="w-6 h-6" />

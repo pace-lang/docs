@@ -1,0 +1,62 @@
+---
+title: Testing in Pace
+description: Write unit, integration, and async fiber tests with std.test and pace test.
+---
+
+Pace includes a built-in test runner (`pace test`) and assertion library (`std.test`). Files placed under `test/` automatically import `std.test`.
+
+## Quick Example
+
+```pace
+import std.math as math
+
+fn main() {
+    group("math", () => {
+        test("gcd and lcm", () => {
+            assertEq(math.gcd(48, 18), 6)
+            assertEq(math.lcm(4, 6), 12)
+        })
+
+        test("approx equality", () => {
+            assertApproxEq(math.lerp(0.0, 10.0, 0.25), 2.5, 0.0001)
+        })
+    })
+    finishTests()
+}
+```
+
+## Running Tests
+
+```bash
+# Run all test files in test/
+pace test
+
+# Filter tests by name
+pace test -- --pace-test-name "gcd"
+```
+
+## Lifecycle Hooks
+
+Use `beforeAll`, `afterAll`, `beforeEach`, and `afterEach` inside `group(...)` blocks to set up and tear down shared fixtures:
+
+```pace
+group("database", () => {
+    var connected = false
+
+    beforeAll(() => {
+        connected = true
+    })
+
+    afterAll(() => {
+        connected = false
+    })
+
+    test("is connected", () => {
+        assertTrue(connected)
+    })
+})
+```
+
+<Callout type="info">
+For the complete list of assertions (`assertEq`, `assertOk`, `assertError`, `assertLen`, `assertApproxEq`, `assertPanics`, etc.), see [std.test Reference](/docs/stdlib/test).
+</Callout>

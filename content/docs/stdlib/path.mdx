@@ -1,0 +1,31 @@
+---
+title: Path
+description: Cross-platform path joining, normalization, and component inspection.
+---
+
+Import `std.path as path` for platform-aware filesystem path manipulation without performing disk I/O.
+
+```pace
+import std.path as path
+
+fn main() {
+    let full = path.join(["/usr", "local", "bin", "..", "lib"])
+    println(full)                      // "/usr/local/lib"
+    println(path.dirname(full))        // "/usr/local"
+    println(path.basename(full))       // "lib"
+    println(path.extname("app.pace"))  // ".pace"
+    println(path.stem("app.pace"))     // "app"
+    println(path.isAbsolute(full))     // true
+}
+```
+
+## API Reference
+
+- `path.sep() -> string` — Platform separator (`"\\"` on Windows, `"/"` elsewhere)
+- `path.isAbsolute(p: string) -> bool`
+- `path.join(parts: List<string>) -> string` — Joins segments and normalizes `.` / `..`
+- `path.normalize(p: string) -> string`
+- `path.dirname(p: string) -> string`
+- `path.basename(p: string) -> string`
+- `path.extname(p: string) -> string`
+- `path.stem(p: string) -> string`

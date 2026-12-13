@@ -1,0 +1,27 @@
+---
+title: Log
+description: Level-filtered structured logging with a shared default logger or custom Logger instances.
+---
+
+Import `std.log as log` for leveled logging (`DEBUG`, `INFO`, `WARN`, `ERROR`, `SILENT`).
+
+```pace
+import std.log as log
+
+fn main() {
+    log.setLevel(log.LEVEL_INFO)
+    log.debug("suppressed")
+    log.info("server listening on :8080")
+    log.warn("retrying connection")
+    log.error("request failed")
+
+    let httpLog = log.Logger("http", log.LEVEL_DEBUG, true)
+    httpLog.info("GET /health 200")
+}
+```
+
+## API Reference
+
+- **Levels**: `LEVEL_DEBUG` (`0`), `LEVEL_INFO` (`1`), `LEVEL_WARN` (`2`), `LEVEL_ERROR` (`3`), `LEVEL_SILENT` (`4`)
+- **Default logger**: `log.setLevel(level)`, `log.getLevel()`, `log.debug(msg)`, `log.info(msg)`, `log.warn(msg)`, `log.error(msg)`
+- **`Logger(name = "app", level = LEVEL_INFO, includeTimestamp = true)`**: `.log(level, msg)`, `.debug(msg)`, `.info(msg)`, `.warn(msg)`, `.error(msg)`

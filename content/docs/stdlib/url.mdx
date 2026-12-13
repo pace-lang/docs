@@ -1,0 +1,31 @@
+---
+title: URL
+description: Parse URLs (including IPv6), percent-encode/decode, and format query strings.
+---
+
+Import `std.url` to parse URLs into structured components and encode or decode query strings.
+
+```pace
+import std.url as url
+import std.url show Url
+
+fn main() -> Result<Unit, string> {
+    let u = Url.parse("https://api.pace.dev:8443/v1/items?q=hello+pace&page=2#top")?
+    println("Host: ${u.host}, Port: ${u.port ?? 443}")
+    println("Path: ${u.path}, Query q: ${u.query.get("q") ?? ""}")
+
+    let encoded = url.urlEncode("hello world!") // "hello+world%21"
+    let decoded = url.urlDecode(encoded)        // "hello world!"
+    println("${encoded} -> ${decoded}")
+    return ok()
+}
+```
+
+## API Reference
+
+- **`Url.parse(raw: string) -> Result<Url, string>`** — Supports `http`/`https`/`ws`/`wss`, IPv6 literals (`[::1]:8080`), userinfo, query maps, and fragments.
+- **`Url.toString() -> string`**
+- **`url.urlEncode(s: string) -> string`**
+- **`url.urlDecode(s: string) -> string`**
+- **`url.parseQuery(qs: string) -> Map<string, string>`**
+- **`url.formatQuery(params: Map<string, string>) -> string`**

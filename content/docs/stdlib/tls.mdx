@@ -1,0 +1,29 @@
+---
+title: TLS
+description: Fiber-aware TLS client streams for encrypted TCP connections.
+---
+
+Import `std.tls` to open encrypted TLS connections over TCP.
+
+```pace
+import std.tls
+
+fn main() -> Result<Unit, string> {
+    let stream = TlsStream.connect("example.com", 443, 5000)?
+    defer {
+        stream.close()
+    }
+    stream.sendAll("GET / HTTP/1.1\r\nHost: example.com\r\nConnection: close\r\n\r\n")?
+    let chunk = stream.recv(4096, 5000)?
+    println(chunk)
+    return ok()
+}
+```
+
+## API Reference
+
+- **`TlsStream.connect(host: string, port: int = 443, timeoutMs: int = 10000) -> Result<TlsStream, string>`**
+- **`stream.send(data: string) -> Result<int, string>`**
+- **`stream.sendAll(data: string) -> Result<Unit, string>`**
+- **`stream.recv(maxBytes: int, timeoutMs: int = 10000) -> Result<string, string>`**
+- **`stream.close() -> Unit`**
