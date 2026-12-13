@@ -13,7 +13,8 @@ Combines `io` (`File`, `Directory`, `Path`), `os`, `env`, `process.run`, `Result
 
 ```pace title="src/main.pace"
 import std.io
-import std.os
+import std.os as os
+import std.path as path
 import std.env as env
 import std.process as process
 
@@ -22,12 +23,12 @@ fn inspectWorkspace(workDir: string) -> Result<Unit, string> {
         let _ = Directory.make(workDir)?
     }
 
-    let reportFile = Path.join(workDir, "report.txt")
-    let _ = File.writeText(reportFile, "Host: ${OS.name()} (${OS.arch()})\n")?
-    let _ = File.appendText(reportFile, "CPUs: ${OS.cpus()}, PID: ${OS.pid()}\n")?
+    let reportFile = path.join([workDir, "report.txt"])
+    let _ = File.writeText(reportFile, "Host: ${os.name()} (${os.arch()})\n")?
+    let _ = File.appendText(reportFile, "CPUs: ${os.cpus()}, PID: ${os.pid()}\n")?
 
     let size = File.size(reportFile)?
-    println("Wrote ${Path.basename(reportFile)} (${size} bytes) in ${Path.dirname(reportFile)}")
+    println("Wrote ${path.basename(reportFile)} (${size} bytes) in ${path.dirname(reportFile)}")
 
     let shell = process.run("echo pace_ready && uname -m")?
     if shell.code == 0 {
@@ -45,7 +46,7 @@ fn inspectWorkspace(workDir: string) -> Result<Unit, string> {
 }
 
 fn main() {
-    let target = Path.join(OS.tempDir(), "pace_cookbook_demo")
+    let target = path.join([os.tempDir(), "pace_cookbook_demo"])
     let res = inspectWorkspace(target)
     if res.isOk() {
         println("Done cleanly!")

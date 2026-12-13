@@ -1,11 +1,9 @@
 ---
 title: Date & Time
-description: Calendar fields, UTC/local timezones, ISO-8601 parsing/formatting, Duration, and Stopwatch.
+description: Calendar fields, UTC/local timezones, ISO-8601 parsing/formatting, and calendar arithmetic.
 ---
 
-The `std.datetime` module provides `DateTime`, `Duration`, and `Stopwatch` for calendar math, ISO-8601 timestamps, and monotonic timing.
-
-## `DateTime` & `Duration`
+The `std.datetime` module provides `DateTime` for calendar math and ISO-8601 timestamps (and re-exports `Duration` from `std.time`).
 
 ```pace
 import std.datetime
@@ -20,25 +18,13 @@ fn main() {
         DateTime.fromEpochMs(0)
     }
     let later = parsed.add(Duration.fromHours(2))
+    let tomorrow = parsed.addDays(1)
     let diff = later.diff(parsed)
     println("Later: ${later.toDateString()} ${later.toTimeString()} (+${diff.inMinutes()}m)")
+    println("Is before tomorrow? ${later.isBefore(tomorrow)}")
 }
-```
-
-## `Stopwatch`
-
-```pace
-import std.datetime
-import std.time as time
-
-let sw = Stopwatch.startNew()
-time.sleep(10)
-sw.stop()
-println("Elapsed: ${sw.elapsedMs()}ms")
 ```
 
 ## API Reference
 
-- **`Duration`**: `fromMs`, `fromSeconds`, `fromMinutes`, `fromHours`, `fromDays`, `inMs`, `inSeconds`, `inMinutes`, `inHours`, `inDays`, `add`, `sub`, `abs`, `isNegative`, `isZero`, `toString`
-- **`DateTime`**: `now()`, `utcNow()`, `fromEpochMs(ms)`, `fromEpochSeconds(sec)`, `fromLocalEpochMs(ms)`, `utc(y, m, d, hh, mm, ss, ms)`, `local(y, m, d, hh, mm, ss, ms)`, `parseIso(raw)`, `toEpochMs()`, `toEpochSeconds()`, `toUtc()`, `toLocal()`, `add(d)`, `sub(d)`, `diff(other)`, `toDateString()`, `toTimeString()`, `toIsoString()`
-- **`Stopwatch`**: `startNew()`, `start()`, `stop()`, `reset()`, `elapsedMs()`, `elapsed()`
+- **`DateTime`**: `now()`, `utcNow()`, `fromEpochMs(ms)`, `fromEpochSeconds(sec)`, `fromLocalEpochMs(ms)`, `utc(y, m, d, hh, mm, ss, ms)`, `local(y, m, d, hh, mm, ss, ms)`, `parseIso(raw)`, `toEpochMs()`, `toEpochSeconds()`, `toUtc()`, `toLocal()`, `add(d)`, `sub(d)`, `addDays(days)`, `diff(other)`, `isBefore(other)`, `isAfter(other)`, `toDateString()`, `toTimeString()`, `toIsoString()`, `toString()`

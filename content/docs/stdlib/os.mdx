@@ -3,30 +3,30 @@ title: OS
 description: Query host operating system name, CPU architecture, directories, CPU count, and process ID.
 ---
 
-Import `os` to inspect host platform metadata across Linux, macOS, and Windows:
+Import `std.os as os` to inspect host platform metadata across Linux, macOS, and Windows:
 
 ```pace
-import std.os
+import std.os as os
 
 fn main() {
-    println("OS: ${OS.name()}")                    // "linux", "macos", or "windows"
-    println("Arch: ${OS.arch()}")                  // e.g. "x86_64", "aarch64"
-    println("CPUs: ${OS.cpus()}")                  // Logical processor count (>= 1)
-    println("PID: ${OS.pid()}")                    // Current process ID
-    println("Temp: ${OS.tempDir()}")               // OS temporary directory path
-    println("Home: ${OS.homeDir() ?? "unknown"}")  // Optional string?
-    println("Host: ${OS.hostname()}")              // Machine hostname
-    println("Linux? ${OS.isLinux()}, Windows? ${OS.isWindows()}, macOS? ${OS.isMacos()}")
+    println("OS: ${os.name()}")                    // "linux", "macos", or "windows"
+    println("Arch: ${os.arch()}")                  // e.g. "x86_64", "aarch64"
+    println("CPUs: ${os.cpus()}")                  // Logical processor count (>= 1)
+    println("PID: ${os.pid()}")                    // Current process ID
+    println("Temp: ${os.tempDir()}")               // OS temporary directory path
+    println("Home: ${os.homeDir() ?? "unknown"}")  // Optional string?
+    println("Host: ${os.hostname()}")              // Machine hostname
+    println("Linux? ${os.isLinux()}, Windows? ${os.isWindows()}, macOS? ${os.isMacos()}")
 }
 ```
 
 ## API Reference
-- `OS.name() -> string`
-- `OS.arch() -> string`
-- `OS.homeDir() -> string?`
-- `OS.tempDir() -> string`
-- `OS.cpus() -> int`
-- `OS.pid() -> int`
-- `OS.hostname() -> string`
-- `OS.eol() -> string` (`"\r\n"` on Windows, `"\n"` on Unix)
-- `OS.isWindows() -> bool` / `OS.isLinux() -> bool` / `OS.isMacos() -> bool`
+- `os.name() -> string`
+- `os.arch() -> string`
+- `os.homeDir() -> string?`
+- `os.tempDir() -> string`
+- `os.cpus() -> int`
+- `os.pid() -> int`
+- `os.hostname() -> string`
+- `os.eol() -> string` (`"\r\n"` on Windows, `"\n"` on Unix)
+- `os.isWindows() -> bool` / `os.isLinux() -> bool` / `os.isMacos() -> bool`

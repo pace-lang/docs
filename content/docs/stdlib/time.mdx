@@ -1,15 +1,27 @@
 ---
 title: Time
-description: Measure elapsed milliseconds and sleep cleanly.
+description: Measure monotonic elapsed time, sleep, Duration, and Stopwatch.
 ---
 
-The built-in `time` module provides millisecond-precision timestamps and sleeping.
+The `std.time` module provides wall-clock and monotonic timestamps, sleeping, `Duration`, and `Stopwatch`.
 
 ```pace
 import std.time as time
+import std.time show Duration, Stopwatch
 
-let start = time.now()
-time.sleep(25)
+let start = time.monotonicMs()
+time.sleepDuration(Duration.fromMs(25))
 let ms = time.elapsed(start)
 println("Elapsed: ${ms}ms")
+
+let sw = Stopwatch.startNew()
+time.sleep(10)
+sw.stop()
+println("Stopwatch: ${sw.elapsedMs()}ms")
 ```
+
+## API Reference
+
+- **Clocks & Sleep**: `now()`, `nowSeconds()`, `monotonicMs()`, `sleep(ms)`, `sleepDuration(d)`, `elapsed(startMs)`
+- **`Duration`**: `fromMs`, `fromSeconds`, `fromMinutes`, `fromHours`, `fromDays`, `inMs`, `inSeconds`, `inMinutes`, `inHours`, `inDays`, `add`, `sub`, `mul`, `div`, `abs`, `compareTo`, `isNegative`, `isZero`, `toString`
+- **`Stopwatch`**: `startNew()`, `start()`, `stop()`, `reset()`, `elapsedMs()`, `elapsed()`
