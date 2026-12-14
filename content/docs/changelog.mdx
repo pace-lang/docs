@@ -1,0 +1,30 @@
+---
+title: Changelog
+description: Release notes and notable changes for the Pace programming language and toolchain.
+---
+
+All notable changes to the Pace programming language and toolchain are documented here.
+
+## `v0.1.0` — 2026-12-14
+
+Initial public preview release of the **Pace** programming language, compiler, runtime, standard library, package manager, registry, and LSP.
+
+### Compiler & Runtime
+- C11 (`-O3`) backend with `mimalloc`, deterministic ARC + lexical RAII scopes, `weak T?` cycle breaking, Escape Analysis stack promotion, and MIR optimization passes.
+- Cross-platform evented I/O reactor (`epoll` / `kqueue` / IOCP).
+
+### Language
+- Static type checking with `T?` null safety (`?.`, `??`, `!`) and `Result<T, E>` with `?` and `catch`.
+- `struct`, `class`, `trait` / `dyn Trait`, `enum` with exhaustive `match`, monomorphized generics, and closures.
+- `actor`s with `Sendable` isolation and `async`/`await` fibers.
+
+### FFI & `unsafe`
+- Native `extern fn`, `@link`, and `@header` C FFI with C ABI scalar types (`c_int`, `c_uint`, `c_size`, etc.).
+- `@repr(C)` struct enforcement, `Ptr<T>` safety, `unsafe`-only `addr()`, and `pace bindgen`.
+
+### Standard Library (`std`)
+- Core collections: `List`, `Map`, `Set`, `Bytes`, `StringBuilder`.
+- Modules: `io`, `path`, `env`, `process`, `os`, `cli`, `log`, `math`, `time`, `datetime`, `net`, `tls`, `http` (with `Bytes` buffering and keep-alive pooling), `ws`, `url`, `json` (including `parseBytes`), `encoding` (`Base64`, `Base64URL`, `Hex`), and `test`.
+
+### Toolchain & LSP
+- Single `pace` binary: `new`, `init`, `run`, `build`, `check --json` (with end spans and machine-applicable fixes), `test` (including `--doc`), `doc --json`, `fmt`, `add`/`install`/`update`/`publish`, `bindgen`, and `lsp` (completions, go-to-definition, references, hover, and document symbols).
