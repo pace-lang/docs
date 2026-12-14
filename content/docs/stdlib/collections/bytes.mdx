@@ -1,0 +1,46 @@
+---
+title: Bytes
+description: Binary byte buffers with indexing, slicing, concatenation, and string conversion.
+---
+
+`Bytes` is Pace's built-in mutable byte buffer for binary protocols, file I/O, networking (`std.net`, `std.http`, `std.ws`), and encoding (`std.encoding`).
+
+```pace
+fn main() {
+    var buf = Bytes()
+    buf.push(72)
+    buf.push(105)
+    println(buf.toString()) // Hi
+
+    let msg = Bytes.fromString("hello world")
+    println(msg.slice(0, 5).toString()) // hello
+
+    let zeros = Bytes.ofSize(4)
+    println(zeros.len) // 4
+}
+```
+
+## Constructors & Properties
+
+| Member | Description |
+| :--- | :--- |
+| `Bytes()` | Creates an empty byte buffer |
+| `Bytes.ofSize(n: int)` | Creates a zero-initialized buffer of `n` bytes |
+| `Bytes.fromString(s: string)` | Creates a buffer from the UTF-8 bytes of `s` |
+| `Bytes.fromList(xs: List<int>)` | Creates a buffer from a list of byte values (`0..255`) |
+| `.len` | Number of bytes in the buffer (`int`) |
+| `.isEmpty` / `.isNotEmpty` | Whether the buffer has zero / non-zero length |
+
+## Methods
+
+| Method | Description |
+| :--- | :--- |
+| `get(index: int) -> int` / `buf[index]` | Reads the byte at `index` |
+| `set(index: int, value: int)` / `buf[index] = value` | Writes a byte at `index` |
+| `push(byte: int)` | Appends a single byte |
+| `append(other: Bytes)` | Appends all bytes from `other` in place |
+| `concat(other: Bytes) -> Bytes` | Returns a new `Bytes` combining `self` and `other` |
+| `slice(start: int, end: int) -> Bytes` | Returns a new `Bytes` slice from `start` (inclusive) to `end` (exclusive) |
+| `clear()` | Clears all bytes (`len == 0`) |
+| `toList() -> List<int>` | Converts to a `List<int>` |
+| `toString() -> string` | Converts the bytes to a `string` |

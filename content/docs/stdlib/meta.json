@@ -18,6 +18,7 @@
     "time",
     "datetime",
     "json",
+    "encoding",
     "url",
     "---Networking & Web---",
     "net",

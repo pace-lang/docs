@@ -1,0 +1,50 @@
+---
+title: std.encoding
+description: Base64, URL-safe Base64, and hexadecimal encoding and decoding in std.encoding.
+---
+
+`std.encoding` provides Base64, URL-safe Base64, and hexadecimal encoding and decoding over `Bytes` and `string`.
+
+```pace
+import std.encoding as enc
+
+fn main() {
+    let token = enc.base64UrlEncode(Bytes.fromString("hello+world/pace"))
+    println(token) // aGVsbG8rd29ybGQvcGFjZQ
+
+    let decoded = enc.base64UrlDecode(token) catch err {
+        println("Decode failed: ${err}")
+        return
+    }
+    println(decoded.toString()) // hello+world/pace
+
+    let hex = enc.hexEncode(Bytes.fromList([0xca, 0xfe, 0xba, 0xbe]))
+    println(hex) // cafebabe
+}
+```
+
+## API Reference
+
+### Hexadecimal
+
+| Function | Description |
+| :--- | :--- |
+| `hexEncode(data: Bytes) -> string` | Encodes `data` as a lowercase hexadecimal string |
+| `hexEncodeUpper(data: Bytes) -> string` | Encodes `data` as an uppercase hexadecimal string |
+| `hexDecode(raw: string) -> Result<Bytes, string>` | Decodes a hexadecimal string (uppercase or lowercase) into `Bytes` |
+
+### Base64
+
+| Function | Description |
+| :--- | :--- |
+| `base64Encode(data: Bytes) -> string` | Encodes `data` using standard Base64 (`+`, `/`, `=` padding) |
+| `base64Decode(raw: string) -> Result<Bytes, string>` | Decodes a standard Base64 string into `Bytes` |
+| `base64EncodeString(s: string) -> string` | Encodes a UTF-8 `string` using standard Base64 |
+| `base64DecodeString(raw: string) -> Result<string, string>` | Decodes a standard Base64 string into a UTF-8 `string` |
+
+### URL-Safe Base64
+
+| Function | Description |
+| :--- | :--- |
+| `base64UrlEncode(data: Bytes, padding: bool = false) -> string` | Encodes `data` using URL-safe Base64 (`-`, `_`), with optional `=` padding |
+| `base64UrlDecode(raw: string) -> Result<Bytes, string>` | Decodes a URL-safe Base64 string (with or without `=` padding) into `Bytes` |

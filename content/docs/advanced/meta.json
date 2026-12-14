@@ -1,4 +1,4 @@
 {
   "title": "Advanced",
-  "pages": ["generics", "type-aliases", "modules-and-imports", "concurrency"]
+  "pages": ["generics", "type-aliases", "modules-and-imports", "concurrency", "c-ffi"]
 }

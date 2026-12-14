@@ -24,22 +24,22 @@ type TourTab = "oop" | "safety" | "actors" | "modules";
 
 const HIGHLIGHTS = [
   {
-    metric: "1.94 ms",
+    metric: "3.95 ms",
     label: "Actor Fanout (100K)",
-    sub: "8 workers, 184.2 KB binary",
+    sub: "8 workers, 144.1 KB binary",
   },
   {
-    metric: "7.91 ms",
+    metric: "7.22 ms",
     label: "SQLite C FFI (10K)",
-    sub: "1.47x faster than Dart AOT",
+    sub: "1.89x faster than Dart AOT",
   },
   {
-    metric: "16.96 ms",
+    metric: "16.11 ms",
     label: "JSON 1MB Pipeline",
     sub: "3,168 UTF-8 records parsed",
   },
   {
-    metric: "~150 ms",
+    metric: "~63–106 ms",
     label: "Release Compile",
     sub: "Native C11 (-O3) + mimalloc",
   },
@@ -70,7 +70,7 @@ const TOUR_TABS: {
     label: "Actors & Async",
     file: "src/worker.pace",
     summary:
-      "State-isolated actor mailboxes paired with stackful async/await fibers (100K tasks in 1.94 ms).",
+      "State-isolated actor mailboxes paired with stackful async/await fibers (100K tasks in 3.95 ms).",
   },
   {
     id: "modules",

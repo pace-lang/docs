@@ -1,4 +1,4 @@
 {
   "title": "Collections",
-  "pages": ["list", "map", "set"]
+  "pages": ["list", "map", "set", "bytes"]
 }

@@ -1,7 +1,7 @@
 ---
 title: "Pace v0.1.0 Announcement"
 description: Announcing Pace v0.1.0 — an AI-first, human-friendly compiled language combining Dart-like syntax, deterministic Automatic Reference Counting (ARC), actor + fiber concurrency, zero-overhead C FFI, and a Bun-inspired single-binary toolchain.
-date: 2026-12-11
+date: 2026-12-14
 tags: ["release", "announcement", "v0.1.0", "arc", "concurrency", "ffi", "benchmarks", "stdlib"]
 draft: false
 ---
@@ -24,9 +24,7 @@ Pace is inspired by **Dart**'s developer ergonomics and **Bun**'s all-in-one too
 - **Value types (`struct`)** live inline on the stack and pass by value.
 - **Reference types (`class`, `List<T>`, `Map<K, V>`, `Set<T>`, closures)** are managed by **Automatic Reference Counting (ARC)** with lexical RAII scopes.
 - **Escape Analysis** promotes non-escaping primitive-only class instances directly onto the stack and elides refcount traffic on hot paths.
-- **No GC pauses:** memory is reclaimed deterministically the moment the last reference leaves scope.
-
-*(Note on `v0.1.0` status: `weak` cycle-breaking references and full composite ARC hardening for structs/enums containing RC fields are actively being completed in Milestone 1.)*
+- **No GC pauses:** memory is reclaimed deterministically the moment the last reference leaves scope, with `weak T?` cycle-breaking and composite ARC verified under ASan, LSan, UBSan, and TSan.
 
 ---
 
@@ -127,34 +125,34 @@ fn area(s: Shape) -> float => match s {
 }
 ```
 
-### 4. Zero-Overhead C FFI (`extern fn`, `@link`, `Ptr`)
+### 4. Zero-Overhead C FFI (`extern fn`, `@link`, `Ptr<T>`, `pace bindgen`)
 
-Link directly against native C libraries with portable `@link` directives (`pkg-config:...`, `-l...`, `-L...`, `-framework`), automatic `string` ↔ `const char*` marshaling, and raw `Ptr` handles:
+Link directly against native C libraries with portable `@link` and `@header` directives (`pkg-config:...`, `-l...`, `-L...`, `-framework`), C ABI scalar types (`c_int`, `c_uint`, `c_size`), `@repr(C)` structs, automatic `string` ↔ `const char*` marshaling, typed `Ptr<T>` handles inside `unsafe` blocks, and `pace bindgen`:
 
-```pace title="examples/ffi_sqlite/src/sqlite.pace"
+```pace title="sqlite.pace"
 @link("pkg-config:sqlite3")
-extern fn sqlite3_open(filename: string, ppDb: Ptr) -> int
-extern fn sqlite3_close(db: Ptr) -> int
-extern fn sqlite3_exec(db: Ptr, sql: string, cb: Ptr, arg: Ptr, errmsg: Ptr) -> int
+@header("sqlite3.h")
+extern fn sqlite3_open(filename: string, ppDb: Ptr<Ptr<Unit>>) -> c_int
+extern fn sqlite3_close(db: Ptr<Unit>) -> c_int
 ```
 
 ---
 
 ## Real-World v0.1.0 Benchmarks
 
-We benchmarked `pace 0.1.0` (C11 `-O3`, `mimalloc`) against **Rust 1.100**, **Go 1.27**, **Dart 3.14 AOT**, **Java 27**, and **Python 3.15** on Linux x86_64 (AMD Ryzen 7 7730U, 15 GiB RAM) across 5 real-world workloads with verified outputs:
+We benchmarked `pace 0.1.0` (C11 `-O3`, `mimalloc`) against **Rust 1.100**, **Go 1.27**, **Dart 3.14 AOT**, **Java 27**, and **Python 3.15** on Linux x86_64 (AMD Ryzen 7 7730U, 15 GiB RAM) across real-world workloads with verified outputs:
 
 | Workload | Pace v0.1.0 | Go 1.27 | Rust 1.100 | Dart 3.14 AOT | Python 3.15 | Pace Binary |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **SQLite C FFI** (`10K inserts + query`) | **7.905 ms** | — | — | 11.615 ms | 31.370 ms | **185.9 KB** |
-| **Actor Fanout** (`8 workers × 12.5K tasks`) | **1.940 ms** | 1.408 ms | 1.834 ms | 3.606 ms | — | **184.2 KB** |
-| **CLI Log Grep** (`2.3 MB / 30K lines`) | **14.609 ms** | 6.870 ms | 4.606 ms | 21.180 ms | 24.566 ms | **193.9 KB** |
-| **JSON 1MB Pipeline** (`3,168 records`) | **16.959 ms** | 11.350 ms | — | 15.977 ms | 29.626 ms | **261.6 KB** |
-| **Object Churn Cache** (`200K ops / 2048 cap`) | **60.411 ms** | 27.711 ms | 30.187 ms | 41.587 ms | 99.052 ms | **189.7 KB** |
+| **SQLite C FFI** (`10K inserts + query`) | **7.220 ms** | — | — | 13.631 ms | 34.661 ms | **146.8 KB** |
+| **Actor Fanout** (`8 workers × 12.5K tasks`) | **3.948 ms** | 3.317 ms | 2.729 ms | 11.843 ms | — | **144.1 KB** |
+| **CLI Log Grep** (`2.3 MB / 30K lines`) | **6.604 ms** | 8.402 ms | 5.016 ms | 23.062 ms | 27.110 ms | **150.8 KB** |
+| **JSON 1MB Pipeline** (`3,168 records`) | **16.109 ms** | 21.602 ms | — | 29.642 ms | 51.978 ms | **267.9 KB** |
+| **Object Churn Cache** (`200K ops / 2048 cap`) | **111.540 ms** | 52.850 ms | 52.879 ms | 51.259 ms | 152.914 ms | **146.6 KB** |
 
 What these numbers tell us honestly in `v0.1.0`:
-- **Where Pace already shines:** C FFI overhead is lower than Dart AOT (`7.905 ms` vs `11.615 ms`), actor fanout nearly matches Go/Rust (`1.940 ms`) and beats Dart Isolates (`3.606 ms`), CLI/JSON pipelines beat Python and match or beat Dart, and native binaries are **184–262 KB** (vs 2.3–6.5 MB) with **~150 ms** builds.
-- **Where we are actively optimizing next:** Heavy heap-churn workloads (`Object Churn Cache`, `60.411 ms`) and `std.net` event-loop I/O (`epoll`/`kqueue`/IOCP replacing `1 ms` polling) are clear optimization targets on the `v0.1.0` roadmap.
+- **Where Pace already shines:** C FFI overhead is lower than Dart AOT (`7.220 ms` vs `13.631 ms`), JSON 1MB pipeline leads Go/Dart/Python (`16.109 ms` vs `21.602 ms`), actor fanout is 3.0× faster than Dart Isolates (`3.948 ms` vs `11.843 ms`), CLI log grep beats Go/Dart/Python (`6.604 ms`), and native binaries are **128–268 KB** (vs 2.3–6.5 MB) with **~63–106 ms** core builds.
+- **Where we are actively optimizing next:** Heavy heap-churn workloads (`Object Churn Cache`, `60.411 ms`) and further compiler/runtime throughput improvements are key targets post-`v0.1.0`.
 
 ---
 
@@ -168,21 +166,22 @@ Everything ships in the single `pace` binary:
 | `pace run` | Fast cached execution with `.env` / `.env.local` auto-loading & `--watch` |
 | `pace build` | Optimized native binary (`--release`, `--emit-c`, `--json`, `--watch`) |
 | `pace check` | Fast typecheck (`--json`, `--watch`) |
-| `pace test` | Parallel native test runner (`--name`, `--fail-fast`, `--verbose`, `--watch`) |
+| `pace test` | Parallel native test runner (`--doc`, `--name`, `--fail-fast`, `--verbose`, `--watch`) |
 | `pace doc` | Generate static HTML, Markdown, or `--json` docs from `///` comments |
 | `pace fmt` | Opinionated code formatter (`--check`, `--stdout`) |
+| `pace bindgen` | Generate Pace `extern fn` bindings from C headers |
 | `pace add` / `install` / `update` | SemVer dependency management with `--locked`, `--frozen`, `--offline` |
 | `pace lsp` | Language Server with completions, hover, references, symbols, semantic tokens & rename |
 
-Standard library modules included out of the box: `std.io`, `std.path`, `std.env`, `std.process`, `std.os`, `std.cli`, `std.log`, `std.math`, `std.time`, `std.datetime`, `std.net`, `std.tls`, `std.http`, `std.ws`, `std.url`, `std.json`, and `std.test`.
+Standard library modules included out of the box: `std.io`, `std.path`, `std.env`, `std.process`, `std.os`, `std.cli`, `std.log`, `std.math`, `std.time`, `std.datetime`, `std.net`, `std.tls`, `std.http`, `std.ws`, `std.url`, `std.json`, `std.encoding`, and `std.test`.
 
 ---
 
-## What's Next for v0.1.0?
+## What's Next After v0.1.0?
 
-`v0.1.0` is an experimental public preview. Our immediate focus before moving beyond `v0.1.0`:
-1. **Memory Safety Hardening:** `weak` cycle-breaking references, full composite ARC retain/release across structs/enums/closures, and `unsafe {}` isolation for raw `Ptr` FFI.
-2. **Concurrency & Async I/O:** Replace `1 ms` fiber polling with OS-native `epoll` / `kqueue` / IOCP, enforce compile-time `Sendable` isolation across actors, and bring multi-threaded actors to Windows.
-3. **Ecosystem & UI Foundation:** Harden `std` APIs, `Map`/ARC throughput on churn-heavy workloads, and lay the groundwork for Pace's cross-platform application framework.
+`v0.1.0` is our initial public preview. Next up on the post-`v0.1.0` roadmap:
+1. **Language & Concurrency Ergonomics:** Tuples `(A, B)`, `@derive(Json, ToString)`, extension blocks, and structured concurrency (`Channel<T>`, `TaskGroup`, `select`).
+2. **Stdlib & Package Manager:** `std.toml`, `std.uuid` with OS CSPRNG, `[workspace]` monorepo support, `pace vendor`, and strict lockfile checksum verification.
+3. **Ecosystem & UI Foundation:** Registry security hardening, debugger (DAP) integration, and laying the groundwork for Pace's cross-platform declarative UI framework.
 
-Explore the [Documentation](/docs), try the [Cookbook](/docs/cookbook), inspect the [Benchmarks](/docs/benchmarks), or follow development on [GitHub](https://github.com/pace-lang/pace).
+Explore the [Documentation](/docs), read the [Changelog](/docs/changelog), try the [Cookbook](/docs/cookbook), inspect the [Benchmarks](/docs/benchmarks), or follow development on [GitHub](https://github.com/pace-lang/pace).

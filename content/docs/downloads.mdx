@@ -1,0 +1,55 @@
+---
+title: Downloads & Releases
+description: Download Pace toolchain binaries, checksums, and Docker images across versions.
+---
+
+Track every Pace release, download prebuilt native binaries for Linux, macOS, and Windows, and see what changed between versions.
+
+## Latest Release (`v0.1.0`)
+
+### Quick Install
+
+<Tabs items={["Linux / macOS", "Windows (PowerShell)", "Docker"]}>
+<Tab value="Linux / macOS">
+
+```bash title="Terminal"
+curl -fsSL https://raw.githubusercontent.com/pace-lang/pace/main/installer/install.sh | sh
+```
+
+</Tab>
+<Tab value="Windows (PowerShell)">
+
+```powershell title="PowerShell"
+irm https://raw.githubusercontent.com/pace-lang/pace/main/installer/install.ps1 | iex
+```
+
+</Tab>
+<Tab value="Docker">
+
+```bash title="Terminal"
+docker pull ghcr.io/pace-lang/pace:0.1
+```
+
+</Tab>
+</Tabs>
+
+### Direct Binary Downloads (`v0.1.0` — 2026-12-14)
+
+| Platform | Architecture | Binary | Checksum |
+| :--- | :--- | :--- | :--- |
+| **Linux** | `x86_64` | [pace-v0.1.0-linux-x86_64](https://github.com/pace-lang/pace/releases/download/v0.1.0/pace-v0.1.0-linux-x86_64) | [.sha256](https://github.com/pace-lang/pace/releases/download/v0.1.0/pace-v0.1.0-linux-x86_64.sha256) |
+| **Linux** | `aarch64` | [pace-v0.1.0-linux-aarch64](https://github.com/pace-lang/pace/releases/download/v0.1.0/pace-v0.1.0-linux-aarch64) | [.sha256](https://github.com/pace-lang/pace/releases/download/v0.1.0/pace-v0.1.0-linux-aarch64.sha256) |
+| **macOS** | `x86_64` | [pace-v0.1.0-macos-x86_64](https://github.com/pace-lang/pace/releases/download/v0.1.0/pace-v0.1.0-macos-x86_64) | [.sha256](https://github.com/pace-lang/pace/releases/download/v0.1.0/pace-v0.1.0-macos-x86_64.sha256) |
+| **macOS** | `aarch64` (Apple Silicon) | [pace-v0.1.0-macos-aarch64](https://github.com/pace-lang/pace/releases/download/v0.1.0/pace-v0.1.0-macos-aarch64) | [.sha256](https://github.com/pace-lang/pace/releases/download/v0.1.0/pace-v0.1.0-macos-aarch64.sha256) |
+| **Windows** | `x86_64` | [pace-v0.1.0-windows-x86_64.exe](https://github.com/pace-lang/pace/releases/download/v0.1.0/pace-v0.1.0-windows-x86_64.exe) | [.sha256](https://github.com/pace-lang/pace/releases/download/v0.1.0/pace-v0.1.0-windows-x86_64.exe.sha256) |
+| **Windows** | `aarch64` | [pace-v0.1.0-windows-aarch64.exe](https://github.com/pace-lang/pace/releases/download/v0.1.0/pace-v0.1.0-windows-aarch64.exe) | [.sha256](https://github.com/pace-lang/pace/releases/download/v0.1.0/pace-v0.1.0-windows-aarch64.exe.sha256) |
+
+---
+
+## All Versions
+
+| Version | Release Date | Status | Highlights | Links |
+| :--- | :--- | :--- | :--- | :--- |
+| **`v0.1.0`** | 2026-12-14 | Latest (Public Preview) | Initial release: C11 (`-O3`) backend, ARC + `weak T?`, `actor`s + `async`/`await`, C FFI + `pace bindgen`, `std`, package manager, LSP | [Release Notes](/docs/changelog) · [GitHub](https://github.com/pace-lang/pace/releases/tag/v0.1.0) |
+
+For detailed per-version changes, see the [Changelog](/docs/changelog).

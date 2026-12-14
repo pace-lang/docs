@@ -55,7 +55,8 @@ A `let` or `var` inside an inner block or function safely shadows an outer or gl
 ## Primitive Types
 
 - **`int`**: 64-bit signed integer (`42`, `-100`). Passed by value in CPU registers.
-- **`float`**: 64-bit IEEE 754 floating-point number (`3.14`, `-0.001`). Passed by value.
+- **`float`**: 64-bit IEEE 754 floating-point number (`3.14`, `-0.001`, also `f64`). Passed by value.
+- **Exact-width C FFI primitives**: `i8`, `i16`, `i32`, `i64` (signed), `u8`/`uint8`, `u16`, `u32`, `u64` (unsigned), and `f32` (32-bit float) for `@repr(C)` structs and `extern fn` bindings. Convert explicitly with `.toI32()`, `.toU32()`, `.toF32()`, `.toInt()`, `.toFloat()`, etc.
 - **`bool`**: Boolean (`true`, `false`). Strict conditions—integers/strings never auto-coerce to `bool`.
 - **`string`**: UTF-8 encoded, length-prefixed, ARC-managed string with `$var` / `${expr}` interpolation and value equality (`==`).
 - **`Unit`**: Represents a normal return with no meaningful value (like `void`, but usable in generics such as `Result<Unit, string>`).

@@ -1,0 +1,59 @@
+---
+title: C FFI & unsafe
+description: Interoperate with native C libraries using extern fn, @link, @header, @repr(C), typed Ptr<T>, and pace bindgen.
+---
+
+Pace compiles to C11 and links directly against native system or third-party C libraries with zero marshaling boilerplate.
+
+## Linking & Declaring `extern fn`
+
+Use `@link(...)` to specify libraries (`-l<name>`, `-L<dir>`, `pkg-config:<pkg>`, `-framework <Name>`) and `@header(...)` to include C headers:
+
+```pace
+@link("pkg-config:sqlite3")
+@header("sqlite3.h")
+extern fn sqlite3_open(filename: string, ppDb: Ptr<Ptr<Unit>>) -> c_int
+extern fn sqlite3_close(db: Ptr<Unit>) -> c_int
+```
+
+### C ABI Scalar Types
+
+Use Pace's exact-width and C ABI scalar types to match C signatures cleanly across 32-bit and 64-bit platforms:
+
+- **Fixed-width integers & floats:** `i8`, `i16`, `i32`, `i64`, `u8`, `u16`, `u32`, `u64`, `f32`, `f64`
+- **C ABI types:** `c_char`, `c_schar`, `c_uchar`, `c_short`, `c_ushort`, `c_int`, `c_uint`, `c_long`, `c_ulong`, `c_longlong`, `c_ulonglong`, `c_size`, `c_ssize`, `c_ptrdiff`
+
+## `@repr(C)` Structs
+
+Structs passed to or returned from `extern fn` must be annotated with `@repr(C)` so their memory layout matches the platform C ABI:
+
+```pace
+@repr(C)
+struct Point {
+    let x: c_int
+    let y: c_int
+}
+```
+
+## `unsafe` Blocks & Typed `Ptr<T>`
+
+Raw pointer operations (`Ptr.alloc`, `Ptr.free`, `read`, `write`, `offset`, `addr()`) and `extern fn` calls require an `unsafe { ... }` block:
+
+```pace
+unsafe {
+    let p = Ptr.alloc<c_int>(1)
+    p.write(42)
+    println(p.read())
+    Ptr.free(p)
+}
+```
+
+`Ptr<Unit>` is treated as an opaque C pointer (`void*`): `read`, `write`, and `offset` are rejected at compile time on `Ptr<Unit>`.
+
+## Generating Bindings with `pace bindgen`
+
+Use `pace bindgen` to scaffold `extern fn` and `@repr(C)` struct declarations directly from a C header:
+
+```bash title="Terminal"
+pace bindgen /usr/include/sqlite3.h -o src/sqlite_ffi.pace
+```
