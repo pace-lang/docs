@@ -22,7 +22,7 @@ export function baseOptions(): BaseLayoutProps {
       },
       {
         text: "Registry",
-        url: "https://pace-registry.pace-lang.workers.dev/",
+        url: "https://pkg.pacelang.dev/",
         external: true,
         on: "nav",
       },

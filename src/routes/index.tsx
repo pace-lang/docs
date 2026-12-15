@@ -1019,7 +1019,7 @@ function Home() {
                     GitHub
                   </a>
                   <a
-                    href="https://pace-registry.pace-lang.workers.dev/"
+                    href="https://pkg.pacelang.dev/"
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label="Pace Package Registry"
@@ -1152,7 +1152,7 @@ function Home() {
                 <ul className="mt-4 space-y-2.5 text-sm text-muted-foreground">
                   <li>
                     <a
-                      href="https://pace-registry.pace-lang.workers.dev/"
+                      href="https://pkg.pacelang.dev/"
                       target="_blank"
                       rel="noopener noreferrer"
                       className="hover:text-emerald-500 transition-colors"
