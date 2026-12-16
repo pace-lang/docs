@@ -1,11 +1,10 @@
 {
   "title": "Getting Started",
+  "defaultOpen": true,
   "pages": [
     "installation",
     "quickstart",
     "cli-reference",
-    "tooling",
-    "testing",
-    "package-management"
+    "tooling"
   ]
 }

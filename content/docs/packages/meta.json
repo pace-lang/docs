@@ -1,6 +1,10 @@
 {
   "title": "Packages",
+  "root": true,
   "pages": [
-    "index"
+    "index",
+    "manifest",
+    "cli-commands",
+    "publishing"
   ]
 }

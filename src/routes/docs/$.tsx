@@ -2,7 +2,7 @@ import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { staticFunctionMiddleware } from "@tanstack/start-static-server-functions";
 import { useFumadocsLoader } from "fumadocs-core/source/client";
-import { DocsLayout } from "fumadocs-ui/layouts/docs";
+import { DocsLayout } from "fumadocs-ui/layouts/notebook";
 import {
   DocsBody,
   DocsDescription,
@@ -10,8 +10,9 @@ import {
   DocsTitle,
   MarkdownCopyButton,
   ViewOptionsPopover,
-} from "fumadocs-ui/layouts/docs/page";
-import { Suspense, use } from "react";
+} from "fumadocs-ui/layouts/notebook/page";
+import { useMemo, Suspense, use } from "react";
+import { BookOpen, Compass, Download, FlaskConical, Library, Package } from "lucide-react";
 import { useMDXComponents } from "@/components/mdx";
 import { baseOptions } from "@/lib/layout.shared";
 import { encodeMarkdownUrl, gitConfig } from "@/lib/shared";
@@ -72,13 +73,79 @@ function Content({ path, markdownUrl }: { path: string; markdownUrl: string }) {
   );
 }
 
+function collectPageUrls(nodes: any[], out: Set<string>) {
+  for (const node of nodes ?? []) {
+    if (node.type === "page" && typeof node.url === "string") {
+      out.add(node.url.replace(/\/$/, "") || "/");
+    } else if (node.type === "folder") {
+      if (node.index && typeof node.index.url === "string") {
+        out.add(node.index.url.replace(/\/$/, "") || "/");
+      }
+      collectPageUrls(node.children, out);
+    }
+  }
+}
+
 function Page() {
   const { pageTree, path, markdownUrl } = useFumadocsLoader(
     Route.useLoaderData(),
   );
+  const base = baseOptions();
+  const tabs = useMemo(() => {
+    const langUrls = new Set<string>(["/docs"]);
+    collectPageUrls(pageTree?.children ?? [], langUrls);
+    return [
+      {
+        title: "Language",
+        url: "/docs",
+        urls: langUrls,
+        icon: <BookOpen className="w-4 h-4" />,
+      },
+      {
+        title: "Standard Library",
+        url: "/docs/stdlib",
+        icon: <Library className="w-4 h-4" />,
+      },
+      {
+        title: "Packages",
+        url: "/docs/packages",
+        icon: <Package className="w-4 h-4" />,
+      },
+      {
+        title: "Testing",
+        url: "/docs/testing",
+        icon: <FlaskConical className="w-4 h-4" />,
+      },
+      {
+        title: "Guides & Benchmarks",
+        url: "/docs/guides/cookbook",
+        urls: new Set([
+          "/docs/guides/cookbook",
+          "/docs/guides/benchmarks",
+          "/docs/guides/comparisons",
+        ]),
+        icon: <Compass className="w-4 h-4" />,
+      },
+      {
+        title: "Releases",
+        url: "/docs/releases/downloads",
+        urls: new Set([
+          "/docs/releases/downloads",
+          "/docs/releases/changelog",
+        ]),
+        icon: <Download className="w-4 h-4" />,
+      },
+    ];
+  }, [pageTree]);
 
   return (
-    <DocsLayout {...baseOptions()} tree={pageTree}>
+    <DocsLayout
+      {...base}
+      nav={{ ...base.nav, mode: "top" }}
+      tree={pageTree}
+      tabMode="navbar"
+      tabs={tabs}
+    >
       <Link to={markdownUrl} hidden />
       <Suspense>
         <Content path={path} markdownUrl={markdownUrl} />

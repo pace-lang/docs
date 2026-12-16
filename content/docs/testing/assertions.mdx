@@ -1,0 +1,57 @@
+---
+title: Assertions Reference
+description: Complete reference of all std.test assertions for booleans, equality, optionals, Results, strings, numbers, collections, and bytes.
+---
+
+Every assertion in `std.test` accepts an optional trailing `message: string = ""` parameter to provide extra failure context.
+
+## Boolean & Equality
+
+| Function | Signature |
+| :--- | :--- |
+| `assertTrue` | `assertTrue(cond: bool, message: string = "")` |
+| `assertFalse` | `assertFalse(cond: bool, message: string = "")` |
+| `assertEq` | `assertEq<T>(actual: T, expected: T, message: string = "")` |
+| `assertNotEq` | `assertNotEq<T>(actual: T, unexpected: T, message: string = "")` |
+| `assertApproxEq` | `assertApproxEq(actual: float, expected: float, tolerance: float, message: string = "")` |
+
+## Optionals, Results & Panics
+
+| Function | Description |
+| :--- | :--- |
+| `assertNull<T>(val: T?, message?)` | Passes if `val` is `null` |
+| `assertNotNull<T>(val: T?, message?)` | Passes if `val` is non-null |
+| `assertOk<T, E>(res: Result<T, E>, message?)` | Passes if `res` is `ok(...)` |
+| `assertErr<T, E>(res: Result<T, E>, message?)` | Passes if `res` is `error(...)` |
+| `assertThrows<T, E>(body: () -> Result<T, E>, message?)` | Passes if `body()` returns `error(...)` |
+| `assertPanics(body: () -> Unit, message?)` | Passes if `body()` triggers a `panic(...)` |
+
+## Strings
+
+| Function | Description |
+| :--- | :--- |
+| `assertContains(haystack: string, needle: string, message?)` | Passes if `haystack` contains `needle` |
+| `assertNotContains(haystack: string, needle: string, message?)` | Passes if `haystack` does not contain `needle` |
+| `assertStartsWith(s: string, prefix: string, message?)` | Passes if `s` starts with `prefix` |
+| `assertEndsWith(s: string, suffix: string, message?)` | Passes if `s` ends with `suffix` |
+| `assertEmpty(s: string, message?)` | Passes if `s` is `""` |
+| `assertNotEmpty(s: string, message?)` | Passes if `s` is non-empty |
+
+## Numeric Comparisons
+
+| Function | Description |
+| :--- | :--- |
+| `assertLt(actual: int, bound: int, message?)` | Passes if `actual < bound` |
+| `assertLe(actual: int, bound: int, message?)` | Passes if `actual <= bound` |
+| `assertGt(actual: int, bound: int, message?)` | Passes if `actual > bound` |
+| `assertGe(actual: int, bound: int, message?)` | Passes if `actual >= bound` |
+| `assertInRange(actual: int, min: int, max: int, message?)` | Passes if `min <= actual <= max` |
+
+## Collections & Bytes
+
+| Function | Description |
+| :--- | :--- |
+| `assertLen<T>(list: List<T>, expected: int, message?)` | Passes if `list.len() == expected` |
+| `assertListContains<T>(list: List<T>, item: T, message?)` | Passes if `item` is present in `list` |
+| `assertMapHasKey<V>(map: Map<string, V>, key: string, message?)` | Passes if `map` contains `key` |
+| `assertBytesEq(actual: Bytes, expected: Bytes, message?)` | Passes if two `Bytes` buffers are equal |

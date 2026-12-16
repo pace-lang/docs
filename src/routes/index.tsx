@@ -475,7 +475,7 @@ function Home() {
                   </Link>
                   <Link
                     to="/docs/$"
-                    params={{ _splat: "benchmarks" }}
+                    params={{ _splat: "guides/benchmarks" }}
                     className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground hover:text-emerald-500 transition-colors underline underline-offset-4 decoration-border hover:decoration-emerald-500"
                   >
                     Benchmarks
@@ -944,7 +944,7 @@ function Home() {
             <div className="mt-10 flex justify-center">
               <Link
                 to="/docs/$"
-                params={{ _splat: "cookbook" }}
+                params={{ _splat: "guides/cookbook" }}
                 className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-5 py-3 text-sm font-semibold text-foreground hover:border-emerald-500/50 hover:text-emerald-500 transition-colors"
               >
                 <Zap className="w-4 h-4 text-emerald-500" />
@@ -1037,7 +1037,7 @@ function Home() {
                   <li>
                     <Link
                       to="/docs/$"
-                      params={{ _splat: "cookbook" }}
+                      params={{ _splat: "guides/cookbook" }}
                       className="hover:text-foreground transition-colors"
                     >
                       Cookbook
@@ -1099,7 +1099,7 @@ function Home() {
                   <li>
                     <Link
                       to="/docs/$"
-                      params={{ _splat: "benchmarks" }}
+                      params={{ _splat: "guides/benchmarks" }}
                       className="hover:text-foreground transition-colors"
                     >
                       Benchmarks
@@ -1127,7 +1127,7 @@ function Home() {
                   <li>
                     <Link
                       to="/docs/$"
-                      params={{ _splat: "comparisons" }}
+                      params={{ _splat: "guides/comparisons" }}
                       className="hover:text-foreground transition-colors"
                     >
                       Comparisons

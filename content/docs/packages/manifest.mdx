@@ -1,0 +1,59 @@
+---
+title: Manifest (pace.toml) & Lockfile
+description: Complete reference for pace.toml fields, naming rules, dependencies, and pace.lock.
+---
+
+Every Pace package is configured by a `pace.toml` file at the project root.
+
+## Full `pace.toml` Example
+
+```toml title="pace.toml"
+[package]
+name = "my_lib"
+version = "0.1.0"
+description = "Fast helper utilities for Pace"
+license = "MIT"
+authors = ["Your Name <you@example.com>"]
+repository = "https://github.com/your/my_lib"
+homepage = "https://pacelang.dev"
+keywords = ["utils", "library", "pace"]
+
+[environment]
+sdk = ">=0.1.0"
+
+[dependencies]
+http_client = "^0.1.0"
+local_helper = { path = "../local_helper" }
+
+[dev-dependencies]
+test_fixtures = "^0.1.0"
+```
+
+## `[package]` Fields
+
+| Field | Required | Rules / Notes |
+| :--- | :--- | :--- |
+| `name` | **Yes** | 2–64 lowercase ASCII chars matching `[a-z][a-z0-9_]*`. Reserved names: `pace`, `std`, `test`. |
+| `version` | **Yes** | Valid SemVer (`MAJOR.MINOR.PATCH`, optional pre-release). |
+| `description` | Recommended | Short summary shown on `pkg.pacelang.dev` and `pace search`. Warns on publish if missing or placeholder. |
+| `license` | Recommended | SPDX identifier (e.g., `MIT`, `Apache-2.0`). Warns on publish if missing. |
+| `authors` | Optional | List of author strings (`["Name <email>"]`). |
+| `repository` | Recommended | `http://` or `https://` URL to source repository. Warns on publish if missing or placeholder. |
+| `homepage` | Optional | `http://` or `https://` URL to project homepage/docs. |
+| `keywords` | Optional | Array of search tags (normalized and indexed by `pkg.pacelang.dev`). |
+
+## `[environment]`
+
+- **`sdk`** (**Required**): SemVer constraint specifying compatible Pace compiler/stdlib versions (e.g., `">=0.1.0"` or `"^0.2.0"`).
+
+## `[dependencies]` & `[dev-dependencies]`
+
+- **Registry SemVer dependency:** `pkg_name = "^0.1.0"` (supports `^`, `~`, `=`, `>=`, `<`, etc.).
+- **Local path dependency:** `local_lib = { path = "../local_lib" }` (great for monorepos and `example/` apps; **disallowed when publishing** to `pkg.pacelang.dev`).
+- **`[dev-dependencies]`:** Only used when running `pace test` or building tests; skipped when running `pace install --no-dev` and not required by downstream consumers.
+
+## `pace.lock` & Local Cache
+
+- `pace.lock` pins exact resolved versions and **SHA-256 tarball checksums** for every direct and transitive dependency.
+- Downloaded tarballs are verified against their SHA-256 checksum and extracted to `~/.pace/cache/` (`$PACE_HOME/cache`).
+- Use `--locked` in CI to fail if `pace.lock` is missing or out of sync with `pace.toml`, `--frozen` to also forbid network access, or `--offline` to resolve strictly from `~/.pace/cache/`.

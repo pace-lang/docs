@@ -1,0 +1,85 @@
+---
+title: Groups, Hooks & Async
+description: Structure test suites with group, test, testAsync, todo, lifecycle hooks, and TestSummary.
+---
+
+## Test Structure, Skipping & Todo
+
+- **`group(name: string, body: () -> Unit)`** — Organizes related tests under a named section.
+- **`test(description: string, body: () -> Unit, skip: bool = false)`** — Defines a synchronous test case. Pass `skip: true` to skip a test without removing it.
+- **`async fn testAsync(description: string, body: () -> Future<Unit>, skip: bool = false) -> Future<Unit>`** — Defines an asynchronous test case for `async/await` and actor/network tests.
+- **`todo(description: string)`** — Marks a planned test case as `TODO` in the summary output.
+- **`fail(message: string)`** — Explicitly fails the current test with a custom message.
+
+```pace title="test/async_test.pace"
+actor Counter {
+    var count: int = 0
+    fn inc() { self.count = self.count + 1 }
+    fn get() -> int { return self.count }
+}
+
+async fn main() -> Future<Unit> {
+    await testAsync("actor increments asynchronously", async () => {
+        let c = Counter()
+        c.inc()
+        let val = await c.get()
+        assertEq<int>(val, 1)
+    })
+
+    test("skipped example", () => {
+        assertTrue(false)
+    }, skip: true)
+
+    todo("add edge-case benchmark test")
+
+    finishTests()
+}
+```
+
+## Lifecycle Hooks
+
+Use `beforeAll`, `afterAll`, `beforeEach`, and `afterEach` inside `group(...)` blocks to manage setup and teardown:
+
+- `beforeAll(hook: () -> Unit)` — Runs once before any test in the group.
+- `afterAll(hook: () -> Unit)` — Runs once after all tests in the group finish.
+- `beforeEach(hook: () -> Unit)` — Runs before every `test(...)` in the group.
+- `afterEach(hook: () -> Unit)` — Runs after every `test(...)` in the group.
+
+```pace title="test/hooks_test.pace"
+fn main() {
+    group("session", () => {
+        var connected = false
+        var calls = 0
+
+        beforeAll(() => {
+            connected = true
+        })
+
+        beforeEach(() => {
+            calls = calls + 1
+        })
+
+        afterAll(() => {
+            connected = false
+        })
+
+        test("first test", () => {
+            assertTrue(connected)
+            assertEq<int>(calls, 1)
+        })
+
+        test("second test", () => {
+            assertEq<int>(calls, 2)
+        })
+    })
+
+    finishTests()
+}
+```
+
+## Programmatic Summary Helpers
+
+If you are building custom test harnesses or inspecting counts in code:
+
+- `testSummary() -> TestSummary` — Returns `{ passed, failed, skipped, todo }` with `.total() -> int` and `.allPassed() -> bool`.
+- `passedCount() -> int`, `failedCount() -> int`, `skippedCount() -> int`, `todoCount() -> int`.

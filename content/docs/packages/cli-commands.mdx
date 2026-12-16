@@ -1,0 +1,45 @@
+---
+title: CLI Commands
+description: Complete reference for Pace package management, registry, and authentication CLI commands.
+---
+
+## Project Scaffolding
+
+| Command | Description |
+| :--- | :--- |
+| `pace new <name>` | Create a new application project in `./<name>` |
+| `pace new <name> --lib` | Create a new library package with `src/lib.pace`, `CHANGELOG.md`, `LICENSE`, `.paceignore`, and `example/` |
+| `pace init` | Initialize a Pace application in the current directory |
+| `pace init --lib` | Initialize a Pace library in the current directory (`--name <override>` optional) |
+
+## Dependency Management
+
+| Command | Description |
+| :--- | :--- |
+| `pace add <pkg...>` | Add one or more packages (supports `name@version` shorthand, `--version <req>`, `--dev`) |
+| `pace remove <pkg...>` | Remove dependencies from `pace.toml` and update `pace.lock` |
+| `pace install` | Resolve and install dependencies from `pace.toml` / `pace.lock` |
+| `pace install --locked` | Fail if `pace.lock` is missing or out of sync with `pace.toml` |
+| `pace install --frozen` | Enforce `pace.lock` without network access |
+| `pace install --offline` | Install using only cached packages in `~/.pace/cache` |
+| `pace install --no-dev` | Skip `[dev-dependencies]` (ideal for production builds) |
+| `pace outdated` | Check for newer compatible versions (`--direct`, `--json`, `--exit-code`) |
+| `pace update [pkg]` | Update lockfile within `pace.toml` SemVer constraints (`--latest`, `--dry-run`) |
+
+## Registry Discovery
+
+| Command | Description |
+| :--- | :--- |
+| `pace search <query>` | Search packages on `pkg.pacelang.dev` |
+| `pace info <pkg>` | Show package metadata, latest version, and available releases |
+
+## Authentication & Publishing
+
+| Command | Description |
+| :--- | :--- |
+| `pace login` | Save an API token to `~/.pace/credentials.toml` (supports `--with-stdin`) |
+| `pace whoami` | Print the currently authenticated registry account |
+| `pace logout` | Remove saved registry credentials from `~/.pace/credentials.toml` |
+| `pace publish --dry-run` (`-n`) | Validate manifest, changelog, typecheck, and tarball contents without uploading |
+| `pace publish` | Build and upload a new immutable release (`--allow-dirty`, `-y`/`--yes`) |
+| `pace yank <pkg>@<ver>` | Yank a published version (`--undo` to restore, `--security` / `--reason`) |

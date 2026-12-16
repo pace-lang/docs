@@ -1,6 +1,9 @@
 {
   "title": "Testing",
+  "root": true,
   "pages": [
-    "index"
+    "index",
+    "lifecycle",
+    "assertions"
   ]
 }

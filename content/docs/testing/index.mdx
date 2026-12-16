@@ -1,62 +1,53 @@
 ---
-title: Testing in Pace
-description: Write unit, integration, and async fiber tests with std.test and pace test.
+title: Overview & CLI
+description: Parallel test execution, test discovery, doc tests, and pace test CLI flags.
 ---
 
-Pace includes a built-in test runner (`pace test`) and assertion library (`std.test`). Files placed under `test/` automatically import `std.test`.
+Pace includes a parallel native test runner (`pace test`) and a built-in assertion & runner library (`std.test`). Any `.pace` file placed under `test/` automatically imports `std.test`—no explicit `import` is required.
 
-## Quick Example
+## Quick Start
 
-```pace
+```pace title="test/math_test.pace"
 import std.math as math
 
 fn main() {
     group("math", () => {
         test("gcd and lcm", () => {
-            assertEq(math.gcd(48, 18), 6)
-            assertEq(math.lcm(4, 6), 12)
+            assertEq<int>(math.gcd(48, 18), 6)
+            assertEq<int>(math.lcm(4, 6), 12)
         })
 
         test("approx equality", () => {
             assertApproxEq(math.lerp(0.0, 10.0, 0.25), 2.5, 0.0001)
         })
     })
+
     finishTests()
 }
 ```
 
-## Running Tests
+Run all tests in `test/`:
 
 ```bash
-# Run all test files in test/
 pace test
-
-# Filter tests by name
-pace test -- --pace-test-name "gcd"
-```
-
-## Lifecycle Hooks
-
-Use `beforeAll`, `afterAll`, `beforeEach`, and `afterEach` inside `group(...)` blocks to set up and tear down shared fixtures:
-
-```pace
-group("database", () => {
-    var connected = false
-
-    beforeAll(() => {
-        connected = true
-    })
-
-    afterAll(() => {
-        connected = false
-    })
-
-    test("is connected", () => {
-        assertTrue(connected)
-    })
-})
 ```
 
 <Callout type="info">
-For the complete list of assertions (`assertEq`, `assertOk`, `assertError`, `assertLen`, `assertApproxEq`, `assertPanics`, etc.), see [std.test Reference](/docs/stdlib/test).
+Always call `finishTests()` at the end of `main()` in a test file so the runner prints the summary and exits with a non-zero status code if any test failed.
 </Callout>
+
+## CLI Flags (`pace test`)
+
+| Command / Flag | Description |
+| :--- | :--- |
+| `pace test` | Discover and run all test files inside `test/` in parallel |
+| `pace test <filter>` | Run only test files matching a path or filter pattern |
+| `pace test --name <substr>` | Run only tests whose description contains `<substr>` |
+| `pace test --fail-fast` | Stop immediately on the first test failure |
+| `pace test -v` / `--verbose` | Print captured `stdout` from passing tests (failing tests always print) |
+| `pace test --release` | Compile test binaries with release optimizations (`-O3`) |
+| `pace test -w` / `--watch` | Watch source/test files and re-run automatically on changes |
+| `pace test --doc` | Typecheck and execute ```` ```pace ```` code blocks inside `///` doc comments |
+| `pace test --all` | Recursively discover and run tests across subdirectories |
+| `pace test --locked` | Fail if `pace.lock` is missing or out of sync with `pace.toml` |
+| `pace test --frozen` / `--offline` | Run without network access (using cached dependencies only) |

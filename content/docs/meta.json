@@ -1,24 +1,13 @@
 {
-  "title": "Pace Documentation",
+  "title": "Language",
   "pages": [
     "---Getting Started---",
     "index",
     "getting-started",
-    "downloads",
     "---Language Guide---",
     "basics",
     "structures",
     "safety",
-    "advanced",
-    "---Standard Library---",
-    "stdlib",
-    "---Testing & Packages---",
-    "testing",
-    "packages",
-    "---Guides & Benchmarks---",
-    "cookbook",
-    "benchmarks",
-    "comparisons",
-    "changelog"
+    "advanced"
   ]
 }

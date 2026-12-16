@@ -1,5 +1,6 @@
 {
   "title": "Standard Library",
+  "root": true,
   "pages": [
     "index",
     "---Core & Collections---",
