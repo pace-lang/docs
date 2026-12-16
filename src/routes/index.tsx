@@ -31,7 +31,7 @@ const HIGHLIGHTS = [
   {
     metric: "7.22 ms",
     label: "SQLite C FFI (10K)",
-    sub: "1.89x faster than Dart AOT",
+    sub: "Zero-overhead native C FFI",
   },
   {
     metric: "16.11 ms",
@@ -54,135 +54,126 @@ const TOUR_TABS: {
   {
     id: "oop",
     label: "Classes & Traits",
-    file: "src/user.pace",
+    file: "src/dev.pace",
     summary:
-      "Reference-counted classes, strict traits with with, and compile-time optional types (T?).",
+      "Reference-counted classes, strict traits with `with`, and string interpolation.",
   },
   {
     id: "safety",
     label: "Null Safety & Result",
     file: "src/config.pace",
     summary:
-      "Compile-time T? guards, Result<T, E> with ? propagation, and exhaustive enum pattern matching.",
+      "Compile-time T? optionals with ??, Result<T, E>, and inline catch recovery.",
   },
   {
     id: "actors",
     label: "Actors & Async",
-    file: "src/worker.pace",
+    file: "src/counter.pace",
     summary:
-      "State-isolated actor mailboxes paired with stackful async/await fibers (100K tasks in 3.95 ms).",
+      "State-isolated actor mailboxes paired with stackful async/await fibers.",
   },
   {
     id: "modules",
-    label: "Selective Imports & Stdlib",
-    file: "src/main.pace",
+    label: "Built-in HTTP & Imports",
+    file: "src/fetch.pace",
     summary:
-      "Clean show/hide import filters, export import barrels, and built-in io, Path, OS, env, and process APIs.",
+      "Selective show imports and fiber-aware std.http requests with automatic JSON encoding.",
   },
 ];
 
-const COMPARISON_ROWS = [
+const PACE_PILLARS = [
   {
-    feature: "Memory Model",
-    pace: "ARC + Escape Analysis + structs (Zero GC pauses)",
-    rust: "Ownership & lifetimes",
-    go: "Tracing Garbage Collector",
-    dart: "Generational GC",
+    title: "Memory Model",
+    spec: "ARC + Escape Analysis + Value Structs",
+    detail: "Deterministic memory management with zero stop-the-world GC pauses.",
   },
   {
-    feature: "Null Safety",
-    pace: "Strict T?, ?., ??, ! at compile time",
-    rust: "Option<T>",
-    go: "Nil pointers at runtime",
-    dart: "Sound null safety",
+    title: "Null Safety",
+    spec: "Compile-time T?, ?., ??, !",
+    detail: "Optional values are checked statically so null dereferences are caught before compile finishes.",
   },
   {
-    feature: "Error Handling",
-    pace: "Result<T, E>, ok()/error(), ? propagation",
-    rust: "Result<T, E> + ?",
-    go: "Multiple return values",
-    dart: "Unchecked exceptions",
+    title: "Error Handling",
+    spec: "Result<T, E> & ? Propagation",
+    detail: "Explicit, typed error flows with ok(), error(), and exhaustive match arms.",
   },
   {
-    feature: "Generics",
-    pace: "True monomorphization (zero boxing overhead)",
-    rust: "Monomorphized",
-    go: "Stencil / dict hybrid",
-    dart: "Reified heap objects",
+    title: "Generics",
+    spec: "True Monomorphization",
+    detail: "Type-specialized machine code with zero heap boxing overhead.",
   },
   {
-    feature: "Concurrency",
-    pace: "Actors + async/await fibers",
-    rust: "Send/Sync + async runtimes",
-    go: "Goroutines + channels",
-    dart: "Single-thread isolates",
+    title: "Concurrency",
+    spec: "Actors + Stackful Async Fibers",
+    detail: "State-isolated actor mailboxes paired with lightweight async/await tasks.",
   },
   {
-    feature: "Compilation",
-    pace: "~150 ms native C (-O3) binary",
-    rust: "Slow LLVM builds",
-    go: "Very fast native binary",
-    dart: "~1.7 s AOT snapshot",
+    title: "Compilation",
+    spec: "~150 ms Native C11 (-O3)",
+    detail: "Fast incremental builds emitting standalone native binaries with mimalloc.",
   },
 ];
 
 const TOUR_PLAIN_CODE: Record<TourTab, string> = {
-  oop: `trait Serializable {
-  fn toJson() -> string
+  oop: `trait Greet {
+  fn message() -> string
 }
 
-class User with Serializable {
+class Dev with Greet {
   let name: string
-  let role: string?
 
-  fn init(name: string, role: string?) {
+  fn init(name: string) {
     self.name = name
-    self.role = role
   }
 
-  fn toJson() -> string {
-    let tag = self.role ?? "member"
-    return "\${self.name} (\${tag})"
+  fn message() -> string {
+    return "Hello, \${self.name}!"
   }
-}`,
-  safety: `import std.io show File
-
-enum LinkState { Connected, Offline }
-
-fn readConfigPort(path: string) -> Result<int, string> {
-  let raw = File.readText(path)?
-  return raw.trim().toInt()
 }
 
-fn statusLabel(s: LinkState) -> string {
-  return match s {
-    Connected => "online"
-    Offline => "offline"
+fn main() {
+  let dev = Dev("Pace")
+  println(dev.message())
+}`,
+  safety: `fn parsePort(raw: string?) -> Result<int, string> {
+  let text = raw ?? "8080"
+  return text.trim().toInt()
+}
+
+fn main() {
+  let port = parsePort(" 3000 ") catch err {
+    println("Invalid port: \${err}")
+    return
   }
+  println("Listening on :\${port}")
 }`,
   actors: `actor Counter {
   var total: int = 0
 
-  fn increment() { self.total = self.total + 1 }
-  fn get() -> int { return self.total }
+  fn increment() {
+    self.total = self.total + 1
+  }
+
+  fn get() -> int {
+    return self.total
+  }
 }
 
 async fn main() -> Future<Unit> {
   let c = Counter()
-  c.increment() // Detached fire-and-forget dispatch
+  c.increment()
   let n = await c.get()
   println("Count: \${n}")
 }`,
-  modules: `import std.io show File, Path
-import std.os show OS
-import std.process as process
-import domain show User, UserConfig
+  modules: `import std.http show fetch
 
 fn main() -> Result<Unit, string> {
-  let out = process.run("uname -s")?
-  let logFile = Path.join(OS.tempDir(), "pace.log")
-  let _ = File.writeText(logFile, out.stdout)?
-  println("Arch \${OS.arch()} (\${OS.cpus()} CPUs)")
+  let res = fetch(
+    "https://api.pacelang.dev/ping",
+    method: "POST",
+    body: {"ok": true}
+  )?
+  println("Status: \${res.status}")
   return ok()
 }`,
 };
@@ -192,40 +183,40 @@ function TourCodeBlock({ tab }: { tab: TourTab }) {
     return (
       <code>
         <span className="text-[#ff7b72] font-semibold">trait</span>{" "}
-        <span className="text-[#79c0ff]">Serializable</span> {"{\n"}
+        <span className="text-[#79c0ff]">Greet</span> {"{\n"}
         {"  "}
         <span className="text-[#ff7b72] font-semibold">fn</span>{" "}
-        <span className="text-[#d2a8ff]">toJson</span>() -&gt;{" "}
+        <span className="text-[#d2a8ff]">message</span>() -&gt;{" "}
         <span className="text-[#79c0ff]">string</span>
         {"\n}\n\n"}
         <span className="text-[#ff7b72] font-semibold">class</span>{" "}
-        <span className="text-[#79c0ff]">User</span>{" "}
-        <span className="text-[#ff7b72] font-semibold">with</span> Serializable{" "}
+        <span className="text-[#79c0ff]">Dev</span>{" "}
+        <span className="text-[#ff7b72] font-semibold">with</span> Greet{" "}
         {"{\n"}
         {"  "}
         <span className="text-[#ff7b72] font-semibold">let</span> name:{" "}
         <span className="text-[#79c0ff]">string</span>
-        {"\n  "}
-        <span className="text-[#ff7b72] font-semibold">let</span> role:{" "}
-        <span className="text-[#79c0ff]">string</span>?{"\n\n  "}
+        {"\n\n  "}
         <span className="text-[#ff7b72] font-semibold">fn</span>{" "}
         <span className="text-[#ff7b72] font-semibold">init</span>(name:{" "}
-        <span className="text-[#79c0ff]">string</span>, role:{" "}
-        <span className="text-[#79c0ff]">string</span>?) {"{\n"}
+        <span className="text-[#79c0ff]">string</span>) {"{\n"}
         {"    "}
-        <span className="text-[#79c0ff]">self</span>.name = name{"\n    "}
-        <span className="text-[#79c0ff]">self</span>.role = role{"\n  }\n\n  "}
+        <span className="text-[#79c0ff]">self</span>.name = name
+        {"\n  }\n\n  "}
         <span className="text-[#ff7b72] font-semibold">fn</span>{" "}
-        <span className="text-[#d2a8ff]">toJson</span>() -&gt;{" "}
+        <span className="text-[#d2a8ff]">message</span>() -&gt;{" "}
         <span className="text-[#79c0ff]">string</span> {"{\n"}
         {"    "}
-        <span className="text-[#ff7b72] font-semibold">let</span> tag ={" "}
-        <span className="text-[#79c0ff]">self</span>.role ??{" "}
-        <span className="text-[#a5d6ff]">"member"</span>
-        {"\n    "}
         <span className="text-[#ff7b72] font-semibold">return</span>{" "}
-        <span className="text-[#a5d6ff]">{'"${self.name} (${tag})"'}</span>
-        {"\n  }\n}"}
+        <span className="text-[#a5d6ff]">{'"Hello, ${self.name}!"'}</span>
+        {"\n  }\n}\n\n"}
+        <span className="text-[#ff7b72] font-semibold">fn</span>{" "}
+        <span className="text-[#d2a8ff]">main</span>() {"{\n"}
+        {"  "}
+        <span className="text-[#ff7b72] font-semibold">let</span> dev = Dev(
+        <span className="text-[#a5d6ff]">"Pace"</span>){"\n  "}
+        <span className="text-[#d2a8ff]">println</span>(dev.
+        <span className="text-[#d2a8ff]">message</span>()){"\n}"}
       </code>
     );
   }
@@ -233,34 +224,35 @@ function TourCodeBlock({ tab }: { tab: TourTab }) {
   if (tab === "safety") {
     return (
       <code>
-        <span className="text-[#ff7b72] font-semibold">import</span> std.io{" "}
-        <span className="text-[#ff7b72] font-semibold">show</span> File{"\n\n"}
-        <span className="text-[#ff7b72] font-semibold">enum</span>{" "}
-        <span className="text-[#79c0ff]">LinkState</span>{" "}
-        {"{ Connected, Offline }\n\n"}
         <span className="text-[#ff7b72] font-semibold">fn</span>{" "}
-        <span className="text-[#d2a8ff]">readConfigPort</span>(path:{" "}
-        <span className="text-[#79c0ff]">string</span>) -&gt;{" "}
+        <span className="text-[#d2a8ff]">parsePort</span>(raw:{" "}
+        <span className="text-[#79c0ff]">string</span>?) -&gt;{" "}
         <span className="text-[#79c0ff]">Result</span>&lt;
         <span className="text-[#79c0ff]">int</span>,{" "}
         <span className="text-[#79c0ff]">string</span>&gt; {"{\n"}
         {"  "}
-        <span className="text-[#ff7b72] font-semibold">let</span> raw = File.
-        <span className="text-[#d2a8ff]">readText</span>(path)?{"\n  "}
-        <span className="text-[#ff7b72] font-semibold">return</span> raw.
+        <span className="text-[#ff7b72] font-semibold">let</span> text = raw ??{" "}
+        <span className="text-[#a5d6ff]">"8080"</span>
+        {"\n  "}
+        <span className="text-[#ff7b72] font-semibold">return</span> text.
         <span className="text-[#d2a8ff]">trim</span>().
         <span className="text-[#d2a8ff]">toInt</span>(){"\n}\n\n"}
         <span className="text-[#ff7b72] font-semibold">fn</span>{" "}
-        <span className="text-[#d2a8ff]">statusLabel</span>(s: LinkState) -&gt;{" "}
-        <span className="text-[#79c0ff]">string</span> {"{\n"}
+        <span className="text-[#d2a8ff]">main</span>() {"{\n"}
         {"  "}
-        <span className="text-[#ff7b72] font-semibold">return</span>{" "}
-        <span className="text-[#ff7b72] font-semibold">match</span> s {"{\n"}
-        {"    "}Connected =&gt;{" "}
-        <span className="text-[#a5d6ff]">"online"</span>{"\n    "}
-        Offline =&gt;{" "}
-        <span className="text-[#a5d6ff]">"offline"</span>
-        {"\n  }\n}"}
+        <span className="text-[#ff7b72] font-semibold">let</span> port ={" "}
+        <span className="text-[#d2a8ff]">parsePort</span>(
+        <span className="text-[#a5d6ff]">" 3000 "</span>){" "}
+        <span className="text-[#ff7b72] font-semibold">catch</span> err {"{\n"}
+        {"    "}
+        <span className="text-[#d2a8ff]">println</span>(
+        <span className="text-[#a5d6ff]">{'"Invalid port: ${err}"'}</span>)
+        {"\n    "}
+        <span className="text-[#ff7b72] font-semibold">return</span>
+        {"\n  }\n  "}
+        <span className="text-[#d2a8ff]">println</span>(
+        <span className="text-[#a5d6ff]">{'"Listening on :${port}"'}</span>)
+        {"\n}"}
       </code>
     );
   }
@@ -276,17 +268,19 @@ function TourCodeBlock({ tab }: { tab: TourTab }) {
         <span className="text-[#79c0ff]">0</span>
         {"\n\n  "}
         <span className="text-[#ff7b72] font-semibold">fn</span>{" "}
-        <span className="text-[#d2a8ff]">increment</span>() {"{"}{" "}
+        <span className="text-[#d2a8ff]">increment</span>() {"{\n"}
+        {"    "}
         <span className="text-[#79c0ff]">self</span>.total ={" "}
         <span className="text-[#79c0ff]">self</span>.total +{" "}
-        <span className="text-[#79c0ff]">1</span> {"}"}
-        {"\n  "}
+        <span className="text-[#79c0ff]">1</span>
+        {"\n  }\n\n  "}
         <span className="text-[#ff7b72] font-semibold">fn</span>{" "}
         <span className="text-[#d2a8ff]">get</span>() -&gt;{" "}
-        <span className="text-[#79c0ff]">int</span> {"{"}{" "}
+        <span className="text-[#79c0ff]">int</span> {"{\n"}
+        {"    "}
         <span className="text-[#ff7b72] font-semibold">return</span>{" "}
-        <span className="text-[#79c0ff]">self</span>.total {"}"}
-        {"\n}\n\n"}
+        <span className="text-[#79c0ff]">self</span>.total
+        {"\n  }\n}\n\n"}
         <span className="text-[#ff7b72] font-semibold">async</span>{" "}
         <span className="text-[#ff7b72] font-semibold">fn</span>{" "}
         <span className="text-[#d2a8ff]">main</span>() -&gt;{" "}
@@ -294,11 +288,7 @@ function TourCodeBlock({ tab }: { tab: TourTab }) {
         <span className="text-[#79c0ff]">Unit</span>&gt; {"{\n"}
         {"  "}
         <span className="text-[#ff7b72] font-semibold">let</span> c = Counter()
-        {"\n  "}c.<span className="text-[#d2a8ff]">increment</span>(){" "}
-        <span className="text-[#8b949e] italic">
-          {"// Detached fire-and-forget dispatch"}
-        </span>
-        {"\n  "}
+        {"\n  "}c.<span className="text-[#d2a8ff]">increment</span>(){"\n  "}
         <span className="text-[#ff7b72] font-semibold">let</span> n ={" "}
         <span className="text-[#ff7b72] font-semibold">await</span> c.
         <span className="text-[#d2a8ff]">get</span>(){"\n  "}
@@ -310,37 +300,27 @@ function TourCodeBlock({ tab }: { tab: TourTab }) {
 
   return (
     <code>
-      <span className="text-[#ff7b72] font-semibold">import</span> std.io{" "}
-      <span className="text-[#ff7b72] font-semibold">show</span> File, Path
-      {"\n"}
-      <span className="text-[#ff7b72] font-semibold">import</span> std.os{" "}
-      <span className="text-[#ff7b72] font-semibold">show</span> OS{"\n"}
-      <span className="text-[#ff7b72] font-semibold">import</span> std.process{" "}
-      <span className="text-[#ff7b72] font-semibold">as</span> process{"\n"}
-      <span className="text-[#ff7b72] font-semibold">import</span> domain{" "}
-      <span className="text-[#ff7b72] font-semibold">show</span> User,
-      UserConfig{"\n\n"}
+      <span className="text-[#ff7b72] font-semibold">import</span> std.http{" "}
+      <span className="text-[#ff7b72] font-semibold">show</span> fetch{"\n\n"}
       <span className="text-[#ff7b72] font-semibold">fn</span>{" "}
       <span className="text-[#d2a8ff]">main</span>() -&gt;{" "}
       <span className="text-[#79c0ff]">Result</span>&lt;
       <span className="text-[#79c0ff]">Unit</span>,{" "}
       <span className="text-[#79c0ff]">string</span>&gt; {"{\n"}
       {"  "}
-      <span className="text-[#ff7b72] font-semibold">let</span> out = process.
-      <span className="text-[#d2a8ff]">run</span>(
-      <span className="text-[#a5d6ff]">"uname -s"</span>)?{"\n  "}
-      <span className="text-[#ff7b72] font-semibold">let</span> logFile = Path.
-      <span className="text-[#d2a8ff]">join</span>(OS.
-      <span className="text-[#d2a8ff]">tempDir</span>(),{" "}
-      <span className="text-[#a5d6ff]">"pace.log"</span>){"\n  "}
-      <span className="text-[#ff7b72] font-semibold">let</span> _ = File.
-      <span className="text-[#d2a8ff]">writeText</span>(logFile, out.stdout)?
-      {"\n  "}
+      <span className="text-[#ff7b72] font-semibold">let</span> res ={" "}
+      <span className="text-[#d2a8ff]">fetch</span>(
+      {"\n    "}
+      <span className="text-[#a5d6ff]">"https://api.pacelang.dev/ping"</span>,
+      {"\n    "}method: <span className="text-[#a5d6ff]">"POST"</span>,
+      {"\n    "}body: {"{"}
+      <span className="text-[#a5d6ff]">"ok"</span>:{" "}
+      <span className="text-[#79c0ff]">true</span>
+      {"}\n  "}
+      )?{"\n  "}
       <span className="text-[#d2a8ff]">println</span>(
-      <span className="text-[#a5d6ff]">
-        {'"Arch ${OS.arch()} (${OS.cpus()} CPUs)"'}
-      </span>
-      ){"\n  "}
+      <span className="text-[#a5d6ff]">{'"Status: ${res.status}"'}</span>)
+      {"\n  "}
       <span className="text-[#ff7b72] font-semibold">return</span>{" "}
       <span className="text-[#d2a8ff]">ok</span>(){"\n}"}
     </code>
@@ -405,13 +385,14 @@ function Home() {
                 </Link>
 
                 <h1 className="text-balance font-bold leading-[1.1] tracking-tight text-foreground mt-6 text-4xl md:text-5xl xl:text-[clamp(2.3rem,3vw,3rem)]">
-                  The compiled systems language that feels like{" "}
-                  <span className="italic text-emerald-500">scripting.</span>
+                  A fast,{" "}
+                  <span className="italic text-emerald-500">natively compiled</span>{" "}
+                  language built for clarity.
                 </h1>
 
                 <p className="text-balance text-lg leading-[1.75] text-muted-foreground md:text-xl mt-6">
-                  A statically typed, natively compiled language built for
-                  clarity and predictable execution. Ship native binaries with{" "}
+                  Statically typed with predictable execution and standalone native
+                  binaries. Ship reliable software with{" "}
                   <span className="text-foreground font-medium">
                     zero GC pauses
                   </span>
@@ -421,7 +402,7 @@ function Home() {
                   </span>
                   , and{" "}
                   <span className="text-foreground font-medium">
-                    effortless C FFI
+                    direct C FFI
                   </span>
                   .
                 </p>
@@ -499,13 +480,14 @@ function Home() {
                   >
                     Benchmarks
                   </Link>
-                  <Link
-                    to="/docs/$"
-                    params={{ _splat: "comparisons" }}
+                  <a
+                    href="https://pkg.pacelang.dev"
+                    target="_blank"
+                    rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground hover:text-emerald-500 transition-colors underline underline-offset-4 decoration-border hover:decoration-emerald-500"
                   >
-                    Compare Languages
-                  </Link>
+                    Packages
+                  </a>
                   <a
                     href="https://github.com/pace-lang/pace"
                     target="_blank"
@@ -797,8 +779,7 @@ function Home() {
                 Native Speed Without Compromise
               </h2>
               <p className="mt-3 text-muted-foreground">
-                Measured directly against Rust, Zig, Go, Dart AOT, Java, and
-                Python on the exact same machine via{" "}
+                Measured directly on real hardware via{" "}
                 <code className="font-mono text-xs bg-muted px-1.5 py-0.5 rounded">
                   benchmarks/pace_bench.py
                 </code>
@@ -821,64 +802,47 @@ function Home() {
           </div>
         </section>
 
-        {/* How Pace Compares */}
+        {/* Language Architecture */}
         <section className="relative z-10 border-b border-border bg-muted/15">
           <div className="mx-auto w-full max-w-352 px-6 py-24 sm:px-8">
-            <div className="mx-auto max-w-3xl text-center mb-10">
+            <div className="mx-auto max-w-3xl text-center mb-12">
               <p className="text-sm font-semibold tracking-widest uppercase text-indigo-500">
                 Language Design
               </p>
               <h2 className="mt-2 font-bold text-3xl md:text-4xl tracking-tight text-foreground">
-                How Pace Compares
+                Built for Predictable Native Software
               </h2>
               <p className="mt-3 text-muted-foreground">
-                Clean scripting ergonomics paired with native zero-pause
-                performance.
+                Clean syntax, compile-time safety guarantees, and native C11 performance in one cohesive toolchain.
               </p>
             </div>
 
-            <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-sm">
-              <table className="w-full text-left border-collapse text-sm">
-                <thead>
-                  <tr className="border-b border-border bg-muted/50 text-xs font-mono uppercase text-muted-foreground">
-                    <th className="px-6 py-4">Capability</th>
-                    <th className="px-6 py-4 text-emerald-500">Pace v0.1.0</th>
-                    <th className="px-6 py-4">Rust</th>
-                    <th className="px-6 py-4">Go</th>
-                    <th className="px-6 py-4">Dart AOT</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border/60">
-                  {COMPARISON_ROWS.map((row) => (
-                    <tr key={row.feature} className="hover:bg-muted/20">
-                      <td className="px-6 py-4 font-medium text-foreground">
-                        {row.feature}
-                      </td>
-                      <td className="px-6 py-4 font-medium text-emerald-500">
-                        {row.pace}
-                      </td>
-                      <td className="px-6 py-4 text-muted-foreground">
-                        {row.rust}
-                      </td>
-                      <td className="px-6 py-4 text-muted-foreground">
-                        {row.go}
-                      </td>
-                      <td className="px-6 py-4 text-muted-foreground">
-                        {row.dart}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {PACE_PILLARS.map((pillar) => (
+                <div
+                  key={pillar.title}
+                  className="rounded-2xl border border-border bg-card p-6 shadow-sm space-y-2.5"
+                >
+                  <p className="text-xs font-mono uppercase tracking-wider text-muted-foreground">
+                    {pillar.title}
+                  </p>
+                  <h3 className="text-base font-semibold text-emerald-500">
+                    {pillar.spec}
+                  </h3>
+                  <p className="text-sm text-muted-foreground leading-relaxed">
+                    {pillar.detail}
+                  </p>
+                </div>
+              ))}
             </div>
 
-            <div className="mt-8 flex justify-center">
+            <div className="mt-10 flex justify-center">
               <Link
                 to="/docs/$"
-                params={{ _splat: "comparisons" }}
+                params={{ _splat: "" }}
                 className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-500 hover:underline"
               >
-                Explore Detailed Language Comparisons
+                Explore the Language Docs
                 <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
