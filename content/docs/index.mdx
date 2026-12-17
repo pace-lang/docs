@@ -3,7 +3,7 @@ title: Welcome to Pace
 description: A statically typed, natively compiled language that feels like scripting—with zero GC pauses, strict null safety, effortless C FFI, and an all-in-one toolchain.
 ---
 
-**Pace** (`v0.1.0` experimental) is a statically typed, natively compiled programming language built for everyday clarity and predictable native execution. You write clean, expressive code; Pace compiles it to a standalone native binary with **deterministic ARC** (no tracing GC pauses), **strict null and `Result` error handling**, **effortless C FFI**, and a **single-binary toolchain**.
+**Pace** (`v0.2.0`) is a statically typed, natively compiled programming language built for everyday clarity and predictable native execution. You write clean, expressive code; Pace compiles it to a standalone native binary with **deterministic ARC** (no tracing GC pauses), **strict null and `Result` error handling**, **effortless C FFI**, and a **single-binary toolchain**.
 
 ```pace title="hello.pace"
 fn greet(name: string, role: string? = null) -> string {
@@ -63,10 +63,10 @@ Modern languages usually force a trade-off between **developer ergonomics** and 
 Variables cannot be `null` unless you opt in with `T?`. Safe chaining (`?.`), null coalescing (`??`), `Result<T, E>` with `?` propagation, inline `catch`, and exhaustive `match` eliminate entire classes of runtime crashes before your binary ever runs.
 
 ### 2. Zero-Pause ARC + Escape Analysis
-Pace manages heap objects (`class`, `List<T>`, `Map<K, V>`, `Set<T>`, closures) deterministically with **Automatic Reference Counting (ARC)**—no tracing garbage collector, no stop-the-world pauses. Value `struct`s live inline on the stack, and Escape Analysis stack-promotes non-escaping primitive-only class instances (`v0.1.0` experimental; `weak` cycle breaking and full composite RC hardening are in progress).
+Pace manages heap objects (`class`, `List<T>`, `Map<K, V>`, `Set<T>`, closures) deterministically with **Automatic Reference Counting (ARC)**—no tracing garbage collector, no stop-the-world pauses. Value `struct`s live inline on the stack, and Escape Analysis stack-promotes non-escaping primitive-only class instances (`v0.2.0`).
 
 ### 3. Actors & Stackful Fibers
-`actor` types dispatch methods onto a POSIX worker thread pool (`async fn` / `await` runs on cooperative `64 KB` stackful fibers). Compile-time `Sendable` isolation and Windows actor support are planned for `v0.1.0` Milestone 2.
+`actor` types dispatch methods onto a POSIX worker thread pool (`async fn` / `await` runs on cooperative `64 KB` stackful fibers). Compile-time `Sendable` isolation and Windows actor support are planned post-`v0.2.0`.
 
 ---
 

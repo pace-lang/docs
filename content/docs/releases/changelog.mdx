@@ -19,7 +19,7 @@ Stabilization, performance, standard library completeness, Dart-style extension 
 
 ### Performance
 - **Runtime & Codegen:** Inlined `pace_sb_append` / `pace_sb_append_cstr_len` in `pace_runtime.h` and switched string interpolation/`print`/`pace_int_to_string` to stack-buffered 256-byte `PaceStringBuilder` + `pace_format_i64`.
-- **Compiler & Stdlib:** Deterministic `BTreeMap` module ordering, shared `tu_objs` object cache (~6.3× faster warm `std.json` builds), cached `rustls::ClientConfig`, `Map`-backed `HttpHeaders`, write coalescing ($\le 16\,\text{KB}$), and bounded-chunk socket writes.
+- **Compiler & Stdlib:** Deterministic `BTreeMap` module ordering, shared `tu_objs` object cache (~6.3× faster warm `std.json` builds), cached `rustls::ClientConfig`, `Map`-backed `HttpHeaders`, write coalescing (≤ 16 KB), and bounded-chunk socket writes.
 
 ### Changed
 - **Unified Brace Imports & Explicit `export` (Breaking):** Replaced `show`/`hide` with `import mod { A, B as C }` / `import mod { * }`, and made top-level declarations file-private by default (exposed via `export`).

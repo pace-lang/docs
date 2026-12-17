@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { createServerFn } from "@tanstack/react-start";
 import { HomeLayout } from "fumadocs-ui/layouts/home";
 import { ArrowRight, Rss } from "lucide-react";
 import { useState } from "react";
@@ -6,25 +7,53 @@ import { Badge } from "@/components/ui/badge";
 import { baseOptions } from "@/lib/layout.shared";
 import { blogSource } from "@/lib/source";
 
+interface BlogPostSummary {
+  url: string;
+  title: string;
+  description: string;
+  date: string | null;
+  tags: string[];
+}
+
+const loadBlogPosts = createServerFn({ method: "GET" }).handler(
+  async (): Promise<BlogPostSummary[]> => {
+    return [...blogSource.getPages()]
+      .sort((a, b) => {
+        const dateA = new Date((a.data as any).date ?? 0).getTime();
+        const dateB = new Date((b.data as any).date ?? 0).getTime();
+        return dateB - dateA;
+      })
+      .map((post) => {
+        const rawDate = (post.data as any).date;
+        const dateStr = rawDate
+          ? new Date(rawDate).toISOString()
+          : null;
+        return {
+          url: post.url,
+          title: post.data.title,
+          description: post.data.description ?? "",
+          date: dateStr,
+          tags: ((post.data as any).tags || []) as string[],
+        };
+      });
+  },
+);
+
 export const Route = createFileRoute("/blog/")({
+  loader: () => loadBlogPosts(),
   component: BlogIndex,
 });
 
 function BlogIndex() {
+  const posts = Route.useLoaderData();
   const [filter, setFilter] = useState<"Everything" | "Articles" | "Releases">(
     "Everything",
   );
 
-  const posts = [...blogSource.getPages()].sort((a, b) => {
-    const dateA = new Date((a.data as any).date ?? 0).getTime();
-    const dateB = new Date((b.data as any).date ?? 0).getTime();
-    return dateB - dateA;
-  });
-
   const filteredPosts = posts.filter((post) => {
     if (filter === "Everything") return true;
 
-    const tags = (post.data as any).tags || [];
+    const tags = post.tags;
     const isRelease = tags.some(
       (t: string) =>
         t.toLowerCase().includes("release") ||
@@ -67,11 +96,9 @@ function BlogIndex() {
                   <Badge variant="emerald" className="font-mono uppercase tracking-wider">
                     Latest
                   </Badge>
-                  {(featuredPost.data as any)?.date && (
+                  {featuredPost.date && (
                     <span>
-                      {new Date(
-                        (featuredPost.data as any).date,
-                      ).toLocaleDateString("en-US", {
+                      {new Date(featuredPost.date).toLocaleDateString("en-US", {
                         month: "short",
                         day: "numeric",
                         year: "numeric",
@@ -80,8 +107,8 @@ function BlogIndex() {
                   )}
                   <span className="hidden sm:inline">&middot;</span>
                   <span className="hidden sm:inline">
-                    {((featuredPost.data as any)?.tags || []).some(
-                      (t: string) => t.toLowerCase().includes("release"),
+                    {featuredPost.tags.some((t: string) =>
+                      t.toLowerCase().includes("release"),
                     )
                       ? "Release"
                       : "Article"}
@@ -89,11 +116,11 @@ function BlogIndex() {
                 </div>
 
                 <h2 className="text-3xl md:text-4xl font-bold mb-4 text-foreground tracking-tight leading-tight group-hover:text-emerald-500 transition-colors">
-                  {featuredPost.data.title}
+                  {featuredPost.title}
                 </h2>
 
                 <p className="text-base text-muted-foreground mb-8 leading-relaxed max-w-3xl">
-                  {featuredPost.data.description}
+                  {featuredPost.description}
                 </p>
 
                 <div className="flex items-center justify-between mt-auto text-sm text-muted-foreground">
@@ -136,10 +163,8 @@ function BlogIndex() {
             {filteredPosts.length > 0 ? (
               <div className="flex flex-col gap-12 w-full">
                 {filteredPosts.map((post) => {
-                  const date = (post.data as any)?.date
-                    ? new Date((post.data as any).date)
-                    : null;
-                  const tags = ((post.data as any)?.tags || []) as string[];
+                  const date = post.date ? new Date(post.date) : null;
+                  const tags = post.tags;
                   const isRelease = tags.some(
                     (t) =>
                       t.toLowerCase().includes("release") ||
@@ -170,14 +195,14 @@ function BlogIndex() {
                         </div>
                         <div className="flex items-center gap-2.5 mb-2">
                           <h3 className="text-xl font-bold text-foreground group-hover:text-emerald-500 transition-colors leading-tight">
-                            {post.data.title}
+                            {post.title}
                           </h3>
                           <Badge variant="outline" className="font-mono text-[11px] uppercase">
                             {isRelease ? "Release" : "Article"}
                           </Badge>
                         </div>
                         <p className="text-base text-muted-foreground mb-4 leading-relaxed">
-                          {post.data.description}
+                          {post.description}
                         </p>
                         <div className="text-sm text-muted-foreground">
                           Pace Team

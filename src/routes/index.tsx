@@ -347,8 +347,8 @@ function Home() {
 
   const installCommand =
     os === "linux"
-      ? "curl -fsSL https://raw.githubusercontent.com/pace-lang/pace/main/installer/install.sh | bash"
-      : "irm https://raw.githubusercontent.com/pace-lang/pace/main/installer/install.ps1 | iex";
+      ? "curl -fsSL https://pacelang.dev/install.sh | bash"
+      : "irm https://pacelang.dev/install.ps1 | iex";
 
   const activeTour = TOUR_TABS.find((t) => t.id === tourTab) ?? TOUR_TABS[0];
 
@@ -369,14 +369,14 @@ function Home() {
                 <Link
                   className="group inline-flex max-w-full items-center gap-2.5 rounded-full border border-border/80 bg-card/80 py-1 pl-1 pr-3.5 text-xs sm:text-sm leading-none text-muted-foreground backdrop-blur-sm hover:border-emerald-500/40 hover:bg-card transition-all"
                   to="/blog/$"
-                  params={{ _splat: "v0-1-0-release" }}
+                  params={{ _splat: "v0-2-0-release" }}
                 >
                   <Badge
                     variant="emerald"
                     className="shrink-0 gap-1.5 py-1 font-mono text-[0.72rem] tracking-tight"
                   >
                     <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                    v0.1.0
+                    v0.2.0
                   </Badge>
                   <span className="min-w-0 truncate font-medium text-foreground/90 group-hover:text-foreground transition-colors">
                     Announcement
@@ -596,7 +596,7 @@ function Home() {
                 Expressive Across Every Paradigm
               </h2>
               <p className="mt-4 text-balance text-muted-foreground text-lg">
-                Switch between examples to inspect real Pace v0.1.0 code—zero
+                Switch between examples to inspect real Pace v0.2.0 code—zero
                 boilerplate, strict compile-time safety, and native C
                 performance.
               </p>
@@ -1164,10 +1164,10 @@ function Home() {
                   <li>
                     <Link
                       to="/blog/$"
-                      params={{ _splat: "v0-1-0-release" }}
+                      params={{ _splat: "v0-2-0-release" }}
                       className="hover:text-foreground transition-colors"
                     >
-                      v0.1.0 Release
+                      v0.2.0 Release
                     </Link>
                   </li>
                   <li>
@@ -1194,7 +1194,7 @@ function Home() {
 
             <div className="mt-14 pt-6 border-t border-border/60 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-muted-foreground">
               <p>&copy; 2026 Pace Language Contributors. All rights reserved.</p>
-              <span className="font-mono text-muted-foreground/80">v0.1.0</span>
+              <span className="font-mono text-muted-foreground/80">v0.2.0</span>
             </div>
           </div>
         </footer>
