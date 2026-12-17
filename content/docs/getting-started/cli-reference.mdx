@@ -11,8 +11,8 @@ The `pace` CLI is an all-in-one toolchain. You do not need separate tools for fo
 | :--- | :--- | :--- |
 | `pace run [file]` | Compile (debug) and run immediately | `--release`, `-- <args...>` |
 | `pace build [file]` | Compile a standalone native binary into `build/` | `--release`, `--debug` |
-| `pace check [file]` | Type-check and validate null/error safety without linking | `--json`, `--watch` |
-| `pace test [filter]` | Run `test/*.pace` suites or `///` doc examples | `--doc`, `--fail-fast`, `-v`, `--release` |
+| `pace check [file]` | Type-check and validate null/error safety without linking | `--json`, `--watch`, `--locked`, `--frozen`, `--offline` |
+| `pace test [filter]` | Run `test/*.pace` suites or `///` doc examples | `--doc`, `--json`, `--fail-fast`, `-v`, `--release` |
 | `pace fmt [file]` | Format `.pace` files in place | `--stdout` |
 | `pace lint` | Check naming & style rules | — |
 | `pace new <name>` | Create a new app (`--lib` for a library) | `--lib` |

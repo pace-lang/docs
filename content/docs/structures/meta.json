@@ -1,4 +1,4 @@
 {
   "title": "Data Structures",
-  "pages": ["classes-and-traits", "structs", "enums-and-matching"]
+  "pages": ["classes-and-traits", "structs", "enums-and-matching", "extensions"]
 }

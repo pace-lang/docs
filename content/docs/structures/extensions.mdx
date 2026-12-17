@@ -1,0 +1,136 @@
+---
+title: Extension Blocks
+description: Import-scoped, static-dispatch extension methods and trait conformances on built-in, own, imported, and generic types.
+---
+
+Extension blocks let you add methods (and optional `with Trait` conformances) to existing types—including built-in types (`string`, `int`, `Bytes`), generic types (`List<T>`), your own `struct`/`class` types, and imported types—without modifying their original definitions.
+
+## Syntax & Visibility
+
+Pace uses explicit `export` for public items:
+
+- **`export extension Name on Type { ... }`** — Public, **import-scoped** extension. Other files get these methods when they import the module (`import my_mod` or `import my_mod { Name }`).
+- **`extension on Type { ... }`** (or `extension Name on Type` without `export`) — **File/module-private** extension for local helpers.
+
+```pace
+// Public extension (available when this module is imported)
+export extension StringHelpers on string {
+    fn shout() -> string {
+        return "${self}!"
+    }
+
+    static fn joinDash(a: string, b: string) -> string {
+        return "${a}-${b}"
+    }
+}
+
+// Private extension (only visible in this file)
+extension on int {
+    fn isEven() -> bool {
+        return self % 2 == 0
+    }
+}
+
+fn main() {
+    println("pace".shout())                       // "pace!"
+    println(StringHelpers.joinDash("v0", "2"))    // "v0-2"
+    println(4.isEven())                           // true
+}
+```
+
+> **Note:** Extension blocks cannot declare stored fields—only `fn`, `async fn`, and `static fn` methods.
+
+---
+
+## Generic Extensions
+
+You can parameterize an extension block over generic type parameters:
+
+```pace
+export extension ListHelpers<T> on List<T> {
+    fn firstOr(fallback: T) -> T {
+        if self.len > 0 {
+            return self[0]
+        }
+        return fallback
+    }
+}
+
+fn main() {
+    println([10, 20].firstOr(0))        // 10
+    println(["only"].firstOr("none"))   // "only"
+}
+```
+
+---
+
+## Trait Conformances (`with Trait`)
+
+Extensions can implement a `trait` for an existing type using `with`:
+
+```pace
+export trait Labelable {
+    fn label() -> string
+}
+
+export extension StringLabel on string with Labelable {
+    fn label() -> string {
+        return "str(${self})"
+    }
+}
+
+fn printLabel<T: Labelable>(item: T) -> Unit {
+    println(item.label())
+}
+
+fn main() {
+    printLabel<string>("ok") // "str(ok)"
+}
+```
+
+### Orphan Rule & Selective Imports
+- **Orphan rule:** An `extension ... on Type with Trait` block is only allowed if **either the `Trait` or the `Type`** is defined in the current package. This prevents conflicting trait implementations across third-party packages.
+- **Selective imports:** If you import a trait selectively (e.g. `import std.io { IntoBytes }`), any `with IntoBytes` extensions in `std.io` (`BytesIntoBytes`, `StringIntoBytes`) are automatically brought into scope for that trait.
+
+---
+
+## Precedence & Disambiguation
+
+1. **Inherent methods always win:** If a `struct` or `class` already defines `label()`, calling `x.label()` always resolves to the inherent method, never an extension.
+2. **Import-scoped & static dispatch:** Only extensions declared in the current module or imported via `import` are considered, and all calls compile to direct static function calls.
+3. **Explicit disambiguation:** If two imported extensions define the same method name on the same type, the compiler reports an ambiguity error. Disambiguate using the extension name as a wrapper:
+
+```pace
+extension ExtA on string {
+    fn tag() -> string => "A:${self}"
+}
+
+extension ExtB on string {
+    fn tag() -> string => "B:${self}"
+}
+
+fn main() {
+    println(ExtA("x").tag()) // "A:x"
+    println(ExtB("x").tag()) // "B:x"
+}
+```
+
+---
+
+## Async & Optional Chaining
+
+Extension methods support `async fn` (returning `Future<T>`) and optional chaining (`opt?.method()`):
+
+```pace
+extension on string {
+    async fn asyncShout() -> Future<string> {
+        return "${self}!"
+    }
+}
+
+async fn main() -> Future<Unit> {
+    let msg: string? = "pace"
+    println(msg?.asyncShout() != null)
+    println(await "hello".asyncShout())
+}
+```

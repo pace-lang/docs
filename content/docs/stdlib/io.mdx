@@ -96,3 +96,20 @@ println(path.dirname(full))                            // "/tmp/project"
 println(path.basename(full))                           // "main.pace"
 println(path.extname(full))                            // ".pace"
 ```
+
+## `IntoBytes` Trait & Extensions
+
+`std.io` exports `IntoBytes` along with `BytesIntoBytes` (`Bytes`) and `StringIntoBytes` (`string`) so generic functions can accept either `string` or `Bytes`:
+
+```pace
+import std.io { IntoBytes }
+
+fn byteCount<T: IntoBytes>(value: T) -> int {
+    return value.intoBytes().len
+}
+
+fn main() {
+    println(byteCount<string>("hello"))           // 5
+    println(byteCount<Bytes>(Bytes.fromString("ab"))) // 2
+}
+```

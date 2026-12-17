@@ -47,7 +47,12 @@ Always call `finishTests()` at the end of `main()` in a test file so the runner 
 | `pace test -v` / `--verbose` | Print captured `stdout` from passing tests (failing tests always print) |
 | `pace test --release` | Compile test binaries with release optimizations (`-O3`) |
 | `pace test -w` / `--watch` | Watch source/test files and re-run automatically on changes |
-| `pace test --doc` | Typecheck and execute ```` ```pace ```` code blocks inside `///` doc comments |
+| `pace test --doc` | Typecheck and execute ```` ```pace ```` code blocks inside `///` doc comments (use ```` ```pace,ignore ```` to skip a block) |
+| `pace test --json` | Emit structured JSON test results (`passed`, `failed`, `duration_ms`, `tests`) |
 | `pace test --all` | Recursively discover and run tests across subdirectories |
 | `pace test --locked` | Fail if `pace.lock` is missing or out of sync with `pace.toml` |
 | `pace test --frozen` / `--offline` | Run without network access (using cached dependencies only) |
+
+## Expected Diagnostics (`// expect-error:` & `// expect-warning:`)
+
+For negative compiler tests (such as files in `test/negative/`), add `// expect-error: <substring>` or `// expect-warning: <substring>` comments to declare expected diagnostics. `pace-lsp` automatically suppresses matching diagnostics in the editor so negative test files don't show false squiggles.
