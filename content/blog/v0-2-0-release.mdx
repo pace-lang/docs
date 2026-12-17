@@ -1,0 +1,94 @@
+---
+title: "Pace v0.2.0 Release"
+description: Pace v0.2.0 brings Dart-style extension blocks, unified brace imports and explicit export visibility, std.crypto, std.toml, std.uuid, streaming HTTP/SSE, major runtime & compile-cache speedups, and CLI/LSP polish.
+date: 2026-12-17
+tags: ["release", "v0.2.0", "extensions", "stdlib", "performance", "ffi", "lsp"]
+draft: false
+---
+
+Today we are releasing **Pace v0.2.0**, focused on **language ergonomics, standard library completeness, compiler/runtime performance, and toolchain reliability**.
+
+---
+
+## Install or Upgrade to Pace v0.2.0
+
+If you already have Pace installed:
+```bash
+pace upgrade
+```
+
+Or install fresh:
+
+**Linux & macOS:**
+```bash
+curl -fsSL https://pacelang.dev/install.sh | sh
+```
+
+**Windows (PowerShell):**
+```powershell
+irm https://pacelang.dev/install.ps1 | iex
+```
+
+---
+
+## Highlights in v0.2.0
+
+### 1. Dart-Style Extension Blocks (`extension Name on Type`)
+You can now add import-scoped, static-dispatch methods and `with Trait` conformances to built-in, own, imported, and generic types:
+
+```pace
+import std.io { IntoBytes }
+
+export extension StringHelpers on string {
+    fn shout() -> string {
+        return "${self}!"
+    }
+}
+
+export extension ListHelpers<T> on List<T> {
+    fn firstOr(fallback: T) -> T {
+        if self.len > 0 {
+            return self[0]
+        }
+        return fallback
+    }
+}
+
+fn byteCount<T: IntoBytes>(value: T) -> int {
+    return value.intoBytes().len
+}
+```
+
+- Inherent methods always take precedence; conflicting extensions are caught at compile time and disambiguated via `ExtName(x).method()`.
+- `with Trait` conformances follow the orphan rule, and `async fn` + optional chaining (`opt?.method()`) work out of the box.
+- `pace-lsp` supports dot-completion, hover, go-to-definition, and symbols for extension methods.
+
+### 2. Unified Brace Imports & Explicit `export` Visibility
+Top-level module declarations are now **file-private by default**, with `export` required to expose symbols across modules, and `show`/`hide` replaced by unified brace imports:
+
+```pace
+import std.io { Directory, File, IntoBytes }
+import my_pkg.math as m
+import other_pkg.utils { * }
+```
+
+### 3. Standard Library Additions (`std.crypto`, `std.toml`, `std.uuid`, Streaming HTTP)
+- **`std.crypto`:** `sha256`, `hmacSha256`, `pbkdf2Sha256`, `constantTimeEq`, and `randomBytes` backed by `ring` in `pace-rt`.
+- **`std.toml`:** Full TOML parser and encoder (`toml.parse`, `toml.read`, `toml.encode`, `toml.write`).
+- **`std.uuid` & `os.randomBytes`:** `Uuid.v4()`, `v7()`, `parse()`, and `fromBytes()` backed by the OS CSPRNG.
+- **`std.io.IntoBytes`:** `IntoBytes` trait with `BytesIntoBytes` and `StringIntoBytes` extensions.
+- **Networking & Streaming:** `Response.stream` / `Response.sse` with chunked transfer encoding, `CorsConfig` / `corsMiddleware`, `Request.bearerToken()`, `TlsStream` `Bytes` APIs + `TCP_NODELAY`, and RFC 6455 WebSocket `sendBytes` / fragmented message reassembly.
+
+### 4. Performance & Build Caching
+- **Shared `tu_objs` cache & deterministic `BTreeMap` module ordering:** Cuts warm `std.json` release compiles from `~1.2 s` to `192 ms` (~6.3× faster).
+- **Inlined `StringBuilder` fast path & stack-buffered interpolation:** Cuts `Object Churn Cache` (`200K Ops`) by ~30% and speeds up string concatenation and integer formatting.
+- **Persistent bounded cache:** Compiler, `pace run`, and `pace test` caches live under `dirs::cache_dir()/pace` with automatic LRU pruning.
+
+### 5. FFI, CLI & LSP Polish
+- **C FFI:** `extern "C" { ... }` blocks, `@cname("...")`, `sizeOf<T>()`, `alignOf<T>()`, `@cfg(os = "...")`, macOS `@link(framework: "...")`, and stack out-pointers (`.addr()`).
+- **CLI & Testing:** `pace test --json`, `--locked`/`--frozen`/`--offline` on `pace check`, parallelized `pace test --doc` with ```` ```pace,ignore ````, and automatic `std.test` finalization (no `finishTests()` boilerplate).
+- **LSP:** `typeDefinition`, `implementation`, `import` go-to-definition, multi-span `SecondaryLabel` diagnostics, and `// expect-error:` suppression for negative tests.
+
+---
+
+See the full [Changelog](/docs/releases/changelog) or grab the binaries on [Downloads](/docs/releases/downloads).

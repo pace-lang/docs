@@ -10,7 +10,7 @@ Every Pace package is configured by a `pace.toml` file at the project root.
 ```toml title="pace.toml"
 [package]
 name = "my_lib"
-version = "0.1.0"
+version = "0.2.0"
 description = "Fast helper utilities for Pace"
 license = "MIT"
 authors = ["Your Name <you@example.com>"]
@@ -19,14 +19,14 @@ homepage = "https://pacelang.dev"
 keywords = ["utils", "library", "pace"]
 
 [environment]
-sdk = ">=0.1.0"
+sdk = ">=0.2.0"
 
 [dependencies]
-http_client = "^0.1.0"
+http_client = "^0.2.0"
 local_helper = { path = "../local_helper" }
 
 [dev-dependencies]
-test_fixtures = "^0.1.0"
+test_fixtures = "^0.2.0"
 ```
 
 ## `[package]` Fields
@@ -48,7 +48,7 @@ test_fixtures = "^0.1.0"
 
 ## `[dependencies]` & `[dev-dependencies]`
 
-- **Registry SemVer dependency:** `pkg_name = "^0.1.0"` (supports `^`, `~`, `=`, `>=`, `<`, etc.).
+- **Registry SemVer dependency:** `pkg_name = "^0.2.0"` (supports `^`, `~`, `=`, `>=`, `<`, etc.).
 - **Local path dependency:** `local_lib = { path = "../local_lib" }` (great for monorepos and `example/` apps; **disallowed when publishing** to `pkg.pacelang.dev`).
 - **`[dev-dependencies]`:** Only used when running `pace test` or building tests; skipped when running `pace install --no-dev` and not required by downstream consumers.
 

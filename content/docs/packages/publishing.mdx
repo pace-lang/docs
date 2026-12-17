@@ -11,7 +11,7 @@ Before uploading, `pace publish` (and the registry API) enforces:
 
 1. **Valid `pace.toml`:** Valid package name (`[a-z][a-z0-9_]*`), valid SemVer `version`, valid `[environment].sdk`, and **no local `path` dependencies** in `[dependencies]` or `[dev-dependencies]`. The `pace.toml` inside the uploaded `.tar.gz` is also verified server-side to match the published name and version.
 2. **Entrypoint:** `src/lib.pace` or `src/main.pace` must exist and pass full typechecking.
-3. **`CHANGELOG.md`:** Must exist and contain a heading matching the version being published (e.g., `## [0.1.0]`).
+3. **`CHANGELOG.md`:** Must exist and contain a heading matching the version being published (e.g., `## [0.2.0]`).
 4. **Clean Git Tree:** Working tree must have no uncommitted changes (or pass `--allow-dirty`).
 5. **Recommended Metadata:** `README.md`, `LICENSE`, `description`, `license`, and `repository` (warnings are printed if missing or still set to placeholders).
 
@@ -57,7 +57,7 @@ In non-interactive CI environments, pass `-y` / `--yes` and set `PACE_TOKEN` (or
 ## Immutable Releases, Yanking & Discontinuing
 
 - **Packages cannot be deleted once published** so existing `pace.lock` files and builds never break and package names cannot be squatted.
-- **Yank a single version:** Run `pace yank my_pkg@0.1.0` (or toggle in package settings) to prevent new installs of a broken release, or `pace yank my_pkg@0.1.0 --undo` to restore it.
+- **Yank a single version:** Run `pace yank my_pkg@0.2.0` (or toggle in package settings) to prevent new installs of a broken release, or `pace yank my_pkg@0.2.0 --undo` to restore it.
 - **Discontinue a package:** Use **Discontinue Package** in package settings to yank all versions and block all new installs while keeping the package name reserved.
 
 ## OIDC Trusted Publishing (GitHub Actions)

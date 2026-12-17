@@ -5,6 +5,31 @@ description: Release notes and notable changes for the Pace programming language
 
 All notable changes to the **Pace** programming language and toolchain are documented here.
 
+## `v0.2.0` — 2026-12-17
+
+Stabilization, performance, standard library completeness, Dart-style extension blocks, and unified brace imports/`export` visibility.
+
+### Added
+- **Dart-Style Extension Blocks (`pace-ast`, `pace-parser`, `pace-fmt`, `pace-hir`, `pace-ty`, `pace-mir`, `pace-driver`, `pace-lsp`):** Added `[export] extension [Name] on <Type> [with <Trait>]` supporting import-scoped static dispatch on built-in, own, imported, and generic types (`List<T>`), `with Trait` conformances with orphan-rule enforcement, `async fn` and optional chaining (`opt?.method()`), `ExtName(x).method()` disambiguation, `static fn` methods, `pace doc` extraction, and `pace-lsp` completion/hover/goto/symbols.
+- **`IntoBytes` Trait & Extensions (`std.io`):** Added `IntoBytes` with `BytesIntoBytes` (`Bytes`) and `StringIntoBytes` (`string`) extensions.
+- **Cryptography, TOML & UUID (`std.crypto`, `std.toml`, `std.uuid`):** Added `std.crypto` (`sha256`, `hmacSha256`, `pbkdf2Sha256`, `constantTimeEq`, `randomBytes`), `std.toml` parser/encoder, and `std.uuid.Uuid` (`v4`, `v7`, `parse`, `fromBytes`) backed by `ring` in `pace-rt`.
+- **Streaming HTTP, TLS `Bytes` & WebSocket (`std.http`, `std.tls`, `std.ws`):** Added `StreamWriter` / `Response.stream` / `Response.sse` with chunked transfer encoding, `CorsConfig` / `corsMiddleware`, `Request.bearerToken()`, `TlsStream.sendBytes` / `recvBytes` / `setNoDelay`, and `WebSocket.sendBytes` / `WsMessage.bytes`.
+- **FFI & `unsafe` Ergonomics:** Added `extern "C" { ... }` blocks, `@cname("...")`, `sizeOf<T>()` / `alignOf<T>()`, `@cfg(os = "...")`, macOS `@link(framework: "...")`, stack out-pointers (`.addr()`), and `pace bindgen` polish.
+- **LSP & CLI Polish (`pace-lsp`, `pace-cli`, `pace-driver`):** Added `typeDefinition`, `implementation`, `import` go-to-definition, multi-span `SecondaryLabel` diagnostics, `pace test --json`, `--locked`/`--frozen`/`--offline` on `pace check`, parallelized `pace test --doc` with ```` ```pace,ignore ````, `// expect-error:` LSP suppression, and `packageVersion()`.
+
+### Performance
+- **Runtime & Codegen:** Inlined `pace_sb_append` / `pace_sb_append_cstr_len` in `pace_runtime.h` and switched string interpolation/`print`/`pace_int_to_string` to stack-buffered 256-byte `PaceStringBuilder` + `pace_format_i64`.
+- **Compiler & Stdlib:** Deterministic `BTreeMap` module ordering, shared `tu_objs` object cache (~6.3× faster warm `std.json` builds), cached `rustls::ClientConfig`, `Map`-backed `HttpHeaders`, write coalescing ($\le 16\,\text{KB}$), and bounded-chunk socket writes.
+
+### Changed
+- **Unified Brace Imports & Explicit `export` (Breaking):** Replaced `show`/`hide` with `import mod { A, B as C }` / `import mod { * }`, and made top-level declarations file-private by default (exposed via `export`).
+- **Persistent Bounded Cache & Auto `finishTests()`:** Moved compiler/run/test caches to `dirs::cache_dir()/pace` with LRU pruning, and auto-finalized `std.test` via `atexit`.
+
+### Fixed
+- **ARC, Concurrency & Windows MSVC:** Fixed statement-temporary ARC release, CFG-guarded `extra_releases`, parallel `pace test` cache races, WebSocket RFC 6455 compliance, TLS `close_notify` hang prevention, and guarded `__builtin_expect` (`PACE_UNLIKELY`) in `pace_runtime.h` for Windows `cl.exe`.
+
+---
+
 ## `v0.1.0` — 2026-12-14
 
 Initial public preview release of the **Pace** programming language, compiler, runtime, standard library, package manager, and editor tooling.
