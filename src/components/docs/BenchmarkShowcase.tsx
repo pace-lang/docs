@@ -134,22 +134,22 @@ const SUITES: BenchmarkSuite[] = [
     subtitle:
       "Contiguous UTF-8 buffer growth, copying, and mimalloc heap efficiency.",
     takeaway:
-      "Pace concatenates 10,000 chunks in 2.091 ms — faster than Dart (2.735 ms), Python (13.777 ms), and Java (20.242 ms).",
+      "Pace concatenates 10,000 chunks in 1.603 ms (1.698 ms p99) — virtually tied with Go (1.529 ms) and 1.85× faster than Dart (2.966 ms).",
     entries: [
-      { lang: "Zig", execMs: 0.522, rssMb: 18.03, compileMs: 14519.7 },
-      { lang: "Rust", execMs: 0.848, rssMb: 18.03, compileMs: 99.3 },
-      { lang: "Go", execMs: 1.461, rssMb: 18.03, compileMs: 138.1 },
+      { lang: "Zig", execMs: 0.518, rssMb: 17.8, compileMs: 15687.6 },
+      { lang: "Rust", execMs: 1.054, rssMb: 17.8, compileMs: 88.8 },
+      { lang: "Go", execMs: 1.529, rssMb: 17.8, compileMs: 144.4 },
       {
         lang: "Pace",
-        execMs: 2.091,
-        rssMb: 18.03,
-        compileMs: 122.5,
+        execMs: 1.603,
+        rssMb: 17.8,
+        compileMs: 138.5,
         highlight: true,
         note: "138.2 KB binary",
       },
-      { lang: "Dart AOT", execMs: 2.735, rssMb: 18.03, compileMs: 1417.1 },
-      { lang: "Python", execMs: 13.777, rssMb: 18.03, compileMs: null },
-      { lang: "Java", execMs: 20.242, rssMb: 38.2, compileMs: 515.8 },
+      { lang: "Dart AOT", execMs: 2.966, rssMb: 17.8, compileMs: 1603.9 },
+      { lang: "Python", execMs: 16.163, rssMb: 17.8, compileMs: null },
+      { lang: "Java", execMs: 21.789, rssMb: 37.88, compileMs: 564.5 },
     ],
   },
   {
