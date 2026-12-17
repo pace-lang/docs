@@ -7,15 +7,15 @@
       "name": "entity.name.function.decorator.pace"
     },
     {
-      "match": "\\b(let|const|var|fn|struct|class|trait|enum|type|static|if|else|while|for|loop|in|match|break|continue|return|is|as|with|dyn|extension|on|import|show|hide|export|spawn|actor|defer|weak|async|await|catch|extern|unsafe|private)\\b",
+      "match": "\\b(let|const|var|fn|struct|class|trait|enum|type|static|if|else|while|for|loop|in|match|break|continue|return|is|as|with|dyn|extension|on|import|export|spawn|actor|defer|weak|async|await|catch|extern|unsafe|private)\\b",
       "name": "keyword.control.pace"
     },
     {
-      "match": "\\b(ok|error|panic|assert|print|println|eprintln|sleep)\\b",
+      "match": "\\b(ok|error|panic|assert|print|println|eprintln|sleep|sizeOf|alignOf|packageVersion)\\b",
       "name": "support.function.builtin.pace"
     },
     {
-      "match": "\\b(int|float|bool|string|Int|Float|Bool|String|Any|Ptr|Unit|Never|List|Map|Set|Option|Result|Future|StringBuilder)\\b",
+      "match": "\\b(int|float|bool|string|Int|Float|Bool|String|Any|Ptr|CStr|Bytes|Unit|Never|List|Map|Set|Option|Result|Future|StringBuilder|i8|i16|i32|i64|u8|u16|u32|u64|f32|f64|int8|int16|int32|int64|uint8|uint16|uint32|uint64|float32|float64|c_int|c_uint|c_short|c_ushort|c_char|c_size|c_ssize)\\b",
       "name": "support.type.pace"
     },
     {
@@ -30,7 +30,7 @@
       }
     },
     {
-      "match": "\\b(true|false|null)\\b",
+      "match": "\\b(true|false|null|PACE_PKG_VERSION)\\b",
       "name": "constant.language.pace"
     },
     {
@@ -74,6 +74,10 @@
           "name": "constant.character.escape.pace"
         }
       ]
+    },
+    {
+      "match": "///.*",
+      "name": "comment.line.documentation.pace"
     },
     {
       "match": "//.*",

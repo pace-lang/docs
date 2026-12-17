@@ -1,3 +1,6 @@
+import { BenchmarkShowcase } from "@/components/docs/BenchmarkShowcase";
+import { Badge } from "@/components/ui/badge";
+import { baseOptions } from "@/lib/layout.shared";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { HomeLayout } from "fumadocs-ui/layouts/home";
 import {
@@ -12,9 +15,6 @@ import {
   Zap,
 } from "lucide-react";
 import { useState } from "react";
-import { BenchmarkShowcase } from "@/components/docs/BenchmarkShowcase";
-import { Badge } from "@/components/ui/badge";
-import { baseOptions } from "@/lib/layout.shared";
 
 export const Route = createFileRoute("/")({
   component: Home,
@@ -792,7 +792,7 @@ function Home() {
             <div className="mt-8 flex justify-center">
               <Link
                 to="/docs/$"
-                params={{ _splat: "benchmarks" }}
+                params={{ _splat: "guides/benchmarks" }}
                 className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-500 hover:underline"
               >
                 Read the Full Benchmark Report

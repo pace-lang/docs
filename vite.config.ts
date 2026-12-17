@@ -2,8 +2,11 @@ import fs from "node:fs";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import react from "@vitejs/plugin-react";
+import { createShikiHighlighter } from "fumadocs-core/highlight/shiki";
+import { rehypeCodeFromHighlighter } from "fumadocs-core/mdx-plugins/rehype-code.core";
 import { fumadocsMdx } from "fumadocs-mdx/vite";
 import { nitro } from "nitro/vite";
+import { createHighlighter } from "shiki";
 import { defineConfig } from "vite";
 
 const paceGrammar = JSON.parse(
@@ -18,13 +21,30 @@ export default defineConfig({
     fumadocsMdx({
       globalOptions: {
         mdxOptions: {
-          rehypeCodeOptions: {
-            themes: {
-              light: "github-light",
-              dark: "github-dark",
-            },
-            langs: [paceGrammar as any],
-          },
+          rehypeCodeOptions: false,
+          rehypePlugins: (plugins) => [
+            [
+              rehypeCodeFromHighlighter,
+              ({ transformers }: { transformers: any[] }) =>
+                createShikiHighlighter(
+                  () =>
+                    createHighlighter({
+                      themes: ["github-light", "github-dark"],
+                      langs: [paceGrammar as any],
+                    }),
+                  {
+                    themes: {
+                      light: "github-light",
+                      dark: "github-dark",
+                    },
+                    defaultColor: false,
+                    transformers,
+                  },
+                ),
+              { tokens: "html" },
+            ],
+            ...plugins,
+          ],
         },
       },
     }),

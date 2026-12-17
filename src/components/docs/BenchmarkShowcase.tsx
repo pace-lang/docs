@@ -34,22 +34,22 @@ const SUITES: BenchmarkSuite[] = [
     subtitle:
       "Small object construction, method dispatch, MIR Escape Analysis stack promotion, and ARC elision.",
     takeaway:
-      "Pace completes 1M class operations in 1.938 ms / 17.86 MB (128.1 KB binary) — matching Zig (1.933 ms) and ahead of Go (2.120 ms), Rust with black_box (3.211 ms), and Dart (3.375 ms).",
+      "Pace ranks #1 across all tested languages at 0.788 ms / 18.03 MB (128.1 KB binary) — ahead of Rust with black_box (1.464 ms), Zig (1.554 ms), Go (1.861 ms), and Dart (3.061 ms).",
     entries: [
-      { lang: "Zig", execMs: 1.933, rssMb: 17.86, compileMs: 15639.8 },
       {
-        lang: "Pace v0.1.0",
-        execMs: 1.938,
-        rssMb: 17.86,
-        compileMs: 105.5,
+        lang: "Pace",
+        execMs: 0.788,
+        rssMb: 18.03,
+        compileMs: 113.2,
         highlight: true,
         note: "128.1 KB binary",
       },
-      { lang: "Go", execMs: 2.12, rssMb: 17.86, compileMs: 42.9 },
-      { lang: "Rust", execMs: 3.211, rssMb: 17.86, compileMs: 124.3 },
-      { lang: "Dart AOT", execMs: 3.375, rssMb: 17.86, compileMs: 1341.2 },
-      { lang: "Java", execMs: 28.656, rssMb: 42.82, compileMs: 524.8 },
-      { lang: "Python", execMs: 149.929, rssMb: 17.86, compileMs: null },
+      { lang: "Rust", execMs: 1.464, rssMb: 18.03, compileMs: 65.9 },
+      { lang: "Zig", execMs: 1.554, rssMb: 18.03, compileMs: 13355.4 },
+      { lang: "Go", execMs: 1.861, rssMb: 18.03, compileMs: 110.8 },
+      { lang: "Dart AOT", execMs: 3.061, rssMb: 18.03, compileMs: 1379.3 },
+      { lang: "Java", execMs: 24.938, rssMb: 42.89, compileMs: 461.1 },
+      { lang: "Python", execMs: 161.863, rssMb: 18.03, compileMs: null },
     ],
   },
   {
@@ -59,22 +59,22 @@ const SUITES: BenchmarkSuite[] = [
     subtitle:
       "Deep recursive function call throughput, stack frame creation, and leaf returns.",
     takeaway:
-      "Pace ranks #1 across all tested languages at 17.075 ms (62.7 ms compile) — ahead of Zig (21.624 ms), Rust (27.163 ms), Go (42.352 ms), and Dart AOT (62.386 ms).",
+      "Pace ranks #1 across all tested languages at 15.920 ms (119.4 ms compile) — ahead of Rust (23.922 ms), Zig (24.340 ms), Go (46.943 ms), and Dart AOT (65.879 ms).",
     entries: [
       {
-        lang: "Pace v0.1.0",
-        execMs: 17.075,
-        rssMb: 17.86,
-        compileMs: 62.7,
+        lang: "Pace",
+        execMs: 15.92,
+        rssMb: 18.03,
+        compileMs: 119.4,
         highlight: true,
         note: "128.1 KB binary",
       },
-      { lang: "Zig", execMs: 21.624, rssMb: 17.86, compileMs: 15378.7 },
-      { lang: "Rust", execMs: 27.163, rssMb: 17.86, compileMs: 76.2 },
-      { lang: "Go", execMs: 42.352, rssMb: 17.86, compileMs: 44.0 },
-      { lang: "Java", execMs: 51.3, rssMb: 37.99, compileMs: 523.0 },
-      { lang: "Dart AOT", execMs: 62.386, rssMb: 17.86, compileMs: 1331.8 },
-      { lang: "Python", execMs: 857.106, rssMb: 17.86, compileMs: null },
+      { lang: "Rust", execMs: 23.922, rssMb: 18.03, compileMs: 69.2 },
+      { lang: "Zig", execMs: 24.34, rssMb: 18.03, compileMs: 13534.4 },
+      { lang: "Go", execMs: 46.943, rssMb: 18.03, compileMs: 125.4 },
+      { lang: "Java", execMs: 54.916, rssMb: 37.83, compileMs: 491.8 },
+      { lang: "Dart AOT", execMs: 65.879, rssMb: 18.03, compileMs: 1459.2 },
+      { lang: "Python", execMs: 962.282, rssMb: 18.03, compileMs: null },
     ],
   },
   {
@@ -84,22 +84,22 @@ const SUITES: BenchmarkSuite[] = [
     subtitle:
       "Open-addressing linear-probing hash table insertions and lookups (SplitMix64 / FNV-1a).",
     takeaway:
-      "Pace completes 10K insertions and 10K lookups in 3.958 ms — faster than Dart (4.722 ms), Python (14.752 ms), and Java (25.233 ms).",
+      "Pace completes 10K insertions and 10K lookups in 2.273 ms — faster than Go (2.713 ms), Dart (3.392 ms), Python (14.647 ms), and Java (23.616 ms).",
     entries: [
-      { lang: "Zig", execMs: 1.243, rssMb: 17.86, compileMs: 14551.9 },
-      { lang: "Rust", execMs: 2.321, rssMb: 17.86, compileMs: 275.6 },
-      { lang: "Go", execMs: 2.89, rssMb: 17.86, compileMs: 45.4 },
+      { lang: "Zig", execMs: 1.247, rssMb: 18.03, compileMs: 14481.9 },
+      { lang: "Rust", execMs: 1.689, rssMb: 18.03, compileMs: 197.1 },
       {
-        lang: "Pace v0.1.0",
-        execMs: 3.958,
-        rssMb: 17.86,
-        compileMs: 96.6,
+        lang: "Pace",
+        execMs: 2.273,
+        rssMb: 18.03,
+        compileMs: 106.6,
         highlight: true,
         note: "128.1 KB binary",
       },
-      { lang: "Dart AOT", execMs: 4.722, rssMb: 17.86, compileMs: 1351.3 },
-      { lang: "Python", execMs: 14.752, rssMb: 17.86, compileMs: null },
-      { lang: "Java", execMs: 25.233, rssMb: 39.91, compileMs: 567.9 },
+      { lang: "Go", execMs: 2.713, rssMb: 18.03, compileMs: 131.6 },
+      { lang: "Dart AOT", execMs: 3.392, rssMb: 18.03, compileMs: 1492.5 },
+      { lang: "Python", execMs: 14.647, rssMb: 18.03, compileMs: null },
+      { lang: "Java", execMs: 23.616, rssMb: 39.92, compileMs: 539.4 },
     ],
   },
   {
@@ -109,22 +109,22 @@ const SUITES: BenchmarkSuite[] = [
     subtitle:
       "Process spawn, minimal runtime initialization (lazy actor pool), and clean exit.",
     takeaway:
-      "1.193 ms cold startup (76.6 ms compile, 128.1 KB binary) — matching Rust (1.176 ms) and 2× faster than Go (2.378 ms).",
+      "0.919 ms cold startup (123.3 ms compile, 128.1 KB binary) — close to Rust (0.801 ms) and 1.5× faster than Go (1.352 ms).",
     entries: [
-      { lang: "Zig", execMs: 0.759, rssMb: 17.98, compileMs: 206.7 },
-      { lang: "Rust", execMs: 1.176, rssMb: 17.98, compileMs: 86.3 },
+      { lang: "Zig", execMs: 0.452, rssMb: 18.03, compileMs: 154.2 },
+      { lang: "Rust", execMs: 0.801, rssMb: 18.03, compileMs: 64.5 },
       {
-        lang: "Pace v0.1.0",
-        execMs: 1.193,
-        rssMb: 17.98,
-        compileMs: 76.6,
+        lang: "Pace",
+        execMs: 0.919,
+        rssMb: 18.03,
+        compileMs: 123.3,
         highlight: true,
         note: "128.1 KB binary",
       },
-      { lang: "Go", execMs: 2.378, rssMb: 17.98, compileMs: 46.7 },
-      { lang: "Dart AOT", execMs: 4.86, rssMb: 17.98, compileMs: 2153.7 },
-      { lang: "Python", execMs: 23.059, rssMb: 17.98, compileMs: null },
-      { lang: "Java", execMs: 34.689, rssMb: 37.23, compileMs: 729.4 },
+      { lang: "Go", execMs: 1.352, rssMb: 18.03, compileMs: 91.8 },
+      { lang: "Dart AOT", execMs: 2.854, rssMb: 18.03, compileMs: 1420.8 },
+      { lang: "Python", execMs: 13.549, rssMb: 18.03, compileMs: null },
+      { lang: "Java", execMs: 18.236, rssMb: 37.48, compileMs: 467.2 },
     ],
   },
   {
@@ -134,22 +134,22 @@ const SUITES: BenchmarkSuite[] = [
     subtitle:
       "Contiguous UTF-8 buffer growth, copying, and mimalloc heap efficiency.",
     takeaway:
-      "Pace concatenates 10,000 chunks in 2.488 ms — faster than Go (3.368 ms), Dart (3.373 ms), Python, and Java.",
+      "Pace concatenates 10,000 chunks in 2.091 ms — faster than Dart (2.735 ms), Python (13.777 ms), and Java (20.242 ms).",
     entries: [
-      { lang: "Zig", execMs: 0.569, rssMb: 17.98, compileMs: 15415.9 },
-      { lang: "Rust", execMs: 1.793, rssMb: 17.98, compileMs: 142.8 },
+      { lang: "Zig", execMs: 0.522, rssMb: 18.03, compileMs: 14519.7 },
+      { lang: "Rust", execMs: 0.848, rssMb: 18.03, compileMs: 99.3 },
+      { lang: "Go", execMs: 1.461, rssMb: 18.03, compileMs: 138.1 },
       {
-        lang: "Pace v0.1.0",
-        execMs: 2.488,
-        rssMb: 17.98,
-        compileMs: 102.8,
+        lang: "Pace",
+        execMs: 2.091,
+        rssMb: 18.03,
+        compileMs: 122.5,
         highlight: true,
         note: "138.2 KB binary",
       },
-      { lang: "Go", execMs: 3.368, rssMb: 17.98, compileMs: 80.4 },
-      { lang: "Dart AOT", execMs: 3.373, rssMb: 17.98, compileMs: 1345.2 },
-      { lang: "Python", execMs: 13.584, rssMb: 17.98, compileMs: null },
-      { lang: "Java", execMs: 20.53, rssMb: 38.2, compileMs: 551.1 },
+      { lang: "Dart AOT", execMs: 2.735, rssMb: 18.03, compileMs: 1417.1 },
+      { lang: "Python", execMs: 13.777, rssMb: 18.03, compileMs: null },
+      { lang: "Java", execMs: 20.242, rssMb: 38.2, compileMs: 515.8 },
     ],
   },
   {
@@ -159,20 +159,20 @@ const SUITES: BenchmarkSuite[] = [
     subtitle:
       "Multi-threaded actor worker pool dispatching 100,000 tasks across 8 workers vs Rust threads, Go goroutines, Dart Isolates, and Java VirtualThreads.",
     takeaway:
-      "Pace v0.1.0 finishes in 3.948 ms (144.1 KB binary, 247.6 ms compile) — 3.0x faster than Dart Isolates (11.843 ms) and 18.6x faster than Java VirtualThreads.",
+      "Pace finishes in 1.943 ms (144.1 KB binary, 273.9 ms compile) — 2.8× faster than Dart Isolates (5.357 ms) and 16.9× faster than Java VirtualThreads.",
     entries: [
-      { lang: "Rust", execMs: 2.729, rssMb: 17.86, compileMs: 516.5 },
-      { lang: "Go", execMs: 3.317, rssMb: 17.86, compileMs: 82.1 },
+      { lang: "Go", execMs: 1.419, rssMb: 18.03, compileMs: 391.8 },
+      { lang: "Rust", execMs: 1.799, rssMb: 18.03, compileMs: 747.4 },
       {
-        lang: "Pace v0.1.0",
-        execMs: 3.948,
-        rssMb: 17.86,
-        compileMs: 247.6,
+        lang: "Pace",
+        execMs: 1.943,
+        rssMb: 18.03,
+        compileMs: 273.9,
         highlight: true,
         note: "144.1 KB binary",
       },
-      { lang: "Dart AOT", execMs: 11.843, rssMb: 17.86, compileMs: 2536.2 },
-      { lang: "Java", execMs: 73.47, rssMb: 42.35, compileMs: 1016.9 },
+      { lang: "Dart AOT", execMs: 5.357, rssMb: 18.03, compileMs: 1648.6 },
+      { lang: "Java", execMs: 32.92, rssMb: 42.1, compileMs: 562.0 },
     ],
   },
 ];
@@ -245,7 +245,7 @@ export function BenchmarkShowcase() {
             </p>
           </div>
           <span className="shrink-0 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-            Lower is better · Median of 10 runs
+            Lower is better · Median of 5 runs
           </span>
         </div>
 
@@ -349,8 +349,8 @@ export function BenchmarkShowcase() {
         </div>
         <p className="mt-3 mb-0 text-[11px] font-mono text-muted-foreground">
           AMD Ryzen 7 7730U · 15 GiB RAM · Linux x86_64 · GCC -O3 (Pace), rustc
-          1.100.0, zig 0.17.1, go 1.27.4, Dart 3.14.0, Java 27.0.1, Python
-          3.15.2
+          1.100.1, zig 0.17.1, go 1.27.4, Dart 3.14.3, Java 27.0.1, Python
+          3.15.3
         </p>
       </div>
     </div>

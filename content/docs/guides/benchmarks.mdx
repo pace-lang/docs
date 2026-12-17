@@ -1,6 +1,6 @@
 ---
 title: Benchmarks & Performance
-description: Multi-language native benchmarks comparing Pace v0.1.0 against Rust, Zig, Go, Dart AOT, Java, and Python across real-world workloads and baseline microbenchmarks.
+description: Multi-language native benchmarks comparing Pace against Rust, Zig, Go, Dart AOT, Java, and Python across real-world workloads and baseline microbenchmarks.
 ---
 
 Pace is engineered for predictable native performance with fast developer compile times and small standalone binaries. Every figure below is measured directly on identical hardware using the open-source harness in `pace/benchmarks/pace_bench.py` with output verification enabled.
@@ -17,7 +17,7 @@ Pace is engineered for predictable native performance with fast developer compil
 - **OS**: Linux `x86_64`
 - **Methodology**: 2 warmup runs with exact `expected_output` verification followed by 5 timed runs (`pace_bench.py --warmups 2 --iterations 5 --clean`); medians reported for wall-clock execution time, peak resident set size (`ru_maxrss`), binary size, and compile latency.
 - **Toolchains Tested**:
-  - **Pace**: `pace 0.1.0` (C11 backend via GCC `-O3`, `mimalloc` allocator)
+  - **Pace**: `pace 0.2.0-dev` (C11 backend via GCC `-O3`, `mimalloc` allocator)
   - **Rust**: `rustc 1.100.1` (`-O`, LLVM backend)
   - **Zig**: `zig 0.17.1` (`-O ReleaseFast`)
   - **Go**: `go1.27.4` (`linux/amd64`)
@@ -27,28 +27,28 @@ Pace is engineered for predictable native performance with fast developer compil
 
 ---
 
-## Real-World Workloads (`v0.1.0`)
+## Real-World Workloads
 
-| Workload | Pace v0.1.0 | Go 1.27 | Rust 1.100 | Dart 3.14 AOT | Java 27 | Python 3.15 | Pace Binary |
+| Workload | Pace | Go 1.27 | Rust 1.100 | Dart 3.14 AOT | Java 27 | Python 3.15 | Pace Binary |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Actor Fanout (`8 × 12.5K = 100K`)** | **3.948 ms** | 3.317 ms | 2.729 ms | 11.843 ms | 73.470 ms | — | **144.1 KB** |
-| **SQLite C FFI (`10K inserts + query`)** | **7.220 ms** | — | — | 13.631 ms | — | 34.661 ms | **146.8 KB** |
-| **CLI Log Grep (`2.3 MB / 30K lines`)** | **6.604 ms** | 8.402 ms | 5.016 ms | 23.062 ms | — | 27.110 ms | **150.8 KB** |
-| **JSON 1MB Pipeline (`3,168 records`)** | **16.109 ms** | 21.602 ms | — | 29.642 ms | — | 51.978 ms | **267.9 KB** |
-| **HTTP JSON Server (`400 req / 16 conc`)** | **205.093 ms** | 387.204 ms | — | 386.398 ms | — | — | — |
-| **Object Churn Cache (`200K ops / 2048 cap`)** | **111.540 ms** | 52.850 ms | 52.879 ms | 51.259 ms | 151.376 ms | 152.914 ms | **146.6 KB** |
+| **Actor Fanout (`8 × 12.5K = 100K`)** | **1.943 ms** | 1.419 ms | 1.799 ms | 5.357 ms | 32.920 ms | — | **144.1 KB** |
+| **SQLite C FFI (`10K inserts + query`)** | **6.246 ms** | — | — | 10.941 ms | — | 28.637 ms | **146.8 KB** |
+| **CLI Log Grep (`2.3 MB / 30K lines`)** | **4.888 ms** | 6.523 ms | 4.041 ms | 20.100 ms | — | 24.162 ms | **150.8 KB** |
+| **JSON 1MB Pipeline (`3,168 records`)** | **8.340 ms** | 12.121 ms | — | 15.208 ms | — | 29.685 ms | **268.0 KB** |
+| **HTTP JSON Server (`400 req / 16 conc`)** | **152.919 ms** | 177.303 ms | — | 182.190 ms | — | — | — |
+| **Object Churn Cache (`200K ops / 2048 cap`)** | **37.656 ms** | 26.582 ms | 30.053 ms | 42.414 ms | 92.877 ms | 93.866 ms | **146.6 KB** |
 
 ---
 
 ## Baseline Microbenchmarks (Reference)
 
-| Workload | Pace v0.1.0 | Rust | Zig | Go | Dart AOT | Java | Python |
+| Workload | Pace | Rust | Zig | Go | Dart AOT | Java | Python |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Classes (`N=1M`)** | **1.938 ms** | 3.211 ms | 1.933 ms | 2.120 ms | 3.375 ms | 28.656 ms | 149.929 ms |
-| **Fibonacci (`fib(35)`)** | **17.075 ms** | 27.163 ms | 21.624 ms | 42.352 ms | 62.386 ms | 51.300 ms | 857.106 ms |
-| **Hash Maps (`N=10K`)** | **3.958 ms** | 2.321 ms | 1.243 ms | 2.890 ms | 4.722 ms | 25.233 ms | 14.752 ms |
-| **Cold Startup** | **1.193 ms** | 1.176 ms | 0.759 ms | 2.378 ms | 4.860 ms | 34.689 ms | 23.059 ms |
-| **String Concat (`N=10K`)** | **2.488 ms** | 1.793 ms | 0.569 ms | 3.368 ms | 3.373 ms | 20.530 ms | 13.584 ms |
+| **Classes (`N=1M`)** | **0.788 ms** | 1.464 ms | 1.554 ms | 1.861 ms | 3.061 ms | 24.938 ms | 161.863 ms |
+| **Fibonacci (`fib(35)`)** | **15.920 ms** | 23.922 ms | 24.340 ms | 46.943 ms | 65.879 ms | 54.916 ms | 962.282 ms |
+| **Hash Maps (`N=10K`)** | **2.273 ms** | 1.689 ms | 1.247 ms | 2.713 ms | 3.392 ms | 23.616 ms | 14.647 ms |
+| **Cold Startup** | **0.919 ms** | 0.801 ms | 0.452 ms | 1.352 ms | 2.854 ms | 18.236 ms | 13.549 ms |
+| **String Concat (`N=10K`)** | **2.091 ms** | 0.848 ms | 0.522 ms | 1.461 ms | 2.735 ms | 20.242 ms | 13.777 ms |
 
 ---
 
@@ -61,19 +61,19 @@ Pace is engineered for predictable native performance with fast developer compil
 > - **Tight Loops (`N=10M`)**: Simple arithmetic loops can be aggressively folded or unrolled by the host C compiler (`gcc`/`clang -O3`).
 
 ### 1. Stack Promotion & ARC Elision (`Classes`)
-With **Escape Analysis** (`StackInstantiate` + ARC elision), **Method Devirtualization**, **`@inline`**, **`CopyPropagator`**, **`TreeShaker`**, and **in-place heap initialization**, non-escaping primitive-only classes complete in **1.938 ms / 17.86 MB RSS** (`128.1 KB` binary, `105.5 ms` compile).
+With **Escape Analysis** (`StackInstantiate` + ARC elision), **Method Devirtualization**, **`@inline`**, **`CopyPropagator`**, **`TreeShaker`**, and **in-place heap initialization**, non-escaping primitive-only classes complete in **0.788 ms / 18.03 MB RSS** (`128.1 KB` binary, `113.2 ms` compile).
 
 ### 2. Actor Worker Pool & Fiber Runtime (`Actor Fanout`)
-In `runtime/src/concurrency.c`, Pace v0.1.0 uses:
+In `runtime/src/concurrency.c`, Pace uses:
 - On-demand `ucontext_t` allocation for stackful fibers (`pace_spawn_fiber` / `pace_sleep` with 64 KB fiber stacks).
 - Batch mailbox draining inside worker threads.
 - Detached dispatch (`pace_send_actor_message_detached`) for fire-and-forget `void` actor calls without allocating future synchronization handles.
 - Direct zero-envelope dispatch for single-`self` actor calls.
 
-As a result, `Actor Fanout (8 workers × 12.5K tasks)` completes in **3.948 ms** (`144.1 KB` binary) — **3.0× faster than Dart Isolates** (`11.843 ms`).
+As a result, `Actor Fanout (8 workers × 12.5K tasks)` completes in **1.943 ms** (`144.1 KB` binary) — **2.8× faster than Dart Isolates** (`5.357 ms`) and **16.9× faster than Java VirtualThreads** (`32.920 ms`).
 
-### 3. Fast Edit-Compile-Run Loop (~63–106 ms Release Compile)
-While `-O ReleaseFast` in Zig took **14.5–15.6 seconds** and Dart AOT took **1.3–2.5 seconds**, Pace compiled optimized `-O3` native binaries in **62.7–105.5 ms** for core workloads — and `pace run` / `pace test` debug builds run even faster via `-O0 -pipe` and content-addressed binary caching.
+### 3. Fast Edit-Compile-Run Loop (~107–151 ms Release Compile)
+While `-O ReleaseFast` in Zig took **13.4–14.5 seconds** and Dart AOT took **1.4–1.6 seconds**, Pace compiled optimized `-O3` native binaries in **106.6–150.8 ms** for core workloads — and `pace run` / `pace test` debug builds run even faster via `-O0 -pipe` and content-addressed binary caching.
 
 ## Reproduce Locally
 
