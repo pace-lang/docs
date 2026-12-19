@@ -1,0 +1,90 @@
+---
+title: std.toml
+description: Parse, inspect, construct, and encode TOML documents with TomlValue and TomlKind.
+---
+
+`std.toml` provides a pure-Pace TOML parser, dynamic `TomlValue` DOM, and encoder. It re-exports `std.toml.value`, `std.toml.parser`, and `std.toml.encode`.
+
+```pace
+import std.toml as toml
+import std.toml show TomlValue
+
+fn main() -> Result<Unit, string> {
+    let raw = """
+[package]
+name = "my_app"
+version = "0.1.0"
+edition = 2026
+"""
+    let doc = toml.parse(raw)?
+    let name = doc.getPath("package.name")?.asString() ?? "unknown"
+    println("Package: ${name}")
+
+    doc.setPath("package.license", TomlValue.str("MIT"))?
+    let encoded = toml.encode(doc)
+    println(encoded)
+    return ok()
+}
+```
+
+## Parsing & Encoding
+
+| Function | Description |
+| :--- | :--- |
+| `parse(raw: string) -> Result<TomlValue, string>` | Parses a TOML string into a root `TomlValue` table |
+| `read(path: string) -> Result<TomlValue, string>` | Reads a TOML file from `path` and parses it into a root `TomlValue` table |
+| `encode(val: TomlValue) -> string` | Serializes a `TomlValue` (typically a root table) into a formatted TOML string |
+| `write(path: string, val: TomlValue) -> Result<Unit, string>` | Serializes `val` as TOML and writes it to `path` |
+
+Supported syntax includes bare and quoted keys, dotted keys, basic/literal/multiline strings with escapes, integers (decimal, `0x`, `0o`, `0b`, underscores), floats (`inf`, `nan`, scientific notation), booleans, arrays, inline tables, standard `[table]` headers, `[[array_of_tables]]` headers, and `#` comments.
+
+## `TomlKind`
+
+```pace
+export enum TomlKind {
+    Table
+    Array
+    String
+    Int
+    Float
+    Bool
+}
+```
+
+## `TomlValue`
+
+### Constructors
+
+| Method | Description |
+| :--- | :--- |
+| `TomlValue.table() -> TomlValue` | Creates an empty TOML table |
+| `TomlValue.array(items: List<TomlValue> = []) -> TomlValue` | Creates a TOML array from `items` |
+| `TomlValue.str(v: string) -> TomlValue` | Creates a TOML string value |
+| `TomlValue.integer(v: int) -> TomlValue` | Creates a TOML integer value |
+| `TomlValue.flt(v: float) -> TomlValue` | Creates a TOML floating-point value |
+| `TomlValue.boolean(v: bool) -> TomlValue` | Creates a TOML boolean value |
+
+### Type Checks & Conversions
+
+| Method | Description |
+| :--- | :--- |
+| `kindType() -> TomlKind` | Returns the `TomlKind` of this value |
+| `isTable() -> bool` / `isArray() -> bool` / `isString() -> bool` / `isInt() -> bool` / `isFloat() -> bool` / `isBool() -> bool` | Checks the value's kind |
+| `asString() -> string?` | Returns the underlying string or `null` |
+| `asInt() -> int?` | Returns the underlying integer or `null` |
+| `asFloat() -> float?` | Returns the underlying float (converting `Int` to `float` if needed) or `null` |
+| `asBool() -> bool?` | Returns the underlying boolean or `null` |
+| `asArray() -> List<TomlValue>?` | Returns the underlying array or `null` |
+| `asTable() -> Map<string, TomlValue>?` | Returns the underlying table map or `null` |
+
+### Table Access & Mutation
+
+| Method | Description |
+| :--- | :--- |
+| `get(key: string) -> TomlValue?` | Returns the value for `key` if present on this table |
+| `has(key: string) -> bool` | Returns `true` if this table contains `key` |
+| `set(key: string, val: TomlValue) -> Result<Unit, string>` | Sets `key` to `val`, preserving insertion order |
+| `remove(key: string) -> bool` | Removes `key` from this table if present |
+| `keys() -> List<string>` | Returns the ordered keys of this table |
+| `getPath(path: string) -> TomlValue?` | Looks up a dotted path such as `"package.version"` |
+| `setPath(path: string, val: TomlValue) -> Result<Unit, string>` | Sets a dotted path, creating intermediate tables as needed |

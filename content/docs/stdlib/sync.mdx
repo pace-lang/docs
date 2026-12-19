@@ -1,0 +1,64 @@
+---
+title: std.sync
+description: Fiber-aware Channel<T> queues and structured concurrency TaskGroup<T>.
+---
+
+`std.sync` provides fiber-aware synchronization and structured concurrency primitives: `Channel<T>` for bounded or unbounded FIFO message passing, and `TaskGroup<T>` for managing groups of `Future<T>` tasks.
+
+```pace
+import std.sync show Channel, TaskGroup
+
+async fn main() {
+    let ch = Channel<int>(4)
+    ch.trySend(10)
+    ch.trySend(20)
+    ch.close()
+
+    while true {
+        let item = await ch.recv()
+        if item == null {
+            break
+        }
+        println("Got: ${item}")
+    }
+
+    let group = TaskGroup<int>()
+    group.spawn(() => 21 * 2)
+    group.spawn(() => 100 - 1)
+    let results = await group.waitAll()
+    println("Results: ${results}")
+}
+```
+
+## `Channel<T>`
+
+Fiber-aware bounded or unbounded FIFO channel. Pass `capacity <= 0` (the default) for an unbounded channel, or a positive `capacity` for bounded backpressure.
+
+| Method | Description |
+| :--- | :--- |
+| `Channel<T>(capacity: int = 0)` | Creates a new channel (`0` = unbounded, `> 0` = bounded capacity) |
+| `len() -> int` | Returns the number of items currently buffered |
+| `isEmpty() -> bool` | Returns `true` if no items are currently buffered |
+| `isFull() -> bool` | Returns `true` if bounded and the buffer is currently full |
+| `isClosed() -> bool` | Returns `true` if `close()` has been called |
+| `close() -> Unit` | Closes the channel; subsequent sends fail and receivers drain remaining items before seeing `null` |
+| `trySend(value: T) -> Result<Unit, string>` | Enqueues `value` without yielding; fails if closed or full |
+| `tryRecv() -> T?` | Dequeues the next item without yielding, or returns `null` if empty |
+| `async send(value: T) -> Future<Result<Unit, string>>` | Sends `value`, yielding the current fiber if bounded and full; fails if closed |
+| `async recv() -> Future<T?>` | Receives the next item, yielding while empty and open; returns `null` once closed and drained |
+| `drain() -> List<T>` | Drains all currently buffered items in FIFO order without yielding |
+
+## `TaskGroup<T>`
+
+Structured concurrency group tracking `Future<T>` child tasks.
+
+| Method | Description |
+| :--- | :--- |
+| `TaskGroup<T>()` | Creates an empty task group |
+| `add(task: Future<T>) -> Unit` | Registers an existing `Future<T>` task with the group |
+| `spawn(work: () -> T) -> Unit` | Spawns a closure as a fiber task and registers it with the group |
+| `len() -> int` | Returns the number of registered tasks |
+| `isEmpty() -> bool` | Returns `true` if no tasks are currently registered |
+| `async waitAll() -> Future<List<T>>` | Awaits all registered tasks in registration order, clears the group, and returns their results |
+| `async join() -> Future<Unit>` | Awaits all registered tasks, discards their results, and clears the group |
+| `clear() -> Unit` | Drops references to all registered tasks without awaiting them |

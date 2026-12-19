@@ -1,0 +1,58 @@
+---
+title: std.crypto
+description: SHA-256 hashing, HMAC-SHA256, PBKDF2-HMAC-SHA256, constant-time comparison, and CSPRNG random bytes.
+---
+
+`std.crypto` provides cryptographic primitives backed by `ring` via the runtime: SHA-256 hashing, HMAC-SHA256 message authentication, PBKDF2-HMAC-SHA256 key derivation, constant-time equality checks, and cryptographically secure random byte generation.
+
+```pace
+import std.crypto as crypto
+
+fn main() -> Result<Unit, string> {
+    let digest = crypto.sha256Text("hello pace")
+    println("SHA-256: ${digest}")
+
+    let key = Bytes.fromString("super-secret-key")
+    let payload = Bytes.fromString("important message")
+    let mac = crypto.hmacSha256(key, payload)
+    let valid = crypto.hmacSha256Verify(key, payload, mac)
+    println("HMAC valid: ${valid}")
+
+    let salt = crypto.randomBytes(16)?
+    let derived = crypto.pbkdf2Sha256(Bytes.fromString("password"), salt, 100000, 32)?
+    println("Derived key bytes: ${derived.len}")
+    return ok()
+}
+```
+
+## API Reference
+
+### Hashing
+
+| Function | Description |
+| :--- | :--- |
+| `sha256(data: Bytes) -> Bytes` | Computes the 32-byte SHA-256 digest of `data` |
+| `sha256Hex(data: Bytes) -> string` | Computes the lowercase hex-encoded SHA-256 digest of `data` |
+| `sha256Text(text: string) -> string` | Computes the lowercase hex-encoded SHA-256 digest of UTF-8 string `text` |
+
+### Message Authentication (HMAC)
+
+| Function | Description |
+| :--- | :--- |
+| `hmacSha256(key: Bytes, data: Bytes) -> Bytes` | Computes the 32-byte HMAC-SHA256 authentication tag for `data` under `key` |
+| `hmacSha256Hex(key: Bytes, data: Bytes) -> string` | Computes the lowercase hex-encoded HMAC-SHA256 tag for `data` under `key` |
+| `hmacSha256Verify(key: Bytes, data: Bytes, expectedMac: Bytes) -> bool` | Verifies in constant time that `expectedMac` matches `hmacSha256(key, data)` |
+
+### Key Derivation
+
+| Function | Description |
+| :--- | :--- |
+| `pbkdf2Sha256(password: Bytes, salt: Bytes, iterations: int, outLen: int = 32) -> Result<Bytes, string>` | Derives `outLen` bytes using PBKDF2-HMAC-SHA256 |
+
+### Constant-Time Comparison & Randomness
+
+| Function | Description |
+| :--- | :--- |
+| `constantTimeEq(a: Bytes, b: Bytes) -> bool` | Compares two `Bytes` buffers in constant time to prevent timing side-channels |
+| `constantTimeEqStr(a: string, b: string) -> bool` | Compares two strings in constant time to prevent timing side-channels |
+| `randomBytes(len: int) -> Result<Bytes, string>` | Generates `len` cryptographically secure random bytes from the OS CSPRNG |

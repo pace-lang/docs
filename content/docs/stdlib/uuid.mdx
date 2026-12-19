@@ -1,0 +1,45 @@
+---
+title: std.uuid
+description: RFC 9562 / RFC 4122 128-bit UUID generation (v4, v7), parsing, and formatting.
+---
+
+`std.uuid` provides the `Uuid` class for generating, parsing, inspecting, and formatting RFC 9562 / RFC 4122 128-bit UUIDs.
+
+```pace
+import std.uuid show Uuid
+
+fn main() -> Result<Unit, string> {
+    let id = Uuid.v4()?
+    println("v4: ${id.toString()} (version ${id.version()})")
+
+    let ordered = Uuid.v7()?
+    println("v7: ${ordered.toString()} (version ${ordered.version()})")
+
+    let parsed = Uuid.parse(id.toString())?
+    println("Matches: ${id.equals(parsed)}")
+    return ok()
+}
+```
+
+## `Uuid` API Reference
+
+### Static Constructors & Parsing
+
+| Method | Description |
+| :--- | :--- |
+| `Uuid.v4() -> Result<Uuid, string>` | Generates a random UUIDv4 using the OS CSPRNG |
+| `Uuid.v7() -> Result<Uuid, string>` | Generates a time-ordered UUIDv7 (48-bit Unix millisecond timestamp + 74 random bits) |
+| `Uuid.nil() -> Uuid` | Returns the nil UUID (`00000000-0000-0000-0000-000000000000`) |
+| `Uuid.max() -> Uuid` | Returns the max UUID (`ffffffff-ffff-ffff-ffff-ffffffffffff`) |
+| `Uuid.fromBytes(bytes: Bytes) -> Result<Uuid, string>` | Creates a `Uuid` from a 16-byte `Bytes` buffer |
+| `Uuid.parse(raw: string) -> Result<Uuid, string>` | Parses a canonical `8-4-4-4-12` string, 32-character hex string, or braced `{...}` format |
+
+### Instance Methods
+
+| Method | Description |
+| :--- | :--- |
+| `toString() -> string` | Formats the UUID as a lowercase canonical `8-4-4-4-12` string |
+| `toBytes() -> Bytes` | Returns a 16-byte `Bytes` copy of this UUID |
+| `version() -> int` | Returns the 4-bit UUID version nibble (e.g. `4`, `7`, or `0` for nil) |
+| `isNil() -> bool` | Returns `true` if all 16 bytes are zero |
+| `equals(other: Uuid) -> bool` | Returns `true` if `other` has identical bytes |
