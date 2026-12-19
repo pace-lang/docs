@@ -24,22 +24,22 @@ type TourTab = "oop" | "safety" | "actors" | "modules";
 
 const HIGHLIGHTS = [
   {
-    metric: "3.95 ms",
+    metric: "1.73 ms",
     label: "Actor Fanout (100K)",
-    sub: "8 workers, 144.1 KB binary",
+    sub: "8 workers, 140.1 KB binary",
   },
   {
-    metric: "7.22 ms",
+    metric: "7.63 ms",
     label: "SQLite C FFI (10K)",
     sub: "Zero-overhead native C FFI",
   },
   {
-    metric: "16.11 ms",
+    metric: "8.96 ms",
     label: "JSON 1MB Pipeline",
     sub: "3,168 UTF-8 records parsed",
   },
   {
-    metric: "~63–106 ms",
+    metric: "~109–192 ms",
     label: "Release Compile",
     sub: "Native C11 (-O3) + mimalloc",
   },
