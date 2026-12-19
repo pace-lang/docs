@@ -141,6 +141,32 @@ let display = nickname ?? "Anonymous"
 
 ---
 
+## Tuples `(A, B)` & Destructuring
+
+Tuples group two or more values of potentially different types without declaring a named `struct`. Access elements by zero-based index (`.0`, `.1`, …) or unpack them with `let` / `var` destructuring (use `_` to discard unused elements):
+
+```pace
+fn divmod(a: int, b: int) -> (int, int) {
+    return (a / b, a % b)
+}
+
+let pair = (42, "pace")
+let typed: (int, string, bool) = (7, "ok", true)
+println("${pair.0}, ${pair.1}, ${typed.2}")
+
+// Destructuring with let, var, and wildcard discard
+let (q, r) = divmod(17, 5)
+var (_, count) = ("ignored", 10)
+count += 5
+
+// Structural equality, optionals, and collections work out of the box
+assert((1, "a") == (1, "a"))
+let maybePair: (int, string)? = (99, "ok")
+let items: List<(int, string)> = [(1, "one"), (2, "two")]
+```
+
+---
+
 ## Lexical Basics & Keywords
 
 Pace supports single-line `//`, doc `///`, and multi-line `/* ... */` comments, without mandatory semicolons.

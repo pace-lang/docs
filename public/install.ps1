@@ -1,4 +1,4 @@
-﻿[CmdletBinding()]
+[CmdletBinding()]
 param(
     [switch]$Interactive,
     [switch]$Uninstall
@@ -50,7 +50,7 @@ if ($Arch -eq "ARM64") {
 
 # Fetch latest release version
 Write-Host "-> Detecting latest version..." -ForegroundColor Gray
-$LatestRelease = "v0.2.0"
+$LatestRelease = "v0.3.0"
 try {
     $ApiResponse = Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/releases/latest" -UseBasicParsing
     $LatestRelease = $ApiResponse.tag_name

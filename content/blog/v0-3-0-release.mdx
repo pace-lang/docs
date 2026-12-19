@@ -1,0 +1,185 @@
+---
+title: "Pace v0.3.0"
+description: Pace v0.3.0 brings tuples and destructuring, compile-time @derive(Eq, Json, ToString), structured concurrency with std.sync, thread-per-core fiber reactors, std.mem.Arena, unboxed optionals, stack-promoted closures, and fast dev C toolchains.
+date: 2026-12-19
+tags: ["release", "v0.3.0", "tuples", "derive", "concurrency", "arena", "performance"]
+draft: false
+---
+
+**Pace v0.3.0 is out.** This release delivers some of the most requested language features—**tuples & destructuring**, **compile-time `@derive`**, and **generic methods on non-generic types**—alongside **structured concurrency (`std.sync`)**, **thread-per-core fiber reactors**, **`std.mem.Arena`**, and a wave of compiler and runtime optimizations that eliminate allocations across hot paths.
+
+### At a glance
+
+- **1.733 ms** Actor Fanout (`8 × 12.5K = 100K` tasks, `140.1 KB` binary) — ahead of Rust (`1.866 ms`) and **3.1× faster than Dart Isolates**
+- **1.161 ms** Classes (`N=1M`) via escape-analysis stack promotion
+- **8.959 ms** JSON 1MB pipeline (`3,168` records) and **159.347 ms** HTTP JSON Server (`400 req / 16 conc`)
+- **109–192 ms** optimized `-O3` release compiles — plus faster dev links with `clang` + `mold`/`lld`
+
+---
+
+## Install or Upgrade
+
+```bash
+pace upgrade
+```
+
+Or install fresh:
+
+**Linux & macOS:**
+```bash
+curl -fsSL https://pacelang.dev/install.sh | sh
+```
+
+**Windows (PowerShell):**
+```powershell
+irm https://pacelang.dev/install.ps1 | iex
+```
+
+---
+
+## Tuples `(A, B)` & Destructuring
+
+Return multiple values from functions without defining throwaway structs. Access fields with `.0`, `.1`, … or unpack them directly with `let`, `var`, and `_` wildcards:
+
+```pace
+fn divmod(a: int, b: int) -> (int, int) {
+    return (a / b, a % b)
+}
+
+let (q, r) = divmod(17, 5)
+var (_, count) = ("ignored", 10)
+count += 5
+
+let pair: (int, string) = (42, "pace")
+let maybePair: (int, string)? = (99, "ok")
+let items: List<(int, string)> = [(1, "one"), (2, "two")]
+assert((1, "a") == (1, "a"))
+```
+
+Tuples lower to canonical synthetic structs (`__Tuple_{sig}`), so structural `==`, optionals, and collections work out of the box—with zero extra codegen complexity.
+
+---
+
+## Compile-Time Derives (`@derive(Eq, Json, ToString)`)
+
+Eliminate boilerplate on `struct` and `enum` types. `@derive` expands right after HIR lowering, generating `equals()`, `toString()`, `toJson() -> Any`, and `static fn fromJson(raw: Any) -> Result<Self, string>`:
+
+```pace
+import std.json as json
+
+@derive(Eq, Json, ToString)
+struct Address {
+    let city: string
+    let zip: int
+}
+
+@derive(Eq, Json, ToString)
+struct User {
+    @json
+    let name: string
+    let age: int
+    let address: Address
+}
+
+@derive(Eq, Json, ToString)
+enum Status {
+    Ok
+    Err(code: int, msg: string)
+}
+
+let u = User(name: "Aniket", age: 25, address: Address(city: "Pune", zip: 411001))
+let encoded = json.encode(u.toJson())
+let decoded = User.fromJson(json.decode(encoded)!)!
+assert(u.equals(decoded))
+```
+
+Nested `@derive(Json)` types, `@json(rename: "...")` / `@json(skip)` attributes, and externally tagged enums all work automatically, and any hand-written method overrides the derived version.
+
+---
+
+## Structured Concurrency (`std.sync`)
+
+Pace v0.3.0 introduces `std.sync` with two core primitives backed by cross-platform OS mutexes in `pace-rt`:
+
+- **`Channel<T>`** — bounded or unbounded FIFO queue with `trySend`, `tryRecv`, `drain`, `close`, and fiber-yielding `async fn send`/`recv` with backpressure.
+- **`TaskGroup<T>`** — collect and await concurrent futures with `add`, `spawn`, `waitAll`, `join`, and `clear`.
+
+```pace
+import std.sync { Channel, TaskGroup }
+
+async fn work(x: int) -> Future<int> {
+    pace_fiber_yield_ms(2)
+    return x * 2
+}
+
+async fn main() -> Future<Unit> {
+    let ch = Channel<int>(2)
+    let _ = await ch.send(42)
+    let item = await ch.recv()
+    ch.close()
+
+    let group = TaskGroup<int>()
+    group.add(work(5))
+    group.add(work(10))
+    group.spawn(() -> int => 7 * 3)
+    let results = await group.waitAll() // [10, 20, 21]
+}
+```
+
+---
+
+## Thread-per-Core Fiber Reactors & `SO_REUSEPORT`
+
+The event reactor (`epoll` on Linux, `kqueue` on macOS, IOCP on Windows) now lives in a thread-local `PaceReactorState` per worker thread, with `owner` tracking so actor and blocking workers always wake the owning reactor.
+
+Both `TcpListener.bind` and `HttpServerConfig` now support `reusePort` and `workers`—when `workers > 1`, `HttpServer.serve()` automatically dispatches across independent worker reactors with zero shared ready-queue contention.
+
+Under the hood, the reactor also gets:
+- **Assembly fiber context switching** (`pace_ctx_swap` / `pace_ctx_make`) on `x86_64` and `aarch64`, removing `rt_sigprocmask` syscalls on every yield/resume.
+- **Persistent `EPOLLET` epoll** with O(1) `fd` hash indexing, exact-deadline sleep (no `10 ms` idle cap), `accept4`, and async `getaddrinfo()` DNS offload.
+- **Native C HTTP/1.1 head parsing** (`pace_http_parse_head` / `pace_http_scan_meta`) eliminating per-request string splitting and casing allocations.
+
+---
+
+## `std.mem.Arena` Bump Allocator
+
+When you need fast, deterministic, request- or frame-scoped allocation—parsers, compilers, game loops—`std.mem.Arena` wraps a pure-C chained-block bump allocator with O(1) `reset()`:
+
+```pace
+import std.mem { Arena }
+
+let arena = Arena(256)
+unsafe {
+    let p = Ptr<int>.cast(arena.alloc(sizeOf<int>(), alignOf<int>()))
+    p.write(123456)
+}
+arena.reset() // O(1) reset, retains backing blocks
+arena.free()  // also runs automatically on deinit()
+```
+
+---
+
+## Faster Codegen & Fewer Allocations
+
+A series of compiler and runtime optimizations landed together in `v0.3.0`:
+
+- **Unboxed & niche-optimized optionals:** `Result?` (`is_ok == -1`) and `Enum?` (`tag == -1`) use zero extra tag bytes, `Struct?` is stored inline, `Bool?` uses pointer niches inside containers, and `Int?`/`Float?` avoid per-element heap boxing in `List` and `Map`.
+- **Stack-promoted closures & boxes:** `EscapeAnalyzer` now promotes non-escaping `MakeClosure` + environment pairs and `BoxNew` cells directly onto the stack.
+- **Single-threaded non-atomic ARC:** `async` programs without `actor`s or multi-worker reactors automatically compile to inline non-atomic retain/release fast paths.
+- **Lazy collections & zero-copy socket reads:** Empty `List`, `Map`, `Set`, and `Bytes` defer backing allocation until first insert, and `pace_net_recv` reads through an 8 KB stack buffer instead of allocating temporaries.
+
+See the full methodology and comparisons on [Benchmarks](/docs/guides/benchmarks).
+
+---
+
+## Developer Experience & Hardening
+
+- **Fast dev C toolchain:** `pace run` and `pace test` now prefer `clang` with `mold` / `lld` (`-fuse-ld=*`) on Unix dev builds, while respecting `CC`, `PACE_CC` (including `tcc`), and keeping `cc` for `--release`.
+- **Generic methods on non-generic types:** Classes, structs, and actors now support method-level generic parameters with call-site inference and direct dispatch.
+- **Strict `pace.toml` & `[tool.*]`:** Unknown top-level keys and sections are rejected while custom tool config lives cleanly under `[tool.<name>]`.
+- **Working `pace run --watch` for servers:** Long-lived servers now run concurrently with the watcher and are killed/restarted cleanly on save.
+- **Runtime & compiler fixes:** Fixed actor `init` `PaceFiber` leaks, `PaceResult` container boxing leaks, extension default parameters, `dyn Trait` dispatch for builtin extensions, tree-shaking `trait_impls` pruning, TLS handshake timeouts, zero-size virtual file reads (`/proc/...`), and actor-worker fiber synchronization.
+
+---
+
+Read the complete item-by-item [Changelog](/docs/releases/changelog) or grab binaries on [Downloads](/docs/releases/downloads).
