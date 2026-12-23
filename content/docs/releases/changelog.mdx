@@ -5,6 +5,33 @@ description: Release notes and notable changes for the Pace programming language
 
 All notable changes to the **Pace** programming language and toolchain are documented here.
 
+## `v0.4.0` — 2026-12-23
+
+First self-hosting milestones (`pace-lexer`, `pace-ast`, `pace-parser`, `pace-fmt`), fixed-size inline arrays `[T; N]`, layout attributes (`@packed`, `@align(N)`, `@repr(C)` enums), multi-channel `select`, zero-copy `std.slice`, vectored I/O, Windows assembly fiber context switching, global CLI installs, and a pure-Pace benchmark runner.
+
+### Added
+- **Self-Hosted Toolchain (`selfhost/`):** Added pure-Pace `pace-lexer` (128,887 tokens, 0 diffs across 162 files), `pace-ast` & `pace-parser` (1,210 top-level declarations, 0 diffs across 185 files), and `pace-fmt` (127/127 files idempotent, `--check` and in-place formatting).
+- **Pure-Pace Benchmark Runner (`benchmarks/pace_bench`):** Ported `pace_bench.py` to modular pure Pace (`[[bin]] pace-bench`) with IQR/stddev/CV% noise detection and `--compare` regression reporting.
+- **Fixed-Size Inline Arrays `[T; N]`:** Value-type `struct PaceArr_<sig> { <elem> data[<n>]; }` with bounds-checked indexing, `.len`/`.isEmpty`/`.isNotEmpty`, `sizeOf`/`alignOf`, and `memcmp` equality.
+- **Layout Attributes (`@packed`, `@align(N)`, `@repr(C)` enums):** Validated in `pace-ty` and emitted for MSVC and GCC/Clang backends.
+- **Global CLI Binary Installer & `[[bin]]` Targets (`pace-pkg`, `pace-cli`):** Added `[[bin]]` manifest entries, `pace install -g` / `--path` / `--list`, `pace uninstall`, and external `pace-<cmd>` subcommand forwarding via `~/.pace/bin/` and `PATH`.
+- **Tuple & Range Patterns + Hashable Tuple Keys:** Nested `let`/`var` destructuring, `match` tuple & range patterns (`0..=9`, `80..90`), and `Map`/`Set` tuple keys via `PaceKeyOps`.
+- **Multi-Channel `select` & Event-Driven Wakeups (`std.sync`, `pace-rt`):** Added `PaceNotify` wait queues, `selectRecv`/`selectSend`/`select(cases, timeoutMs)`, cooperative `TaskGroup` cancellation, and fiber-aware `std.time.sleep()` / `yieldMs()` / `sleepAsync()`.
+- **Standard Library Additions:** Zero-copy `std.slice` (`StringSlice`/`ByteSlice`), `std.signal`, `TlsStream.upgrade` (StartTLS), vectored I/O (`sendmsg`/`WSASend`), deep structural `Any` equality, modular `std.io` (`withOpen`, `Directory.walkAll`/`walkExt`/`createTemp`/`withTempDir`), unified path engine & `require*` helpers in `std.json` & `std.toml`, and `std.cli`/`std.os`/`std.process`/`std.path` helpers.
+- **Tooling:** Parameter-name inlay hints (range-filtered) in `pace-lsp` and line-width-aware wrapping (`DEFAULT_MAX_LINE_WIDTH = 100`) in `pace-fmt`.
+
+### Performance
+- **Windows Fast Fiber Context Swap (`pace-rt`):** Native `x86_64` and `ARM64` assembly `pace_ctx_swap` for MSVC and MinGW/Clang-GNU with guarded stacks and fiber-context pooling.
+- **Fast Strings & Collection Reserve APIs (`pace-rt`):** `pace_alloc_uninit()`, immortal short-string singletons (`""`, `"true"`, `"false"`, `"0"`–`"99"`), `memchr`-accelerated scanning, `pace_{list,map,set}_reserve()`, and `withCapacity` hot paths in `std.sync` and `std.http`.
+
+### Removed
+- Replaced the redundant `sha1` crate in `pace-rt` with `ring::digest::SHA1_FOR_LEGACY_USE_ONLY`.
+- Removed legacy duplicate module-level JSON constructor aliases in favor of `JsonValue.of*` / `json.object()` / `json.array()` / `json.nullValue()`.
+
+### Fixed
+- **Security & Hardening:** Rejected bare `\r`/`\n`/`NUL`, duplicate `Content-Length`, and conflicting `Transfer-Encoding: chunked` + `Content-Length` headers in HTTP parsing (RFC 9112); added `DEFAULT_MAX_JSON_SIZE` (16 MiB) bounds in `std.json`; guarded `PaceArena` against `size_t` overflow; replaced `strerror()` with thread-safe helpers; fixed Windows `pace_net_init_once()` race; clamped `poll()`/`WSAPoll()` timeouts; checked `pthread_mutex_init` return values.
+- **Compiler & Runtime:** Package-relative `@link` resolution, deferred generic body checking across modules, cross-module generic template scoping, module-scoped type resolution in MIR, missing ARC retains on tuple elements, cross-block borrow RC elision, `export import` extension visibility, generic `withCapacity()` lowering, C trigraph escaping in string literals, `build/tu_objs` LRU pruning, 8 MB Tokio worker stack in debug builds, and `validate_publish_sdk` before publishing.
+
 ## `v0.3.0` — 2026-12-19
 
 Tuples & destructuring, compile-time `@derive`, `std.mem.Arena`, structured concurrency (`std.sync`), thread-per-core fiber reactors, major ARC/optional/closure optimizations, and fast dev C toolchains.

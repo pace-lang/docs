@@ -7,7 +7,7 @@ Pace compiles to C11 and links directly against native system or third-party C l
 
 ## Linking & Declaring `extern fn`
 
-Use `@link(...)` to specify libraries (`-l<name>`, `-L<dir>`, `pkg-config:<pkg>`, `-framework <Name>`) and `@header(...)` to include C headers:
+Use `@link(...)` to specify libraries (`-l<name>`, `-L<dir>`, `pkg-config:<pkg>`, `-framework <Name>`, or relative archive/library paths resolved against the declaring file and its enclosing `pace.toml` package root) and `@header(...)` to include C headers:
 
 ```pace
 @link("pkg-config:sqlite3")
@@ -23,9 +23,9 @@ Use Pace's exact-width and C ABI scalar types to match C signatures cleanly acro
 - **Fixed-width integers & floats:** `i8`, `i16`, `i32`, `i64`, `u8`, `u16`, `u32`, `u64`, `f32`, `f64`
 - **C ABI types:** `c_char`, `c_schar`, `c_uchar`, `c_short`, `c_ushort`, `c_int`, `c_uint`, `c_long`, `c_ulong`, `c_longlong`, `c_ulonglong`, `c_size`, `c_ssize`, `c_ptrdiff`
 
-## `@repr(C)` Structs
+## Layout Attributes (`@repr(C)`, `@packed`, `@align(N)`)
 
-Structs passed to or returned from `extern fn` must be annotated with `@repr(C)` so their memory layout matches the platform C ABI:
+Structs and enums passed to or returned from `extern fn` can declare explicit C ABI layouts:
 
 ```pace
 @repr(C)
@@ -33,7 +33,30 @@ struct Point {
     let x: c_int
     let y: c_int
 }
+
+@packed
+struct PacketHeader {
+    let version: u8
+    let flags: u8
+    let length: u16
+}
+
+@repr(C)
+@align(16)
+struct Vec4 {
+    let data: [f32; 4]
+}
+
+@repr(C)
+enum FfiTag {
+    None
+    Code(c_int)
+}
 ```
+
+- **`@packed`**: Removes struct padding (FFI-safe non-empty struct; emits `#pragma pack(push, 1)` / `__attribute__((packed))`).
+- **`@align(N)`**: Sets minimum alignment where `N` is a positive power-of-two integer literal (emits `__declspec(align(N))` / `__attribute__((aligned(N)))`).
+- **`@repr(C)` on enums**: Requires a non-empty enum with FFI-safe variant fields and uses an `int32_t tag`.
 
 ## `unsafe` Blocks & Typed `Ptr<T>`
 

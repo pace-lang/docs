@@ -22,6 +22,10 @@ println("Stopwatch: ${sw.elapsedMs()}ms")
 
 ## API Reference
 
-- **Clocks & Sleep**: `now()`, `nowSeconds()`, `monotonicMs()`, `sleep(ms)`, `sleepDuration(d)`, `elapsed(startMs)`
+- **Clocks & Sleep**:
+  - `now()`, `nowSeconds()`, `monotonicMs()`, `elapsed(startMs)`
+  - `sleep(ms)` / `sleepDuration(d)` — Fiber-aware: yields via the reactor when called inside an `async fn` fiber instead of blocking the worker thread
+  - `yieldMs(ms)` — Yields the current fiber for `ms` milliseconds
+  - `async sleepAsync(ms) -> Future<Unit>` — Cooperative async sleep returning a `Future<Unit>`
 - **`Duration`**: `fromMs`, `fromSeconds`, `fromMinutes`, `fromHours`, `fromDays`, `inMs`, `inSeconds`, `inMinutes`, `inHours`, `inDays`, `add`, `sub`, `mul`, `div`, `abs`, `compareTo`, `isNegative`, `isZero`, `toString`
 - **`Stopwatch`**: `startNew()`, `start()`, `stop()`, `reset()`, `elapsedMs()`, `elapsed()`

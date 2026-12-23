@@ -89,7 +89,8 @@ fn pingUdp() -> Result<Unit, string> {
 
 - **DNS**: `resolve(host: string) -> Result<List<string>, string>`
 - **`TcpListener`**: `bind(host, port)`, `accept(timeoutMs = -1)`, `localPort()`, `close()`
-- **`TcpStream`**: `connect(host, port, timeoutMs = 10000)`, `send(data)`, `sendAll(data)`, `sendBytes(bytes)`, `sendAllBytes(bytes)`, `recv(maxBytes, timeoutMs = 10000)`, `recvBytes(maxBytes, timeoutMs = 10000)`, `setNoDelay(enabled)`, `peerAddr()`, `shutdown(mode = "both")`, `localPort()`, `close()`
+- **`TcpStream`**: `connect(host, port, timeoutMs = 10000)`, `send(data)`, `sendAll(data)`, `sendAllPair(first, second)`, `sendAllVec(parts)`, `sendBytes(bytes)`, `sendAllBytes(bytes)`, `recv(maxBytes, timeoutMs = 10000)`, `recvBytes(maxBytes, timeoutMs = 10000)`, `setNoDelay(enabled)`, `peerAddr()`, `shutdown(mode = "both")`, `localPort()`, `close()`
+- **`sendAllPair` / `sendAllVec`** use vectored I/O (`sendmsg` on POSIX, `WSASend` on Windows) to avoid concatenating buffers.
 - **`UdpSocket`**: `bind(host, port)`, `sendTo(data, host, port)`, `recvFrom(maxBytes, timeoutMs = 10000)`, `setBroadcast(enabled)`, `joinMulticast(group, iface = "")`, `leaveMulticast(group, iface = "")`, `localPort()`, `close()`
 - **`UdpPacket`**: `data: string`, `host: string`, `port: int`
-- **`TlsStream` (`std.tls`)**: `connect(host, port = 443, timeoutMs = 10000)`, `send(data)`, `sendAll(data)`, `recv(maxBytes, timeoutMs = 10000)`, `close()`
+- **`TlsStream` (`std.tls`)**: `connect(host, port = 443, timeoutMs = 10000)`, `upgrade(stream, host, timeoutMs = 10000)`, `send(data)`, `sendAll(data)`, `recv(maxBytes, timeoutMs = 10000)`, `close()`

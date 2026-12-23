@@ -5,7 +5,7 @@ description: Download Pace toolchain binaries, checksums, and Docker images acro
 
 Track every Pace release, download prebuilt native binaries for Linux, macOS, and Windows, and see what changed between versions.
 
-## Latest Release (`v0.3.0`)
+## Latest Release (`v0.4.0`)
 
 ### Quick Install
 
@@ -27,22 +27,22 @@ irm https://pacelang.dev/install.ps1 | iex
 <Tab value="Docker">
 
 ```bash title="Terminal"
-docker pull ghcr.io/pace-lang/pace:0.3
+docker pull ghcr.io/pace-lang/pace:0.4
 ```
 
 </Tab>
 </Tabs>
 
-### Direct Binary Downloads (`v0.3.0` — 2026-12-19)
+### Direct Binary Downloads (`v0.4.0` — 2026-12-23)
 
 | Platform | Architecture | Binary | Checksum |
 | :--- | :--- | :--- | :--- |
-| **Linux** | `x86_64` | [pace-v0.3.0-linux-x86_64](https://github.com/pace-lang/pace/releases/download/v0.3.0/pace-v0.3.0-linux-x86_64) | [.sha256](https://github.com/pace-lang/pace/releases/download/v0.3.0/pace-v0.3.0-linux-x86_64.sha256) |
-| **Linux** | `aarch64` | [pace-v0.3.0-linux-aarch64](https://github.com/pace-lang/pace/releases/download/v0.3.0/pace-v0.3.0-linux-aarch64) | [.sha256](https://github.com/pace-lang/pace/releases/download/v0.3.0/pace-v0.3.0-linux-aarch64.sha256) |
-| **macOS** | `x86_64` | [pace-v0.3.0-macos-x86_64](https://github.com/pace-lang/pace/releases/download/v0.3.0/pace-v0.3.0-macos-x86_64) | [.sha256](https://github.com/pace-lang/pace/releases/download/v0.3.0/pace-v0.3.0-macos-x86_64.sha256) |
-| **macOS** | `aarch64` (Apple Silicon) | [pace-v0.3.0-macos-aarch64](https://github.com/pace-lang/pace/releases/download/v0.3.0/pace-v0.3.0-macos-aarch64) | [.sha256](https://github.com/pace-lang/pace/releases/download/v0.3.0/pace-v0.3.0-macos-aarch64.sha256) |
-| **Windows** | `x86_64` | [pace-v0.3.0-windows-x86_64.exe](https://github.com/pace-lang/pace/releases/download/v0.3.0/pace-v0.3.0-windows-x86_64.exe) | [.sha256](https://github.com/pace-lang/pace/releases/download/v0.3.0/pace-v0.3.0-windows-x86_64.exe.sha256) |
-| **Windows** | `aarch64` | [pace-v0.3.0-windows-aarch64.exe](https://github.com/pace-lang/pace/releases/download/v0.3.0/pace-v0.3.0-windows-aarch64.exe) | [.sha256](https://github.com/pace-lang/pace/releases/download/v0.3.0/pace-v0.3.0-windows-aarch64.exe.sha256) |
+| **Linux** | `x86_64` | [pace-v0.4.0-linux-x86_64](https://github.com/pace-lang/pace/releases/download/v0.4.0/pace-v0.4.0-linux-x86_64) | [.sha256](https://github.com/pace-lang/pace/releases/download/v0.4.0/pace-v0.4.0-linux-x86_64.sha256) |
+| **Linux** | `aarch64` | [pace-v0.4.0-linux-aarch64](https://github.com/pace-lang/pace/releases/download/v0.4.0/pace-v0.4.0-linux-aarch64) | [.sha256](https://github.com/pace-lang/pace/releases/download/v0.4.0/pace-v0.4.0-linux-aarch64.sha256) |
+| **macOS** | `x86_64` | [pace-v0.4.0-macos-x86_64](https://github.com/pace-lang/pace/releases/download/v0.4.0/pace-v0.4.0-macos-x86_64) | [.sha256](https://github.com/pace-lang/pace/releases/download/v0.4.0/pace-v0.4.0-macos-x86_64.sha256) |
+| **macOS** | `aarch64` (Apple Silicon) | [pace-v0.4.0-macos-aarch64](https://github.com/pace-lang/pace/releases/download/v0.4.0/pace-v0.4.0-macos-aarch64) | [.sha256](https://github.com/pace-lang/pace/releases/download/v0.4.0/pace-v0.4.0-macos-aarch64.sha256) |
+| **Windows** | `x86_64` | [pace-v0.4.0-windows-x86_64.exe](https://github.com/pace-lang/pace/releases/download/v0.4.0/pace-v0.4.0-windows-x86_64.exe) | [.sha256](https://github.com/pace-lang/pace/releases/download/v0.4.0/pace-v0.4.0-windows-x86_64.exe.sha256) |
+| **Windows** | `aarch64` | [pace-v0.4.0-windows-aarch64.exe](https://github.com/pace-lang/pace/releases/download/v0.4.0/pace-v0.4.0-windows-aarch64.exe) | [.sha256](https://github.com/pace-lang/pace/releases/download/v0.4.0/pace-v0.4.0-windows-aarch64.exe.sha256) |
 
 ---
 
@@ -50,7 +50,8 @@ docker pull ghcr.io/pace-lang/pace:0.3
 
 | Version | Release Date | Status | Highlights | Links |
 | :--- | :--- | :--- | :--- | :--- |
-| **`v0.3.0`** | 2026-12-19 | Latest | Tuples & destructuring, `@derive(Eq, Json, ToString)`, `std.mem.Arena`, `std.sync` (`Channel<T>`, `TaskGroup<T>`), thread-per-core reactors + `SO_REUSEPORT`, unboxed optionals, stack-promoted closures, fast dev C toolchain | [Release Notes](/docs/releases/changelog) · [GitHub](https://github.com/pace-lang/pace/releases/tag/v0.3.0) |
+| **`v0.4.0`** | 2026-12-23 | Latest | Self-hosted `pace-lexer`/`pace-ast`/`pace-parser`/`pace-fmt`, `[T; N]` arrays, `@packed`/`@align`/`@repr(C)` enums, `select`, `std.slice`, `std.signal`, vectored I/O, Windows asm `pace_ctx_swap`, `pace install -g` | [Release Notes](/docs/releases/changelog) · [GitHub](https://github.com/pace-lang/pace/releases/tag/v0.4.0) |
+| **`v0.3.0`** | 2026-12-19 | Previous | Tuples & destructuring, `@derive(Eq, Json, ToString)`, `std.mem.Arena`, `std.sync` (`Channel<T>`, `TaskGroup<T>`), thread-per-core reactors + `SO_REUSEPORT`, unboxed optionals, stack-promoted closures, fast dev C toolchain | [Release Notes](/docs/releases/changelog) · [GitHub](https://github.com/pace-lang/pace/releases/tag/v0.3.0) |
 | **`v0.2.0`** | 2026-12-17 | Previous | Extension blocks, `{ ... }` imports & `export`, `std.crypto`/`std.toml`/`std.uuid`, SSE/chunked HTTP, `pace test --json`, ~6.3× warm build cache | [Release Notes](/docs/releases/changelog) · [GitHub](https://github.com/pace-lang/pace/releases/tag/v0.2.0) |
 | **`v0.1.0`** | 2026-12-14 | Previous | Initial release: C11 (`-O3`) backend, ARC + `weak T?`, `actor`s + `async`/`await`, C FFI + `pace bindgen`, `std`, package manager, LSP | [Release Notes](/docs/releases/changelog) · [GitHub](https://github.com/pace-lang/pace/releases/tag/v0.1.0) |
 

@@ -47,6 +47,18 @@ Fiber-aware bounded or unbounded FIFO channel. Pass `capacity <= 0` (the default
 | `async send(value: T) -> Future<Result<Unit, string>>` | Sends `value`, yielding the current fiber if bounded and full; fails if closed |
 | `async recv() -> Future<T?>` | Receives the next item, yielding while empty and open; returns `null` once closed and drained |
 | `drain() -> List<T>` | Drains all currently buffered items in FIFO order without yielding |
+| `recvNotifyHandle() -> ...` / `sendNotifyHandle() -> ...` | Low-level `PaceNotify` handles for multi-channel `select` |
+
+## Multi-Channel `select`
+
+Wait on multiple channels simultaneously with event-driven `PaceNotify` wakeups (no busy polling):
+
+| Function / Type | Description |
+| :--- | :--- |
+| `SelectCase` | Represents a single receive or send readiness case |
+| `selectRecv<T>(ch: Channel<T>) -> SelectCase` | Creates a receive case for `ch` |
+| `selectSend<T>(ch: Channel<T>) -> SelectCase` | Creates a send case for `ch` |
+| `async select(cases: List<SelectCase>, timeoutMs: int = -1) -> Future<int>` | Waits until a case is ready and returns its index (or `-1` on timeout). Supports blocking (`-1`), non-blocking poll (`0`), and timed waits (`> 0`). |
 
 ## `TaskGroup<T>`
 
@@ -62,3 +74,6 @@ Structured concurrency group tracking `Future<T>` child tasks.
 | `async waitAll() -> Future<List<T>>` | Awaits all registered tasks in registration order, clears the group, and returns their results |
 | `async join() -> Future<Unit>` | Awaits all registered tasks, discards their results, and clears the group |
 | `clear() -> Unit` | Drops references to all registered tasks without awaiting them |
+| `cancel() -> Unit` | Requests cooperative cancellation for tasks in the group |
+| `isCancelled() -> bool` | Returns `true` if `cancel()` has been called |
+| `reset() -> Unit` | Clears the cancellation flag so the group can be reused |

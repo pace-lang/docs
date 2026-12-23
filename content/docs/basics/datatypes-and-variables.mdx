@@ -218,3 +218,20 @@ if rawId is int {
     println("Numeric id: ${rawId + 1}")
 }
 ```
+
+---
+
+## Fixed-Size Inline Arrays (`[T; N]`)
+
+For fixed-length, inline value buffers (especially useful inside `@repr(C)` / `@packed` FFI structs), Pace supports `[T; N]`:
+
+```pace
+var vec: [int; 4] = [1, 2, 3, 4]
+vec[1] = 20
+println("${vec.len}, ${vec.isEmpty}, ${vec[1]}") // 4, false, 20
+```
+
+- Stored inline as a C value struct (`data[N]`) with bounds-checked indexing and `memcmp` equality.
+- Supports `sizeOf<[T; N]>` and `alignOf<[T; N]>`.
+- Can be combined with `@packed`, `@align(N)`, and `@repr(C)` on structs and enums for exact C ABI layout.
+

@@ -35,4 +35,5 @@ fn main() {
 - `process.cwd() -> string`
 - `process.exit(code: int) -> Never`
 - `process.exec(cmd: string) -> Result<int, string>`
-- `process.run(cmd: string) -> Result<ProcessOutput, string>` where `class ProcessOutput` exposes `code: int`, `stdout: string`, and `stderr: string`.
+- `process.run(cmd: string) -> Result<ProcessOutput, string>` where `class ProcessOutput` exposes `code: int`, `stdout: string`, `stderr: string`, and `ensureSuccess() -> Result<ProcessOutput, string>`.
+- `process.shellEscape(arg: string) -> string` — Quotes/escapes an argument safely for shell invocation.

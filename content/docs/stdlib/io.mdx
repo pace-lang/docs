@@ -46,8 +46,13 @@ fn manageFiles(path: string, copyPath: string, movedPath: string) -> Result<Unit
 ### `File` API Reference
 - `File.exists(path: string) -> bool`
 - `File.readText(path: string) -> Result<string, string>` (rejects directories cleanly with `error(...)`)
+- `File.readTextOr(path: string, fallback: string) -> string`
 - `File.writeText(path: string, contents: string) -> Result<Unit, string>`
 - `File.appendText(path: string, contents: string) -> Result<Unit, string>`
+- `File.appendLine(path: string, line: string) -> Result<Unit, string>`
+- `File.writeLines(path: string, lines: List<string>) -> Result<Unit, string>`
+- `File.touch(path: string) -> Result<Unit, string>`
+- `File.mimeType(path: string) -> string` (also exported as top-level `mimeType(path)`)
 - `File.copy(src: string, dst: string) -> Result<Unit, string>`
 - `File.move(src: string, dst: string) -> Result<Unit, string>`
 - `File.size(path: string) -> Result<int, string>`
@@ -76,7 +81,16 @@ fn inspectDir(dir: string) -> Result<Unit, string> {
 - `Directory.make(path: string) -> Result<Unit, string>`
 - `Directory.makeAll(path: string) -> Result<Unit, string>` (recursive `mkdir -p`)
 - `Directory.list(path: string) -> Result<List<string>, string>`
+- `Directory.listPaths(path: string) -> Result<List<string>, string>`
+- `Directory.walk(path: string) -> Result<List<string>, string>`
+- `Directory.walkAll(dirPath: string, includeDirs: bool = true) -> Result<List<string>, string>`
+- `Directory.walkExt(dirPath: string, ext: string) -> Result<List<string>, string>`
+- `Directory.isEmpty(path: string) -> bool`
+- `Directory.copy(src: string, dst: string) -> Result<Unit, string>`
 - `Directory.remove(path: string) -> Result<Unit, string>`
+- `Directory.removeAll(path: string) -> Result<Unit, string>`
+- `Directory.createTemp(prefix: string = "pace-") -> Result<string, string>`
+- `withTempDir(prefix: string = "pace-", body) -> Result<T, string>` (RAII temp directory helper)
 
 ### Extended File & Handle Methods
 
@@ -85,6 +99,7 @@ fn inspectDir(dir: string) -> Result<Unit, string> {
 - `File.writeBytes(path: string, bytes: List<int>) -> Result<Unit, string>`
 - `FileHandle.readAll() -> Result<string, string>`
 - `FileHandle.writeLine(line: string) -> Result<Unit, string>`
+- `withOpen(path: string, mode: string, body) -> Result<T, string>` (RAII streaming handle helper)
 
 For cross-platform path manipulation (`join`, `normalize`, `dirname`, `basename`, `extname`, `stem`, `isAbsolute`), use `std.path`:
 

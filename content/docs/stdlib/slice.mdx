@@ -1,0 +1,63 @@
+---
+title: std.slice
+description: Zero-copy StringSlice and ByteSlice views for allocation-free slicing, scanning, trimming, and splitting.
+---
+
+`std.slice` provides lightweight value-type views over immutable `string` (`StringSlice`) and `Bytes` (`ByteSlice`) buffers. Slicing, trimming, scanning, and splitting return new views without allocating substrings or copying buffers—call `toString()` or `toBytes()` only when you need an owned copy.
+
+```pace
+import std.slice show StringSlice, ByteSlice
+
+fn main() {
+    let view = StringSlice.from("  content-type: application/json  ").trim()
+    let pair = view.splitOnceByte(58) // ':'
+    if pair != null {
+        let (key, val) = pair
+        println("${key.toString()} => ${val.trim().toString()}")
+    }
+
+    let buf = Bytes.fromString("HEADER:PAYLOAD")
+    let raw = ByteSlice.from(buf).sliceFrom(7)
+    println(raw.toString()) // "PAYLOAD"
+}
+```
+
+## `StringSlice`
+
+Value-type byte-range view over a `string` (`source: string`, `start: int`, `end: int`).
+
+| Method | Description |
+| :--- | :--- |
+| `StringSlice.from(source: string) -> StringSlice` | Creates a view covering the entire string |
+| `StringSlice.range(source: string, start: int, end: int) -> StringSlice` | Creates a view covering `[start, end)` clamped to `source.byteLen` |
+| `len() -> int` / `isEmpty() -> bool` / `isNotEmpty() -> bool` | Byte length and emptiness checks |
+| `byteAt(index: int) -> int` | Returns byte relative to `start`, or `-1` if out of bounds |
+| `slice(from: int, to: int) -> StringSlice` | Zero-copy sub-slice for relative range `[from, to)` |
+| `sliceFrom(from: int) -> StringSlice` / `sliceTo(to: int) -> StringSlice` | Open-ended relative sub-slices |
+| `startsWith(prefix: string) -> bool` / `endsWith(suffix: string) -> bool` | Zero-copy prefix/suffix checks |
+| `equalsString(other: string) -> bool` / `equals(other: StringSlice) -> bool` | Byte-exact equality checks |
+| `indexOfByte(byte: int, from: int = 0) -> int` | Relative byte offset of `byte`, or `-1` |
+| `indexOf(sub: string, from: int = 0) -> int` / `contains(sub: string) -> bool` | Substring search within the view |
+| `trimStart() -> StringSlice` / `trimEnd() -> StringSlice` / `trim() -> StringSlice` | Zero-copy ASCII whitespace trimming |
+| `stripPrefix(prefix: string) -> StringSlice?` / `stripSuffix(suffix: string) -> StringSlice?` | Strips prefix/suffix if present |
+| `splitOnceByte(sep: int) -> (StringSlice, StringSlice)?` | Splits at the first `sep` byte without allocating |
+| `splitOnce(sep: string) -> (StringSlice, StringSlice)?` | Splits at the first `sep` substring without allocating |
+| `toString() -> string` | Materializes the view as an owned `string` |
+
+## `ByteSlice`
+
+Value-type byte-range view over a `Bytes` buffer (`source: Bytes`, `start: int`, `end: int`).
+
+| Method | Description |
+| :--- | :--- |
+| `ByteSlice.from(source: Bytes) -> ByteSlice` | Creates a view covering the entire buffer |
+| `ByteSlice.range(source: Bytes, start: int, end: int) -> ByteSlice` | Creates a view covering `[start, end)` clamped to `source.len` |
+| `len() -> int` / `isEmpty() -> bool` / `isNotEmpty() -> bool` | Byte length and emptiness checks |
+| `get(index: int) -> int` | Returns byte relative to `start`, or `-1` if out of bounds |
+| `slice(from: int, to: int) -> ByteSlice` | Zero-copy sub-slice for relative range `[from, to)` |
+| `sliceFrom(from: int) -> ByteSlice` / `sliceTo(to: int) -> ByteSlice` | Open-ended relative sub-slices |
+| `equals(other: ByteSlice) -> bool` | Byte-exact equality check |
+| `startsWith(prefix: ByteSlice) -> bool` / `endsWith(suffix: ByteSlice) -> bool` | Prefix/suffix checks |
+| `indexOfByte(byte: int, from: int = 0) -> int` | Relative byte offset of `byte`, or `-1` |
+| `splitOnceByte(sep: int) -> (ByteSlice, ByteSlice)?` | Splits at the first `sep` byte without copying |
+| `toBytes() -> Bytes` / `toString() -> string` | Materializes the view into an owned buffer or string |

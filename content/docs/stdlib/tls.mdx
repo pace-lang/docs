@@ -23,6 +23,7 @@ fn main() -> Result<Unit, string> {
 ## API Reference
 
 - **`TlsStream.connect(host: string, port: int = 443, timeoutMs: int = 10000) -> Result<TlsStream, string>`**
+- **`TlsStream.upgrade(stream: TcpStream, host: string, timeoutMs: int = 10000) -> Result<TlsStream, string>`** — Performs a StartTLS handshake over an existing `TcpStream`. On success, `stream` is marked closed and ownership moves to the returned `TlsStream`; on failure, ownership remains with the caller's `TcpStream` to avoid double-close.
 - **`stream.send(data: string) -> Result<int, string>`**
 - **`stream.sendAll(data: string) -> Result<Unit, string>`**
 - **`stream.recv(maxBytes: int, timeoutMs: int = 10000) -> Result<string, string>`**

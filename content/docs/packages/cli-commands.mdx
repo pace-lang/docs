@@ -26,6 +26,17 @@ description: Complete reference for Pace package management, registry, and authe
 | `pace outdated` | Check for newer compatible versions (`--direct`, `--json`, `--exit-code`) |
 | `pace update [pkg]` | Update lockfile within `pace.toml` SemVer constraints (`--latest`, `--dry-run`) |
 
+## Global CLI Installation & Plugins
+
+Install `[[bin]]` executables globally into `~/.pace/bin/` (respects `PACE_HOME`). Any executable `pace-<cmd>` on `PATH` or `~/.pace/bin/` can then be invoked directly as `pace <cmd> [args...]`:
+
+| Command | Description |
+| :--- | :--- |
+| `pace install -g <pkg[@ver]>` | Download, build, and install a package's `[[bin]]` targets globally (`--force`, `--debug`) |
+| `pace install --path <dir>` | Build and install a local package's `[[bin]]` targets globally (`--force`, `--debug`) |
+| `pace install --list` | List globally installed CLI binaries tracked in `installed.json` |
+| `pace uninstall <name>` | Remove a globally installed binary from `~/.pace/bin/` |
+
 ## Registry Discovery
 
 | Command | Description |

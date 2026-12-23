@@ -52,6 +52,18 @@ test_fixtures = "^0.2.0"
 - **Local path dependency:** `local_lib = { path = "../local_lib" }` (great for monorepos and `example/` apps; **disallowed when publishing** to `pkg.pacelang.dev`).
 - **`[dev-dependencies]`:** Only used when running `pace test` or building tests; skipped when running `pace install --no-dev` and not required by downstream consumers.
 
+## `[[bin]]` Targets
+
+Packages can declare one or more CLI executable targets (including hyphenated names for `pace-<cmd>` plugins):
+
+```toml title="pace.toml"
+[[bin]]
+name = "pace-mytool"
+path = "src/main.pace"
+```
+
+Declared binaries are built by `pace build` / `pace run` and installed globally to `~/.pace/bin/` with `pace install -g` or `pace install --path <dir>`.
+
 ## `pace.lock` & Local Cache
 
 - `pace.lock` pins exact resolved versions and **SHA-256 tarball checksums** for every direct and transitive dependency.

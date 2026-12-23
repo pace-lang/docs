@@ -22,10 +22,13 @@ fn main() {
 ## API Reference
 
 - `path.sep() -> string` — Platform separator (`"\\"` on Windows, `"/"` elsewhere)
-- `path.isAbsolute(p: string) -> bool`
+- `path.isAbsolute(p: string) -> bool` / `path.isRelative(p: string) -> bool`
+- `path.toPosix(p: string) -> string`
 - `path.join(parts: List<string>) -> string` — Joins segments and normalizes `.` / `..`
 - `path.normalize(p: string) -> string`
-- `path.dirname(p: string) -> string`
+- `path.dirname(p: string) -> string` (handles Windows drive roots like `C:/` and `C:\`)
 - `path.basename(p: string) -> string`
-- `path.extname(p: string) -> string`
+- `path.extname(p: string) -> string` / `path.withExtension(p: string, ext: string) -> string`
 - `path.stem(p: string) -> string`
+- `path.startsWithPath(p: string, prefix: string) -> bool` — Segment-boundary containment check
+- `path.relative(from: string, to: string) -> string`

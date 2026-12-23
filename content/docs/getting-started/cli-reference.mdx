@@ -13,12 +13,14 @@ The `pace` CLI is an all-in-one toolchain. You do not need separate tools for fo
 | `pace build [file]` | Compile a standalone native binary into `build/` | `--release`, `--debug` |
 | `pace check [file]` | Type-check and validate null/error safety without linking | `--json`, `--watch`, `--locked`, `--frozen`, `--offline` |
 | `pace test [filter]` | Run `test/*.pace` suites or `///` doc examples | `--doc`, `--json`, `--fail-fast`, `-v`, `--release` |
-| `pace fmt [file]` | Format `.pace` files in place | `--stdout` |
+| `pace fmt [file]` | Format `.pace` files in place (line-width-aware wrapping, default `100`) | `--check`, `--stdout` |
 | `pace lint` | Check naming & style rules | — |
 | `pace new <name>` | Create a new app (`--lib` for a library) | `--lib` |
 | `pace init` | Initialize `pace.toml` in an existing folder | — |
 | `pace add <pkg>` | Add a dependency to `pace.toml` | `--path <dir>`, `--offline` |
-| `pace install` | Resolve and install dependencies | `--locked`, `--frozen`, `--offline` |
+| `pace install` | Resolve and install dependencies, or install `[[bin]]` CLIs globally | `-g <pkg[@ver]>`, `--path <dir>`, `--list`, `--force`, `--locked`, `--frozen`, `--offline` |
+| `pace uninstall <name>` | Remove a globally installed CLI binary from `~/.pace/bin/` | — |
+| `pace <cmd> [args...]` | Forward unknown subcommands to `pace-<cmd>` on `PATH` or `~/.pace/bin/` | — |
 | `pace update [pkg]` | Update dependencies and refresh `pace.lock` | — |
 | `pace outdated` | Check for newer dependency versions | `--json`, `--exit-code` |
 | `pace clean` | Remove generated `build/` and `target/` artifacts | — |

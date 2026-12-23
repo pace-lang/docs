@@ -24,11 +24,15 @@ fn main() {
 
 ## API Reference
 
-- **`cli.parseArgs(argv: List<string>) -> ParsedArgs`**
+- **`cli.parseArgs(argv: List<string>, boolFlags: List<string> = []) -> ParsedArgs`** — Pass known boolean flag names in `boolFlags` so they do not consume the following positional argument.
 - **`ParsedArgs`**:
   - `positionals: List<string>`
   - `flags: Map<string, bool>`
   - `options: Map<string, string>`
-  - `hasFlag(name: string) -> bool`
-  - `getOption(name: string) -> string?`
-  - `positional(index: int) -> string?`
+  - `hasFlag(name: string) -> bool` / `hasAnyFlag(names: List<string>) -> bool`
+  - `getOption(name: string) -> string?` / `getOptionOr(name: string, fallback: string) -> string`
+  - `getAnyOption(names: List<string>) -> string?`
+  - `getInt(name: string) -> int?` / `getIntOr(name: string, fallback: int) -> int`
+  - `requireOption(name: string) -> Result<string, string>`
+  - `positional(index: int) -> string?` / `requirePositional(index: int) -> Result<string, string>`
+  - `subcommand() -> string?`

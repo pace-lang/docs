@@ -86,5 +86,7 @@ export enum TomlKind {
 | `set(key: string, val: TomlValue) -> Result<Unit, string>` | Sets `key` to `val`, preserving insertion order |
 | `remove(key: string) -> bool` | Removes `key` from this table if present |
 | `keys() -> List<string>` | Returns the ordered keys of this table |
-| `getPath(path: string) -> TomlValue?` | Looks up a dotted path such as `"package.version"` |
+| `getPath(path: string) -> TomlValue?` | Unified path lookup (exact key first, dot notation, array indices like `routes[0].path` / `routes.1.path`, quoted keys like `dependencies["my.pkg"]`) |
+| `getString(path)` / `getInt(path)` / `getFloat(path)` / `getBool(path)` / `getArray(path)` / `getTable(path)` | Typed optional path getters |
+| `requireString(path)` / `requireInt(path)` / `requireFloat(path)` / `requireBool(path)` / `requireArray(path)` / `requireTable(path)` | Return `Result<T, string>` with descriptive missing/type-mismatch/invalid-path errors |
 | `setPath(path: string, val: TomlValue) -> Result<Unit, string>` | Sets a dotted path, creating intermediate tables as needed |

@@ -129,9 +129,13 @@ fn main() {
 
 | Category | Functions / Methods |
 | :--- | :--- |
-| **Direct `Any` JSON** | `json.encode(val)`, `json.encodePretty(val, indent: 2)`, `json.tryEncode(val, pretty, indent, maxDepth)`, `json.decode(raw, maxDepth)`, `json.decodeObject(raw, maxDepth)`, `json.decodeArray(raw, maxDepth)`, `json.fromAny(val)` |
-| **Validation & Parsing** | `json.isValid(raw, maxDepth)`, `json.parse(raw, maxDepth)`, `json.parseObject(raw, maxDepth)`, `json.parseArray(raw, maxDepth)` |
-| **Tree Builders** | `json.object()` (`.set(k, v)`), `json.array()` (`.push(v)`), `json.nullValue()`, `JsonValue.ofNull()`, `JsonValue.ofBool(v)`, `JsonValue.ofInt(v)`, `JsonValue.ofFloat(v)`, `JsonValue.ofString(v)`, `JsonValue.ofArray(items)`, `JsonValue.ofObject(fields)` (legacy aliases `obj`, `arr`, `*Val` also supported) |
+| **Direct `Any` JSON** | `json.encode(val)`, `json.encodePretty(val, indent: 2)`, `json.tryEncode(val, pretty, indent, maxDepth)`, `json.decode(raw, maxDepth, maxSize)`, `json.decodeObject(raw, maxDepth, maxSize)`, `json.decodeArray(raw, maxDepth, maxSize)`, `json.decodeBytes(bytes, maxDepth, maxSize)`, `json.fromAny(val)` |
+| **Validation & Parsing** | `json.isValid(raw, maxDepth, maxSize)`, `json.parse(raw, maxDepth, maxSize)`, `json.parseBytes(bytes, maxDepth, maxSize)`, `json.parseObject(raw, maxDepth, maxSize)`, `json.parseArray(raw, maxDepth, maxSize)` (`DEFAULT_MAX_JSON_SIZE = 16777216` bytes) |
+| **Tree Builders** | `json.object()` (`.set(k, v)`), `json.array()` (`.push(v)`), `json.nullValue()`, `JsonValue.ofNull()`, `JsonValue.ofBool(v)`, `JsonValue.ofInt(v)`, `JsonValue.ofFloat(v)`, `JsonValue.ofString(v)`, `JsonValue.ofArray(items)`, `JsonValue.ofObject(fields)` |
 | **`JsonValue` Predicates** | `isNull()`, `isBool()`, `isNumber()`, `isInt()`, `isString()`, `isArray()`, `isObject()`, `kind() -> string`, `kindType() -> JsonKind` |
 | **`JsonValue` Accessors** | `asBool()`, `asInt()`, `asFloat()`, `asNumber()`, `asString()`, `asArray()`, `asObject()`, `asBoolOr(fallback)`, `asIntOr(fallback)`, `asFloatOr(fallback)`, `asStringOr(fallback)`, `toAny()` |
-| **`JsonValue` Object & Array** | `get(key)`, `getOr(key, fallback)`, `getString(key)`, `getInt(key)`, `getFloat(key)`, `getBool(key)`, `getArray(key)`, `getObject(key)`, `getStringOr(key, fallback)`, `getIntOr(key, fallback)`, `getFloatOr(key, fallback)`, `getBoolOr(key, fallback)`, `at(index)`, `has(key)`, `remove(key)`, `keys()`, `values()`, `len()`, `isEmpty()`, `clear()`, `clone()`, `equals(other)`, `stringify()`, `stringifyPretty(indent: 2)`, `toString()` |
+| **`JsonValue` Object & Array** | `get(key)`, `getPath(path)`, `getOr(key, fallback)`, `getString(path)`, `getInt(path)`, `getFloat(path)`, `getBool(path)`, `getArray(path)`, `getObject(path)`, `getStringOr(path, fallback)`, `getIntOr(path, fallback)`, `getFloatOr(path, fallback)`, `getBoolOr(path, fallback)`, `requireString(path)`, `requireInt(path)`, `requireFloat(path)`, `requireBool(path)`, `requireArray(path)`, `requireObject(path)`, `at(index)`, `has(key)`, `remove(key)`, `keys()`, `values()`, `len()`, `isEmpty()`, `clear()`, `clone()`, `equals(other)`, `stringify()`, `stringifyPretty(indent: 2)`, `toString()` |
+
+<Callout type="info">
+**Unified Path Syntax:** `getPath`, `get*`, `get*Or`, and `require*` check exact keys first, then support dot notation (`user.profile.email`), array indices (`items[0]`, `items.1`), and quoted keys (`labels['app.kubernetes.io/name']`).
+</Callout>
