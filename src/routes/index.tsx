@@ -56,7 +56,7 @@ const TOUR_TABS: {
     label: "Classes & Traits",
     file: "src/dev.pace",
     summary:
-      "Reference-counted classes, strict traits with `with`, and string interpolation.",
+      "Reference-counted classes, strict trait composition, and string interpolation.",
   },
   {
     id: "safety",
@@ -109,7 +109,7 @@ const PACE_PILLARS = [
   },
   {
     title: "Compilation",
-    spec: "~150 ms Native C11 (-O3)",
+    spec: "~109–192 ms Native C11 (-O3)",
     detail: "Fast incremental builds emitting standalone native binaries with mimalloc.",
   },
 ];
@@ -387,12 +387,11 @@ function Home() {
                 <h1 className="text-balance font-bold leading-[1.1] tracking-tight text-foreground mt-6 text-4xl md:text-5xl xl:text-[clamp(2.3rem,3vw,3rem)]">
                   A fast,{" "}
                   <span className="italic text-emerald-500">natively compiled</span>{" "}
-                  language built for clarity.
+                  language built to ship.
                 </h1>
 
                 <p className="text-balance text-lg leading-[1.75] text-muted-foreground md:text-xl mt-6">
-                  Statically typed with predictable execution and standalone native
-                  binaries. Ship reliable software with{" "}
+                  Statically typed, compiling to standalone native binaries—with{" "}
                   <span className="text-foreground font-medium">
                     zero GC pauses
                   </span>
@@ -593,12 +592,11 @@ function Home() {
                 Code Showcase
               </p>
               <h2 className="mt-2 text-balance font-bold text-3xl md:text-4xl tracking-tight text-foreground">
-                Expressive Across Every Paradigm
+                See Pace in Action
               </h2>
               <p className="mt-4 text-balance text-muted-foreground text-lg">
-                Switch between examples to inspect real Pace v0.4.0 code—zero
-                boilerplate, strict compile-time safety, and native C
-                performance.
+                Switch between examples to inspect real Pace v0.4.0 code—clean
+                syntax, strict compile-time safety, and native C11 performance.
               </p>
             </div>
 
@@ -679,95 +677,6 @@ function Home() {
           </div>
         </section>
 
-        {/* Core Pillars */}
-        <section className="border-b border-border relative z-10 bg-muted/10">
-          <div className="mx-auto w-full max-w-352 px-6 py-24 sm:px-8">
-            <div className="mx-auto max-w-3xl text-center">
-              <p className="text-sm font-semibold tracking-widest uppercase text-indigo-500">
-                Architecture
-              </p>
-              <h2 className="mt-2 text-balance font-bold text-3xl md:text-4xl tracking-tight text-foreground">
-                Built for Clarity &amp; Raw Native Speed
-              </h2>
-              <p className="mx-auto mt-4 max-w-2xl text-balance text-lg leading-relaxed text-muted-foreground">
-                Zero garbage-collector stalls, explicit error and null handling,
-                stack-promoted objects, and an isolated actor runtime.
-              </p>
-            </div>
-
-            <div className="mt-14 grid gap-6 md:grid-cols-3">
-              <div className="rounded-2xl border border-border bg-card p-8 text-center">
-                <p className="text-xs font-semibold tracking-widest uppercase text-emerald-500">
-                  Safety
-                </p>
-                <h3 className="mt-3 font-bold text-xl text-foreground">
-                  Strict Null &amp; Error Safety
-                </h3>
-                <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                  Non-nullable by default with{" "}
-                  <code className="font-mono text-xs bg-muted px-1.5 py-0.5 rounded">
-                    T?
-                  </code>
-                  , optional chaining{" "}
-                  <code className="font-mono text-xs bg-muted px-1.5 py-0.5 rounded">
-                    ?.
-                  </code>
-                  ,{" "}
-                  <code className="font-mono text-xs bg-muted px-1.5 py-0.5 rounded">
-                    Result&lt;T, E&gt;
-                  </code>{" "}
-                  with{" "}
-                  <code className="font-mono text-xs bg-muted px-1.5 py-0.5 rounded">
-                    ?
-                  </code>{" "}
-                  propagation, and exhaustive enum matching.
-                </p>
-              </div>
-
-              <div className="rounded-2xl border border-border bg-card p-8 text-center">
-                <p className="text-xs font-semibold tracking-widest uppercase text-indigo-500">
-                  Performance
-                </p>
-                <h3 className="mt-3 font-bold text-xl text-foreground">
-                  Zero-Pause ARC &amp; Value Structs
-                </h3>
-                <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                  Deterministic lexical RAII and MIR Escape Analysis compile to
-                  native{" "}
-                  <code className="font-mono text-xs bg-muted px-1.5 py-0.5 rounded">
-                    -O3
-                  </code>{" "}
-                  C powered by{" "}
-                  <code className="font-mono text-xs bg-muted px-1.5 py-0.5 rounded">
-                    mimalloc
-                  </code>
-                  —eliminating stop-the-world GC latency spikes.
-                </p>
-              </div>
-
-              <div className="rounded-2xl border border-border bg-card p-8 text-center">
-                <p className="text-xs font-semibold tracking-widest uppercase text-rose-500">
-                  Concurrency
-                </p>
-                <h3 className="mt-3 font-bold text-xl text-foreground">
-                  Isolated Actors &amp; Fibers
-                </h3>
-                <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                  State-isolated{" "}
-                  <code className="font-mono text-xs bg-muted px-1.5 py-0.5 rounded">
-                    actor
-                  </code>{" "}
-                  mailboxes with batch draining and lazy stackful{" "}
-                  <code className="font-mono text-xs bg-muted px-1.5 py-0.5 rounded">
-                    async/await
-                  </code>{" "}
-                  fibers let apps scale across cores safely.
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
-
         {/* Live Benchmarks Section */}
         <section className="relative z-10 border-b border-border">
           <div className="mx-auto w-full max-w-352 px-6 py-24 sm:px-8">
@@ -781,7 +690,7 @@ function Home() {
               <p className="mt-3 text-muted-foreground">
                 Measured directly on real hardware via{" "}
                 <code className="font-mono text-xs bg-muted px-1.5 py-0.5 rounded">
-                  benchmarks/pace_bench.py
+                  benchmarks/pace_bench
                 </code>
                 .
               </p>
@@ -968,9 +877,8 @@ function Home() {
                   </span>
                 </div>
                 <p className="max-w-xs text-sm leading-relaxed text-muted-foreground">
-                  The statically typed, natively compiled language that feels
-                  like scripting—zero GC pauses, strict null safety, and
-                  isolated actors.
+                  A fast, natively compiled language built to ship—with zero GC
+                  pauses, strict null safety, and direct C FFI.
                 </p>
                 <div className="flex items-center gap-4 pt-1 text-muted-foreground">
                   <a
