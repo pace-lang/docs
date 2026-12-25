@@ -1,30 +1,64 @@
 ---
-title: Date & Time
-description: Calendar fields, UTC/local timezones, ISO-8601 parsing/formatting, and calendar arithmetic.
+title: std.datetime
+description: UTC and local DateTime construction, ISO-8601 parsing/formatting, timezone conversion, comparisons, and Duration arithmetic.
 ---
 
-The `std.datetime` module provides `DateTime` for calendar math and ISO-8601 timestamps (and re-exports `Duration` from `std.time`).
+`std.datetime` provides calendar `DateTime` values for UTC and local time, strict ISO-8601 parsing (including fractional seconds and timezone offsets), arithmetic via `Duration` (re-exported from `std.time`), and comparison helpers.
 
 ```pace
-import std.datetime
+import std.datetime { DateTime, Duration }
+```
 
-fn main() {
-    let nowLocal = DateTime.now()
-    let nowUtc = DateTime.utcNow()
-    println("Local: ${nowLocal.toIsoString()}")
-    println("UTC:   ${nowUtc.toIsoString()}")
+---
 
-    let parsed = DateTime.parseIso("2026-12-04T15:45:30+05:30") catch _ {
-        DateTime.fromEpochMs(0)
-    }
-    let later = parsed.add(Duration.fromHours(2))
-    let tomorrow = parsed.addDays(1)
-    let diff = later.diff(parsed)
-    println("Later: ${later.toDateString()} ${later.toTimeString()} (+${diff.inMinutes()}m)")
-    println("Is before tomorrow? ${later.isBefore(tomorrow)}")
+## 1. Parsing, Converting & Arithmetic
+
+```pace title="src/dates.pace"
+import std.datetime { DateTime, Duration }
+
+fn main() -> Result<Unit, string> {
+    let dt = DateTime.parseIso("2026-12-25T10:30:00.250+05:30")?
+    let later = dt.addDays(7).add(Duration.fromHours(2))
+
+    println("UTC:   ${dt.toIsoString()}")
+    println("Local: ${dt.toLocal().toIsoString()}")
+    println("Date:  ${dt.toDateString()}, Time: ${dt.toTimeString()}")
+    println("Later is after dt: ${later.isAfter(dt)}")
+    println("Diff (hours): ${later.diff(dt).inHours()}")
+    return ok()
 }
 ```
 
-## API Reference
+---
 
-- **`DateTime`**: `now()`, `utcNow()`, `fromEpochMs(ms)`, `fromEpochSeconds(sec)`, `fromLocalEpochMs(ms)`, `utc(y, m, d, hh, mm, ss, ms)`, `local(y, m, d, hh, mm, ss, ms)`, `parseIso(raw)`, `toEpochMs()`, `toEpochSeconds()`, `toUtc()`, `toLocal()`, `add(d)`, `sub(d)`, `addDays(days)`, `diff(other)`, `isBefore(other)`, `isAfter(other)`, `toDateString()`, `toTimeString()`, `toIsoString()`, `toString()`
+## 2. Fields
+
+`year`, `month`, `day`, `hour`, `minute`, `second`, `millisecond`, `weekday`, `yearday`, `isUtc`, `utcOffsetSec`, `epochMs`.
+
+---
+
+## 3. API Reference
+
+### Constructors
+
+| Signature | Description |
+| :--- | :--- |
+| `static fn utcNow() -> DateTime` | Current UTC instant |
+| `static fn now() -> DateTime` | Current local `DateTime` |
+| `static fn fromEpochMs(ms: int) -> DateTime` | UTC `DateTime` from epoch milliseconds |
+| `static fn fromEpochSeconds(sec: int) -> DateTime` | UTC `DateTime` from epoch seconds |
+| `static fn fromLocalEpochMs(ms: int) -> DateTime` | Local `DateTime` from epoch milliseconds |
+| `static fn utc(year, month, day, hour, minute, second, ms) -> Result<DateTime, string>` | Constructs validated UTC date/time |
+| `static fn local(year, month, day, hour, minute, second, ms) -> Result<DateTime, string>` | Constructs validated local date/time |
+| `static fn parseIso(raw: string) -> Result<DateTime, string>` | Parses ISO-8601 (`YYYY-MM-DD`, `Z`, `±HH:MM`, fractional ms) |
+
+### Instance Methods
+
+| Signature | Description |
+| :--- | :--- |
+| `toEpochMs() -> int` / `toEpochSeconds() -> int` | Epoch timestamp conversions |
+| `toUtc() -> DateTime` / `toLocal() -> DateTime` | Timezone conversion |
+| `add(d: Duration)` / `sub(d: Duration)` / `addDays(days: int)` | Date/time arithmetic |
+| `diff(other: DateTime) -> Duration` | Signed span `self - other` |
+| `equals(other)` / `isBefore(other)` / `isAfter(other)` | Instant comparisons |
+| `toDateString()` / `toTimeString()` / `toIsoString()` / `toString()` | Formatting helpers |

@@ -52,10 +52,10 @@ Pace is engineered for predictable native performance with fast developer compil
 
 ---
 
-## v0.3.0-dev Notes & Caveats
+## Methodology Notes & Caveats
 
 > [!NOTE]
-> Methodological notes for `v0.3.0-dev`:
+> Methodological notes for `v0.4.0`:
 > - **Classes (`N=1M`)**: Escape analysis stack-promotes trivial primitive-only classes (`int`/`float`/`bool` fields without custom `deinit`); classes holding heap fields (`string`, `List`) allocate on the heap via ARC (see `Object Churn Cache` above).
 > - **Hash Maps (`N=10K`)**: Pace uses an unseeded splitmix64 integer hash (`collections_common.h`), whereas Rust's `HashMap` defaults to SipHash-1-3 (DoS-resistant).
 > - **Tight Loops (`N=10M`)**: Simple arithmetic loops can be aggressively folded or unrolled by the host C compiler (`gcc`/`clang -O3`).

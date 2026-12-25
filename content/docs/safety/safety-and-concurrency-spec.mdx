@@ -1,9 +1,9 @@
 ---
-title: Memory & Concurrency Safety Spec (v0.1.0)
-description: Formal contract for Pace's value/reference semantics, aliasing, ARC destruction, unsafe FFI boundaries, and fiber/actor concurrency.
+title: Memory & Concurrency Safety Spec
+description: Contract for Pace's value/reference semantics, aliasing, ARC destruction, unsafe FFI boundaries, and fiber/actor concurrency.
 ---
 
-This document defines Pace's **`v0.1.0` Memory and Concurrency Contract**. It separates **enforced semantics**, **`v0.1.0` launch-gate requirements** (tracked in `ROADMAP.md`), and **explicit non-goals** so developers know exactly what Pace guarantees and what remains `unsafe` or in progress.
+This document defines Pace's **Memory and Concurrency Contract**, separating **enforced semantics** from **explicit non-goals** so developers know exactly what Pace guarantees.
 
 ---
 
@@ -13,25 +13,25 @@ Pace partitions all types into three distinct ownership categories:
 
 | Category | Examples | Storage & Copy Semantics | Cross-Thread Sharing |
 | :--- | :--- | :--- | :--- |
-| **Value Types** | `int`, `float`, `bool`, `struct`, `enum` | Inline / stack-allocated, copied by value (ARC fields inside `struct`/`enum` retain/release on copy/drop) | `Sendable` if all fields are `Sendable` |
-| **Thread-Local Shared References** | `class`, `List<T>`, `Map<K, V>`, `Set<T>`, `StringBuilder`, closures | Heap-allocated via `mimalloc`, deterministic ARC (`pace_retain`/`pace_release`) | **Not `Sendable`** (rejected at `actor` boundaries in `v0.1.0` Milestone 2) |
+| **Value Types** | `int`, `float`, `bool`, `struct`, `enum`, `[T; N]`, tuples | Inline / stack-allocated, copied by value (ARC fields inside `struct`/`enum`/tuples retain/release on copy/drop) | `Sendable` if all fields are `Sendable` |
+| **Thread-Local Shared References** | `class`, `List<T>`, `Map<K, V>`, `Set<T>`, `StringBuilder`, closures | Heap-allocated via `mimalloc`, deterministic ARC (`pace_retain`/`pace_release`) | **Not `Sendable`** (rejected at `actor` boundaries) |
 | **Isolated Concurrent References** | `actor` | Heap-allocated ARC handle with serialized mailbox | **`Sendable`** (methods execute sequentially on worker pool) |
 
 > **Design Rule:** Escape analysis (`pace-mir`) is an **optimization layer** (stack promotion and redundant retain/release elision), never the foundation of memory safety. Program semantics do not change when escape analysis promotes or elides an allocation.
 
 ---
 
-## 2. Memory Safety Contract (The 7 Core Questions)
+## 2. Memory Safety Contract
 
-| Situation | Pace `v0.1.0` Contract | Current Status |
+| Situation | Pace Contract | Status |
 | :--- | :--- | :--- |
-| **Multiple references** | Allowed for `class` and `actor` handles (shared reference counting). `struct` and primitives are copied by value. | Enforced |
-| **Mutable aliases** | `class` instances allow shared mutable aliasing **within a single thread** (single-owner-thread model, like Dart/Swift single-actor classes). `struct` values have independent value semantics unless mutated in place. | Enforced |
-| **Reference cycles** | Strong reference cycles between `class` instances or closures leak unless broken with `Weak<T>`, which returns `null` from `.upgrade()` once the target's strong count hits `0`. | Enforced (`Weak<T>` + `Weak(x)` + `.upgrade()`) |
-| **Cross-thread sharing** | Only `Sendable` values (primitives, `string`, `actor` handles, `Sendable` `struct`/`enum`s, `Optional`/`Result`/`Future` of `Sendable`, `Weak<actor>`) may cross `actor` method parameters or return values. Unsynchronized `class`, `List`, `Map`, `Set`, `Any`, `Ptr`, and closures are rejected at compile time. | Enforced (`pace-ty` `is_sendable`) |
-| **Object destruction** | Deterministic lexical RAII: `pace-mir` emits `pace_release` at block exit, `break`, `continue`, or early `return`. When strong count reaches `0`, `fn deinit()` runs immediately and fields are released before freeing. `defer` handles scope-exit cleanup independent of ARC. | `Class`/`Struct`/`Enum`/`Result`/`Actor`/`Future` covered; `defer` in progress (`ROADMAP.md` 1.2) |
-| **Unsafe pointers** | Raw `Ptr` operations (`readPtr`, `writePtr`, pointer arithmetic, `unsafe` casts) are permitted only inside `unsafe { ... }` blocks. Safe Pace code cannot forge or dereference raw pointers. | `unsafe { ... }` enforcement gated for `v0.1.0` launch |
-| **FFI (`extern fn`)** | `extern fn` declarations and `@link` libraries are treated as `unsafe` boundaries: the compiler does not infer foreign ownership. Callers must wrap raw C handles in `class` (`deinit`) or `defer` scopes. | FFI works today; `unsafe` boundary gate in `ROADMAP.md` |
+| **Multiple references** | Allowed for `class` and `actor` handles (shared reference counting). `struct`, `enum`, `[T; N]`, and primitives are copied by value. | Enforced |
+| **Mutable aliases** | `class` instances allow shared mutable aliasing **within a single thread**. `struct` values have independent value semantics unless mutated in place. | Enforced |
+| **Reference cycles** | Strong reference cycles between `class` instances or closures leak unless broken with `weak T?`, which resolves to `null` once the target's strong count reaches `0`. | Enforced |
+| **Cross-thread sharing** | Only `Sendable` values (primitives, `string`, `actor` handles, `Sendable` `struct`/`enum`s, `Optional`/`Result`/`Future` of `Sendable`) may cross `actor` boundaries. Unsynchronized `class`, collections, `Any`, `Ptr`, and closures are rejected at compile time. | Enforced (`pace-ty` `is_sendable`) |
+| **Object destruction** | Deterministic lexical RAII: `pace-mir` emits `pace_release` at block exit, `break`, `continue`, or early `return`. When strong count hits `0`, `fn deinit()` runs immediately and fields are released before freeing. `defer` handles scope-exit cleanup independent of ARC. | Enforced |
+| **Unsafe pointers** | Raw `Ptr<T>` operations (`readPtr`, `writePtr`, pointer arithmetic, `unsafe` casts) are permitted only inside `unsafe { ... }` blocks. Safe Pace code cannot forge or dereference raw pointers. | Enforced |
+| **FFI (`extern fn`)** | `extern fn` declarations and `@link` libraries are explicit `unsafe` boundaries. Wrap raw C handles in a `class` with `fn deinit()` or use `defer` scopes. | Enforced |
 
 ---
 
@@ -40,21 +40,20 @@ Pace partitions all types into three distinct ownership categories:
 Pace separates **suspending control flow** (`async fn` / `Future<T>`) from **isolated mutable state** (`actor`):
 
 1. **Fibers (`async fn` / `await`)**:
-   - **Kind**: Stackful cooperative fibers (`64 KB` stacks allocated lazily on first suspension; `ucontext_t` on POSIX, `CreateFiber` on Windows).
-   - **Scheduling**: Cooperative yield at `await` points. Programs that do not `await` incur zero fiber allocation.
-   - **Blocking I/O**: Currently (`v0.1.0` pre-Milestone 2), `std.net` yields with a `1 ms` sleep loop (`pace_fiber_yield_ms(1)`). Milestone 2 replaces this with a cross-platform evented reactor (`epoll` / `kqueue` / IOCP) so I/O suspends without polling.
-   - **Cancellation & Structured Groups**: `TaskGroup`, `Channel<T>`, and `select` are explicitly deferred to post-`v0.1.0` (`FUTURE_ROADMAP.md` §2) until the core reactor and `Sendable` checks pass sanitizer gates.
+   - **Kind**: Stackful cooperative fibers (`64 KiB` stacks with guard pages, pooled up to `FIBER_POOL_MAX = 64`) using native assembly context switching (`pace_ctx_swap`) on Linux, macOS, and Windows (`x86_64`/`ARM64`).
+   - **Evented I/O**: Thread-per-core reactors (`epoll` / `kqueue` / IOCP) suspend fibers on real socket/timer deadlines with zero polling loops. `SO_REUSEPORT` multi-worker listeners are built into `std.net` and `std.http`.
+   - **Structured Concurrency (`std.sync`)**: `Channel<T>` (event-driven via `PaceNotify`), `TaskGroup<T>` (with cooperative `cancel()`), and multi-channel `select`.
+   - **Fiber-Aware Time**: `std.time.sleep()`, `yieldMs()`, and `sleepAsync()` yield cooperatively inside `async fn` instead of blocking worker threads.
 2. **Actors (`actor`)**:
-   - **Isolation**: Every `actor` has a serialized FIFO mailbox drained by Pace's worker pool. Messages to the same `actor` execute sequentially (zero data races on actor fields); distinct `actor`s run in parallel across cores.
-   - **Shared References**: Actors **cannot** share mutable `class`, collection, `Any`, `Ptr`, or closure references across method parameters or return values (enforced at compile time via `Sendable` checking).
-   - **Failure Semantics**: Unhandled panics/traps terminate the process cleanly (fail-fast) rather than leaving an actor in a partially mutated state; `Result<T, E>` is used for recoverable errors.
-   - **Platform Support**: POSIX (`Linux`/`macOS`) worker pool is active; Windows actor scheduling is tracked in `ROADMAP.md` Milestone 2.
+   - **Isolation**: Every `actor` owns a serialized FIFO mailbox drained by Pace's worker pool. Messages to the same `actor` execute sequentially (zero data races on actor fields); distinct `actor`s run in parallel across cores.
+   - **Shared References**: Non-`Sendable` values cannot cross `actor` method parameters or return values.
+   - **Failure Semantics**: Recoverable errors use `Result<T, E>`; unrecoverable traps terminate cleanly (fail-fast) rather than leaving corrupted actor state.
 
 ---
 
-## 4. Verification Gates (`v0.1.0` Launch Requirements)
+## 4. Verification Gates
 
-Pace will not claim production memory or thread safety publicly until CI passes **100%** under:
-- **ASan + LSan (`system-alloc`)** — zero use-after-free, buffer overflows, or unintended leaks
-- **UBSan** — zero undefined behavior in generated C and runtime
-- **TSan** — zero data races across `actor` mailboxes and worker threads
+Pace CI continuously runs memory and thread safety suites under:
+- **ASan + LSan (`system-alloc`)** — use-after-free, buffer overflows, and unintended leaks
+- **UBSan** — undefined behavior in generated C and runtime
+- **TSan** — data races across `actor` mailboxes, `Channel<T>`, and thread-per-core reactors

@@ -1,57 +1,88 @@
 ---
 title: Type Aliases
-description: Use type aliases to simplify complex types and improve diagnostic readability.
+description: Give clear, reusable names to complex types, callbacks, tuples, and generic specializations with the type keyword.
 ---
 
-Pace allows you to define custom names for existing types using the `type` keyword. This is known as a **type alias**.
+Use `type` to create a **type alias** — a transparent, compile-time name for an existing type. Type aliases incur **zero runtime overhead** and do not wrap or box the underlying value.
 
-Type aliases do not create entirely new types in memory; they are simply transparent labels that the compiler uses during type checking. This means an alias and its underlying type are 100% interchangeable.
+---
 
-## Basic Syntax
-
-To create a type alias, use the `type` keyword followed by the new name, an equals sign `=`, and the underlying type.
+## 1. Basic Syntax
 
 ```pace
 type StatusCode = int
 type UserId = string
 
 fn getUser(id: UserId) -> StatusCode {
-    if (id == "admin") {
+    if id == "admin" {
         return 200
     }
     return 404
 }
+
+fn main() {
+    let code = getUser("admin") // plain string literal accepted directly
+    println("Status: ${code}")
+}
 ```
 
-In the example above, `UserId` is completely interchangeable with `string`. You can pass a regular `"admin"` string to the function without any special casting or wrapping.
+Because aliases are transparent, `UserId` and `string` are 100% interchangeable anywhere in your code.
 
-## Simplifying Complex Types
+---
 
-Type aliases are incredibly useful for simplifying long, complex type signatures, especially those involving nested Enums, Optionals, or Function types.
+## 2. Simplifying Callbacks, Results & Tuples
 
-```pace
-// Without type aliases
-fn registerCallback(cb: (string, int) -> Result<string, Error>) { ... }
+Type aliases shine when the same complex signature repeats across modules:
 
-// With type aliases
-type ResponseHandler = (string, int) -> Result<string, Error>
+```pace title="src/router.pace"
+type Headers = Map<string, string>
+type RouteResult = Result<string, string>
+type Handler = (string, Headers) -> RouteResult
+type GridPos = (int, int)
 
-fn registerCallback(cb: ResponseHandler) { ... }
+fn registerRoute(path: string, handler: Handler) {
+    let res = handler(path, {}) catch err {
+        println("Route error: ${err}")
+        return
+    }
+    println("Response: ${res}")
+}
 ```
 
-This dramatically improves code readability and reduces duplication if the same complex type is passed around multiple functions.
+---
 
-## Better Compiler Diagnostics
+## 3. Nested Collections & Better Diagnostics
 
-One of the best benefits of type aliases in Pace is that the compiler preserves the alias name when generating error messages.
+Naming deeply nested types makes both function signatures and compiler diagnostics easier to read:
 
 ```pace
 type Matrix = List<List<float>>
 
-fn multiply(a: Matrix, b: Matrix) -> Matrix {
+fn transpose(m: Matrix) -> Matrix {
     // ...
-    return a
+    return m
 }
 ```
 
-This makes debugging heavily nested collections or complex generics significantly easier to understand at a glance.
+---
+
+## 4. Export & Visibility
+
+Like all top-level Pace declarations, `type` aliases are **public by default**. Use `private type` to keep an internal alias scoped to its declaring file:
+
+```pace
+export type Millis = int
+private type RawBucket = Map<string, List<int>>
+```
+
+---
+
+## Gotchas
+
+- **Aliases are NOT distinct "newtypes":** Passing a raw `string` where `UserId` is expected compiles without error. If you need strict nominal separation (preventing accidentally swapping `UserId` and `OrderId`), wrap the value in a single-field `struct`:
+  ```pace
+  struct UserId {
+      let value: string
+  }
+  ```
+- **No recursive aliases:** A `type` alias cannot refer directly to itself. Use a `class` or `enum` for recursive structures.

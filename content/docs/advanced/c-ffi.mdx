@@ -1,33 +1,51 @@
 ---
 title: C FFI & unsafe
-description: Interoperate with native C libraries using extern fn, @link, @header, @repr(C), typed Ptr<T>, and pace bindgen.
+description: Interoperate with native C libraries using extern fn, @link, @header, @repr(C), @packed, @align(N), typed Ptr<T>, safe RAII wrappers, and pace bindgen.
 ---
 
-Pace compiles to C11 and links directly against native system or third-party C libraries with zero marshaling boilerplate.
+Pace compiles to C11 and links directly against native system or third-party C libraries with zero marshaling bridge overhead. All raw pointers and foreign calls are explicitly isolated behind `unsafe { ... }` blocks so safe Pace code stays memory-safe.
 
-## Linking & Declaring `extern fn`
+---
 
-Use `@link(...)` to specify libraries (`-l<name>`, `-L<dir>`, `pkg-config:<pkg>`, `-framework <Name>`, or relative archive/library paths resolved against the declaring file and its enclosing `pace.toml` package root) and `@header(...)` to include C headers:
+## 1. Linking & Declaring `extern fn`
 
-```pace
+Use `@link(...)` to tell the linker what to link against and `@header(...)` to include the corresponding C header:
+
+```pace title="src/sqlite_ffi.pace"
 @link("pkg-config:sqlite3")
 @header("sqlite3.h")
 extern fn sqlite3_open(filename: string, ppDb: Ptr<Ptr<Unit>>) -> c_int
 extern fn sqlite3_close(db: Ptr<Unit>) -> c_int
+extern fn sqlite3_libversion() -> Ptr<c_char>
 ```
+
+### Supported `@link(...)` Formats
+
+| Format | Example | Behavior |
+| :--- | :--- | :--- |
+| System library | `@link("sqlite3")` / `@link("z")` | Passes `-l<name>` to the C linker |
+| Search path | `@link("-L/opt/local/lib")` | Adds a library search directory |
+| `pkg-config` | `@link("pkg-config:sqlite3")` | Queries flags via `pkg-config` |
+| macOS framework | `@link("-framework Cocoa")` | Links a macOS system framework |
+| Local static archive | `@link("native/libmy_lib.a")` | Resolved relative to the declaring `.pace` file, then its enclosing `pace.toml` package root |
 
 ### C ABI Scalar Types
 
 Use Pace's exact-width and C ABI scalar types to match C signatures cleanly across 32-bit and 64-bit platforms:
 
-- **Fixed-width integers & floats:** `i8`, `i16`, `i32`, `i64`, `u8`, `u16`, `u32`, `u64`, `f32`, `f64`
-- **C ABI types:** `c_char`, `c_schar`, `c_uchar`, `c_short`, `c_ushort`, `c_int`, `c_uint`, `c_long`, `c_ulong`, `c_longlong`, `c_ulonglong`, `c_size`, `c_ssize`, `c_ptrdiff`
+| Category | Types |
+| :--- | :--- |
+| **Fixed-width integers** | `i8`, `i16`, `i32`, `i64`, `u8`, `u16`, `u32`, `u64` |
+| **Fixed-width floats** | `f32`, `f64` |
+| **C ABI scalars** | `c_char`, `c_schar`, `c_uchar`, `c_short`, `c_ushort`, `c_int`, `c_uint`, `c_long`, `c_ulong`, `c_longlong`, `c_ulonglong`, `c_size`, `c_ssize`, `c_ptrdiff` |
 
-## Layout Attributes (`@repr(C)`, `@packed`, `@align(N)`)
+---
 
-Structs and enums passed to or returned from `extern fn` can declare explicit C ABI layouts:
+## 2. Layout Attributes & Inline Arrays
 
-```pace
+Structs and enums passed to or returned from `extern fn` can declare explicit C ABI layouts and fixed-size inline arrays `[T; N]`:
+
+```pace title="src/abi_types.pace"
 @repr(C)
 struct Point {
     let x: c_int
@@ -54,29 +72,110 @@ enum FfiTag {
 }
 ```
 
-- **`@packed`**: Removes struct padding (FFI-safe non-empty struct; emits `#pragma pack(push, 1)` / `__attribute__((packed))`).
-- **`@align(N)`**: Sets minimum alignment where `N` is a positive power-of-two integer literal (emits `__declspec(align(N))` / `__attribute__((aligned(N)))`).
-- **`@repr(C)` on enums**: Requires a non-empty enum with FFI-safe variant fields and uses an `int32_t tag`.
+- **`@repr(C)` (struct):** Preserves C field declaration order and natural ABI padding.
+- **`@packed` (struct):** Removes padding (FFI-safe non-empty struct; emits `#pragma pack(push, 1)` / `__attribute__((packed))`).
+- **`@align(N)` (struct):** Enforces a minimum alignment where `N` is a positive power-of-two integer literal (emits `__declspec(align(N))` / `__attribute__((aligned(N)))`).
+- **`@repr(C)` (enum):** Requires a non-empty enum with FFI-safe variant fields and uses an `int32_t tag`.
+- **`[T; N]`:** Inline value array (emits `struct PaceArr_<sig> { <elem> data[<n>]; }`) with `sizeOf<[T; N]>()` and `alignOf<[T; N]>()`.
 
-## `unsafe` Blocks & Typed `Ptr<T>`
+---
+
+## 3. `unsafe` Blocks & Typed `Ptr<T>`
 
 Raw pointer operations (`Ptr.alloc`, `Ptr.free`, `read`, `write`, `offset`, `addr()`) and `extern fn` calls require an `unsafe { ... }` block:
 
 ```pace
 unsafe {
-    let p = Ptr.alloc<c_int>(1)
+    let p = Ptr.alloc<c_int>(2)
+    defer Ptr.free(p)
+
     p.write(42)
-    println(p.read())
-    Ptr.free(p)
+    p.offset(1).write(99)
+
+    println("${p.read()}, ${p.offset(1).read()}")
+    println("size=${sizeOf<c_int>()}, align=${alignOf<c_int>()}")
 }
 ```
 
-`Ptr<Unit>` is treated as an opaque C pointer (`void*`): `read`, `write`, and `offset` are rejected at compile time on `Ptr<Unit>`.
+`Ptr<Unit>` represents an opaque C pointer (`void*`). Dereferencing (`read`, `write`) and pointer arithmetic (`offset`) on `Ptr<Unit>` are rejected at compile time.
 
-## Generating Bindings with `pace bindgen`
+### Safe vs `unsafe` Boundary
 
-Use `pace bindgen` to scaffold `extern fn` and `@repr(C)` struct declarations directly from a C header:
+| Operation | Allowed Outside `unsafe`? |
+| :--- | :--- |
+| Passing or storing an opaque `Ptr<Unit>` handle | Yes |
+| Calling `extern fn` | No — requires `unsafe { ... }` |
+| `Ptr.alloc<T>`, `Ptr.free`, `read`, `write`, `offset`, `addr()` | No — requires `unsafe { ... }` |
+| Calling a safe Pace wrapper class/fn around C | Yes |
+
+---
+
+## 4. Idiomatic Pattern: Safe RAII Wrapper
+
+Never leak `unsafe` blocks into application code. Wrap raw C handles inside a Pace `class` that closes the resource deterministically in `fn deinit()`, and return `Result<T, string>` for fallible operations:
+
+```pace title="src/database.pace"
+@link("pkg-config:sqlite3")
+@header("sqlite3.h")
+extern fn sqlite3_open(filename: string, ppDb: Ptr<Ptr<Unit>>) -> c_int
+extern fn sqlite3_close(db: Ptr<Unit>) -> c_int
+
+export class Database {
+    private var handle: Ptr<Unit>
+    private var closed: bool = false
+
+    private fn init(handle: Ptr<Unit>) {
+        self.handle = handle
+    }
+
+    static fn open(path: string) -> Result<Database, string> {
+        unsafe {
+            let slot = Ptr.alloc<Ptr<Unit>>(1)
+            defer Ptr.free(slot)
+
+            let rc = sqlite3_open(path, slot)
+            if rc != 0 {
+                return error("sqlite3_open failed with code ${rc}")
+            }
+            return ok(Database(slot.read()))
+        }
+    }
+
+    fn close() {
+        if self.closed {
+            return
+        }
+        self.closed = true
+        unsafe {
+            sqlite3_close(self.handle)
+        }
+    }
+
+    fn deinit() {
+        self.close()
+    }
+}
+```
+
+Callers now use `Database.open("app.db")?` in completely safe Pace code, and the C handle is released automatically when the object leaves scope.
+
+---
+
+## 5. Generating Bindings with `pace bindgen`
+
+Use `pace bindgen` to scaffold `extern fn` and `@repr(C)` declarations directly from a C header:
 
 ```bash title="Terminal"
 pace bindgen /usr/include/sqlite3.h -o src/sqlite_ffi.pace
 ```
+
+---
+
+## 6. Common FFI Gotchas
+
+- **Use `c_int`, not `int`, for C `int`:** Pace's `int` is 64-bit, whereas C's `int` is typically 32-bit. Always match C signatures with `c_*` or fixed-width (`i32`, `u32`, `f32`) types.
+- **Keep `unsafe` blocks small and local:** Only wrap the exact `extern fn` call or pointer operation, not an entire function body.
+- **Guard `deinit()` against double-close:** Track a `closed: bool` flag whenever a wrapper exposes both manual `close()` and `fn deinit()`.
+- **Do not share raw `Ptr<T>` across `actor`s:** Raw pointers are not `Sendable` and are rejected at `actor` boundaries.
+
+See the full runnable example in [`examples/sqlite_app`](https://github.com/pace-lang/pace/tree/main/examples/sqlite_app).

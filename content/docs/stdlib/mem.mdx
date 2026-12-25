@@ -1,34 +1,55 @@
 ---
 title: std.mem
-description: Bump-allocating memory Arena with O(1) reset for temporary request-, parser-, or frame-scoped allocations.
+description: Bump-allocating Arena with O(1) reset for request-scoped, parser-scoped, and frame-scoped temporary allocations.
 ---
 
-`std.mem` provides `Arena`, a pure-C chained-block bump allocator (`PaceArena`) with O(1) reset. It is designed for request-scoped, parser-scoped, or frame-scoped temporary allocations where individual objects do not need separate frees.
+`std.mem` provides `Arena` — a chained-block bump allocator backed by `mimalloc`. Use it when you perform many short-lived raw allocations (parsers, compilers, render frames, request scratch buffers) and want to reclaim all of them at once in **O(1)**.
 
 ```pace
-import std.mem show Arena
+import std.mem { Arena }
+```
+
+---
+
+## 1. Basic Pattern
+
+```pace title="src/arena_demo.pace"
+import std.mem { Arena }
 
 fn main() {
-    let arena = Arena(65536)
-    let buf = arena.alloc(1024, 16)
-    println("Used: ${arena.used()} / ${arena.capacity()} bytes")
+    let arena = Arena(initialCapacity: 65536)
+    defer arena.free()
 
-    // Reclaim all allocations in O(1) without freeing backing blocks
+    unsafe {
+        let buf = arena.alloc(1024, align: 16)
+        let _ = buf
+        println("Used: ${arena.used()} / ${arena.capacity()} bytes")
+    }
+
+    // Reclaim all allocations in O(1) while keeping backing memory warm
     arena.reset()
-    println("Used after reset: ${arena.used()} bytes")
-
-    // Optional explicit free (also runs automatically in deinit)
-    arena.free()
+    println("After reset: ${arena.used()} / ${arena.capacity()} bytes")
 }
 ```
 
-## `Arena` API Reference
+`Arena` also releases all backing blocks automatically in `fn deinit()`, and calling `free()` multiple times is safe (idempotent).
 
-| Method | Description |
+---
+
+## 2. `Arena` API Reference
+
+| Signature | Description |
 | :--- | :--- |
-| `Arena(initialCapacity: int = 65536)` | Creates a new bump-allocating arena with the given initial backing capacity in bytes |
-| `alloc(size: int, align: int = 8) -> Ptr` | Allocates `size` bytes aligned to `align` (rounded up to a power of two) |
-| `reset()` | Resets the arena so all previously allocated blocks can be reused in O(1) |
-| `used() -> int` | Returns total bytes currently used, including alignment padding |
-| `capacity() -> int` | Returns total backing capacity across all chained blocks |
-| `free()` | Frees all backing memory immediately (safe to call multiple times; also called by `deinit`) |
+| `fn init(initialCapacity: int = 65536)` | Creates an arena with the given initial block size |
+| `alloc(size: int, align: int = 8) -> Ptr` | Allocates `size` bytes aligned to a power of two (call inside `unsafe`) |
+| `reset()` | Resets cursor in O(1) so backing blocks are reused without freeing |
+| `used() -> int` | Total bytes currently allocated (including alignment padding) |
+| `capacity() -> int` | Total backing capacity across all chained blocks |
+| `free()` | Frees all backing blocks immediately (idempotent) |
+
+---
+
+## When to Use `Arena` vs Regular Pace Objects
+
+- Use normal Pace **`struct` / `class` / `List<T>`** for everyday code — deterministic ARC + Escape Analysis handles them automatically.
+- Reach for **`Arena`** when building low-level scratch buffers, AST/token pools, or per-frame/per-request byte buffers where O(1) bulk reset avoids per-allocation teardown overhead.

@@ -1,33 +1,54 @@
 ---
-title: OS
-description: Query host operating system name, CPU architecture, directories, CPU count, and process ID.
+title: std.os
+description: Platform detection, CPU count, process ID, hostname, temp/home directories, PATH separators, line endings, and OS CSPRNG random bytes.
 ---
 
-Import `std.os as os` to inspect host platform metadata across Linux, macOS, and Windows:
+`std.os` exposes cross-platform operating system metadata, platform separators, and cryptographically secure random bytes.
 
 ```pace
 import std.os as os
+```
 
-fn main() {
-    println("OS: ${os.name()}")                    // "linux", "macos", or "windows"
-    println("Arch: ${os.arch()}")                  // e.g. "x86_64", "aarch64"
-    println("CPUs: ${os.cpus()}")                  // Logical processor count (>= 1)
-    println("PID: ${os.pid()}")                    // Current process ID
-    println("Temp: ${os.tempDir()}")               // OS temporary directory path
-    println("Home: ${os.homeDir() ?? "unknown"}")  // Optional string?
-    println("Host: ${os.hostname()}")              // Machine hostname
-    println("Linux? ${os.isLinux()}, Windows? ${os.isWindows()}, macOS? ${os.isMacos()}")
+---
+
+## 1. Common Usage
+
+```pace title="src/sysinfo.pace"
+import std.os as os
+
+fn main() -> Result<Unit, string> {
+    println("OS: ${os.name()} (${os.arch()}), CPUs: ${os.cpus()}, PID: ${os.pid()}")
+    println("Host: ${os.hostname()}")
+    println("Home: ${os.homeDir() ?? "unavailable"}")
+    println("Temp: ${os.tempDir()}")
+
+    if os.isUnix() {
+        println("Unix PATH separator: '${os.pathListSep()}'")
+    }
+
+    let token = os.randomBytes(16)?
+    println("Generated ${token.len} random bytes")
+    return ok()
 }
 ```
 
-## API Reference
-- `os.name() -> string`
-- `os.arch() -> string`
-- `os.homeDir() -> string?`
-- `os.tempDir() -> string`
-- `os.cpus() -> int`
-- `os.pid() -> int`
-- `os.hostname() -> string`
-- `os.eol() -> string` (`"\r\n"` on Windows, `"\n"` on Unix)
-- `os.pathListSep() -> string` (`";"` on Windows, `":"` on Unix)
-- `os.isWindows() -> bool` / `os.isLinux() -> bool` / `os.isMacos() -> bool` / `os.isUnix() -> bool`
+---
+
+## 2. API Reference
+
+| Signature | Description |
+| :--- | :--- |
+| `name() -> string` | OS name (`"linux"`, `"macos"`, `"windows"`) — cached after first call |
+| `arch() -> string` | CPU architecture (`"x86_64"`, `"aarch64"`, etc.) |
+| `homeDir() -> string?` | Current user's home directory, or `null` if unavailable |
+| `tempDir() -> string` | System temporary directory path |
+| `cpus() -> int` | Number of logical CPU cores |
+| `pid() -> int` | Current process ID |
+| `hostname() -> string` | Machine hostname |
+| `isWindows() -> bool` | `true` on Windows |
+| `isLinux() -> bool` | `true` on Linux |
+| `isMacos() -> bool` | `true` on macOS |
+| `isUnix() -> bool` | `true` on any non-Windows platform |
+| `pathListSep() -> string` | `";"` on Windows, `":"` elsewhere |
+| `eol() -> string` | `"\r\n"` on Windows, `"\n"` elsewhere |
+| `randomBytes(len: int) -> Result<Bytes, string>` | Cryptographically secure bytes from the OS CSPRNG |

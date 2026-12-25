@@ -9,6 +9,7 @@ import { TypeTable } from "fumadocs-ui/components/type-table";
 import defaultMdxComponents from "fumadocs-ui/mdx";
 import type { MDXComponents } from "mdx/types";
 import { ArcVsGcAnimation } from "./docs/ArcVsGcAnimation";
+import { AtGlancePlayground } from "./docs/AtGlancePlayground";
 import { BenchmarkShowcase } from "./docs/BenchmarkShowcase";
 import { CompileErrorTerminal } from "./docs/CompileErrorTerminal";
 import { NullSafetyGraphic } from "./docs/NullSafetyGraphic";
@@ -35,6 +36,7 @@ export function getMDXComponents(components?: MDXComponents) {
     Tabs,
     TypeTable,
     ArcVsGcAnimation,
+    AtGlancePlayground,
     BenchmarkShowcase,
     NullSafetyGraphic,
     CompileErrorTerminal,

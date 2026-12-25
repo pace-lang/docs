@@ -1,34 +1,53 @@
 ---
-title: Path
-description: Cross-platform path joining, normalization, and component inspection.
+title: std.path
+description: Cross-platform path joining, normalization, dirname, basename, extensions, containment checks, and relative paths.
 ---
 
-Import `std.path as path` for platform-aware filesystem path manipulation without performing disk I/O.
+`std.path` provides cross-platform path manipulation for POSIX and Windows (including drive roots like `"C:/"` and backslash conversion).
 
 ```pace
 import std.path as path
+```
+
+---
+
+## 1. Common Operations
+
+```pace title="src/paths.pace"
+import std.path as path
 
 fn main() {
-    let full = path.join(["/usr", "local", "bin", "..", "lib"])
-    println(full)                      // "/usr/local/lib"
-    println(path.dirname(full))        // "/usr/local"
-    println(path.basename(full))       // "lib"
-    println(path.extname("app.pace"))  // ".pace"
-    println(path.stem("app.pace"))     // "app"
-    println(path.isAbsolute(full))     // true
+    let full = path.join(["src", "http", "server.pace"])
+    println("Joined:  ${full}")                       // src/http/server.pace
+    println("Clean:   ${path.normalize("a/./b/../c")}") // a/c
+    println("Dir:     ${path.dirname(full)}")         // src/http
+    println("Base:    ${path.basename(full)}")        // server.pace
+    println("Stem:    ${path.stem(full)}")            // server
+    println("Ext:     ${path.extname(full)}")         // .pace
+    println("Obj:     ${path.withExtension(full, ".o")}") // src/http/server.o
+    println("Rel:     ${path.relative("a/b/c", "a/d/e")}") // ../../d/e
+    println("Inside:  ${path.startsWithPath("/app/src/a.pace", "/app/src")}") // true
 }
 ```
 
-## API Reference
+---
 
-- `path.sep() -> string` — Platform separator (`"\\"` on Windows, `"/"` elsewhere)
-- `path.isAbsolute(p: string) -> bool` / `path.isRelative(p: string) -> bool`
-- `path.toPosix(p: string) -> string`
-- `path.join(parts: List<string>) -> string` — Joins segments and normalizes `.` / `..`
-- `path.normalize(p: string) -> string`
-- `path.dirname(p: string) -> string` (handles Windows drive roots like `C:/` and `C:\`)
-- `path.basename(p: string) -> string`
-- `path.extname(p: string) -> string` / `path.withExtension(p: string, ext: string) -> string`
-- `path.stem(p: string) -> string`
-- `path.startsWithPath(p: string, prefix: string) -> bool` — Segment-boundary containment check
-- `path.relative(from: string, to: string) -> string`
+## 2. API Reference
+
+| Signature | Description |
+| :--- | :--- |
+| `sep() -> string` | Platform separator (`"\\"` on Windows, `"/"` elsewhere) |
+| `isAbsolute(p: string) -> bool` | `true` for leading `/` or Windows drive prefix (`C:/`) |
+| `isRelative(p: string) -> bool` | Negation of `isAbsolute(p)` |
+| `toPosix(p: string) -> string` | Converts backslashes to `/` |
+| `join(parts: List<string>) -> string` | Joins and normalizes path segments |
+| `normalize(p: string) -> string` | Resolves `.` / `..` and collapses redundant slashes |
+| `dirname(p: string) -> string` | Parent directory (or `"."` / `"/"` / drive root) |
+| `basename(p: string) -> string` | Final path component |
+| `extname(p: string) -> string` | Extension including leading `"."`, or `""` |
+| `stem(p: string) -> string` | Final component without extension |
+| `withExtension(p: string, ext: string) -> string` | Replaces, adds, or removes (`""`) the file extension |
+| `startsWithPath(p: string, prefix: string) -> bool` | Segment-boundary containment check (`"/foo/bar2"` inside `"/foo/bar"` is `false`) |
+| `relative(from: string, to: string) -> string` | Computes relative path from `from` to `to` |
+
+> **Security note:** Always use `startsWithPath(target, rootDir)` instead of raw `target.startsWith(rootDir)` to prevent path-prefix traversal bugs (`/srv/data2` matching `/srv/data`).

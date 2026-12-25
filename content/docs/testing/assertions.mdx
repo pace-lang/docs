@@ -51,7 +51,7 @@ Every assertion in `std.test` accepts an optional trailing `message: string = ""
 
 | Function | Description |
 | :--- | :--- |
-| `assertLen<T>(list: List<T>, expected: int, message?)` | Passes if `list.len() == expected` |
+| `assertLen<T>(list: List<T>, expected: int, message?)` | Passes if `list.len == expected` |
 | `assertListContains<T>(list: List<T>, item: T, message?)` | Passes if `item` is present in `list` |
 | `assertMapHasKey<V>(map: Map<string, V>, key: string, message?)` | Passes if `map` contains `key` |
 | `assertBytesEq(actual: Bytes, expected: Bytes, message?)` | Passes if two `Bytes` buffers are equal |

@@ -1,45 +1,48 @@
 ---
-title: Concurrency (Async/Await & Actors)
-description: Isolated actors, batch mailbox draining, async functions returning Future<T>, and stackful cooperative fibers in Pace.
+title: Concurrency (Async/Await, Actors & Channels)
+description: Cooperative stackful fibers, evented I/O reactors, isolated actors with Sendable checking, Channel<T>, TaskGroup<T>, and multi-channel select.
 ---
 
-Pace provides two complementary concurrency abstractions backed by `runtime/src/concurrency.c`:
-1. **Stackful `async fn` / `await` Fibers** (`Future<T>`) for suspending workflows and waiting on futures or timers (`await sleep(ms)`).
-2. **Thread-Safe `actor` Types** for isolated mutable state executed concurrently across worker threads without manual locks or data races.
+Pace separates **suspending control flow** from **isolated mutable state** so you can write fast concurrent servers and pipelines without manual mutex boilerplate or data races:
+
+1. **`async fn` / `await` (`Future<T>`):** Stackful cooperative fibers running on evented reactors (`epoll` / `kqueue` / IOCP).
+2. **`actor`:** Isolated mutable state drained sequentially by a background worker pool, guarded by compile-time `Sendable` checks.
+3. **`std.sync`:** Structured concurrency primitives — `Channel<T>`, `TaskGroup<T>`, and multi-channel `select`.
 
 ---
 
-## `async fn` & `await`
+## 1. `async fn` & `await`
 
-Declare an asynchronous function with `async fn ... -> Future<T>`, suspend with `await`, and await the future from another `async fn`:
+Declare asynchronous functions with `async fn ... -> Future<T>` and suspend cleanly with `await`. Fibers allocate `64 KiB` stacks lazily (pooled up to `FIBER_POOL_MAX = 64`), so programs that never `await` incur zero fiber overhead.
 
-```pace title="src/main.pace"
-async fn fetchData(id: int) -> Future<string> {
-    println("Fetching ${id}...")
-    await sleep(25)
-    return "payload-${id}"
+```pace title="src/async_demo.pace"
+import std.time show sleepAsync
+
+async fn fetchUser(id: int) -> Future<string> {
+    await sleepAsync(25)
+    return "user-${id}"
 }
 
 async fn main() -> Future<Unit> {
-    let payload = await fetchData(42)
-    println("Received: ${payload}")
+    let user = await fetchUser(42)
+    println("Loaded: ${user}")
 }
 ```
 
-Async functions can safely return primitives (`int`, `float`, `bool`), `string`, `struct`, `enum`, and optional primitives (`int?`). Under the hood, stackful fibers allocate `64 KB` stacks lazily on demand so programs that don't spawn fibers incur zero fiber allocation overhead.
+> Inside an `async fn`, `std.time.sleep(ms)` is also fiber-aware and yields cooperatively to the reactor instead of blocking the worker thread.
 
 ---
 
-## Isolated Actors (`actor`)
+## 2. Isolated Actors (`actor`)
 
-An `actor` encapsulates mutable fields behind a serialized mailbox executed on Pace's background pthread worker pool. Multiple actors process messages in parallel across CPU cores, while messages sent to a single actor execute sequentially with zero data races:
+An `actor` owns mutable fields behind a serialized FIFO mailbox executed on Pace's worker thread pool. Distinct actors execute in parallel across cores; messages to the same actor execute sequentially with zero data races.
 
-```pace title="src/main.pace"
+```pace title="src/actor_demo.pace"
 actor MathWorker {
     var total: int = 0
     var id: int = 0
 
-    init(id: int) {
+    fn init(id: int) {
         self.id = id
     }
 
@@ -64,15 +67,66 @@ async fn main() -> Future<Unit> {
         i = i + 1
     }
 
-    // Await queues after all earlier messages, ensuring ordering
+    // Await queues after all earlier messages, guaranteeing ordering
     let t1 = await w1.getTotal() // 10000
     let t2 = await w2.getTotal() // 15000
     println("Totals: ${t1}, ${t2}")
 }
 ```
 
-### v0.1.0 Runtime Architecture Notes
-- **Lazy Thread Pool**: Worker threads spawn on the first actor message rather than at process startup.
-- **Detached `void` Dispatch**: Fire-and-forget `void` actor calls use `pace_send_actor_message_detached`, avoiding future heap allocations.
-- **Batch Mailbox Draining & Single-`self` Fast Path**: Reduces synchronization overhead for sequential actor loops.
-- **Platform Status (`v0.1.0` Experimental)**: Cooperative fibers (`ucontext_t` / `CreateFiber`) work on Linux, macOS, and Windows; multi-threaded `actor` dispatch currently supports POSIX (Linux/macOS) and exits on Windows until Milestone 2 cross-platform scheduling lands. Compile-time `Sendable` isolation checks are enforced on `actor` method parameters and return values.
+### `Sendable` Isolation Rules
+
+Only `Sendable` values may cross `actor` method parameters or return values (enforced at compile time):
+
+| Allowed (`Sendable`) | Rejected (Not `Sendable`) |
+| :--- | :--- |
+| Primitives (`int`, `float`, `bool`), `string` | Mutable `class` instances |
+| `actor` handles | `List<T>`, `Map<K, V>`, `Set<T>`, `StringBuilder` |
+| `struct` / `enum` / tuples containing only `Sendable` fields | Closures capturing mutable references |
+| `T?`, `Result<T, E>`, `Future<T>` of `Sendable` types | `Any` and raw `Ptr<T>` |
+
+---
+
+## 3. `Channel<T>`, `TaskGroup<T>` & `select` (`std.sync`)
+
+Use `std.sync` for event-driven coordination across tasks without polling loops:
+
+```pace title="src/select_demo.pace"
+import std.sync show Channel, selectRecv, select
+
+async fn main() -> Future<Unit> {
+    let jobs = Channel<string>(4)
+    let stop = Channel<bool>(1)
+
+    let cases = [
+        selectRecv(jobs),
+        selectRecv(stop),
+    ]
+
+    match select(cases, timeoutMs: 250) {
+        0 => println("Job: ${await jobs.recv()}"),
+        1 => println("Stop signal received"),
+        _ => println("Timed out cleanly"),
+    }
+}
+```
+
+See the full [`std.sync`](/docs/stdlib/sync) reference for `trySend`/`tryRecv`, `drain`, `close`, and `TaskGroup<T>` (`add`, `spawn`, `waitAll`, `cancel`).
+
+---
+
+## 4. Runtime Architecture
+
+- **Lazy worker pool:** Actor worker threads spawn on the first actor message, keeping cold startup near `1.4 ms`.
+- **Cross-platform reactors & asm context switch:** Thread-per-core reactors (`epoll` on Linux, `kqueue` on macOS, `IOCP` on Windows) paired with native assembly `pace_ctx_swap` (`x86_64` / `ARM64` across Linux, macOS, and Windows).
+- **Event-driven wakeups (`PaceNotify`):** `Channel<T>`, `select`, and HTTP server drain loops sleep until signaled rather than polling.
+- **Detached `void` actor calls:** Fire-and-forget methods use `pace_send_actor_message_detached`, avoiding future heap allocations.
+- **Multi-worker `SO_REUSEPORT`:** `TcpListener.bind(..., reusePort: true)` and `HttpServerConfig.withWorkers(n)` scale listeners across cores.
+
+---
+
+## Gotchas
+
+- **Don't forget `fn init`:** Constructors use `fn init(...)`, not bare `init(...)`.
+- **Single-threaded fast path:** Programs with zero `actor`s and no multi-worker reactor calls automatically use non-atomic inline ARC retain/release.
+- **Use `Result<T, E>` for recoverable failures:** Unhandled traps terminate cleanly rather than leaving actor state half-mutated.

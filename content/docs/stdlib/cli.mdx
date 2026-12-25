@@ -1,38 +1,67 @@
 ---
-title: CLI
-description: Parse command-line positional arguments, flags, and key-value options.
+title: std.cli
+description: Zero-dependency CLI argument parser with positionals, boolean flags, key-value options, boolFlags support, and typed require helpers.
 ---
 
-Import `std.cli as cli` to parse `process.args()` into positional arguments, boolean flags, and key-value options.
+`std.cli` parses command-line arguments into positionals, boolean flags (`--flag`, `-vf`), and key-value options (`--port=8080`, `--port 8080`, `-p 8080`) with zero external dependencies.
 
 ```pace
 import std.cli as cli
 import std.process as process
+```
 
-fn main() {
-    let parsed = cli.parseArgs(["build", "--release", "--out=dist/app", "-vf", "--", "--literal"])
-    if parsed.hasFlag("release") {
-        println("Release build -> ${parsed.getOption("out") ?? "out"}")
+---
+
+## 1. Quick Start
+
+Pass `boolFlags` so known boolean flags (like `-v` / `--verbose`) never swallow the following positional argument:
+
+```pace title="src/main.pace"
+import std.cli as cli
+import std.process as process
+
+fn main() -> Result<Unit, string> {
+    let args = cli.parseArgs(process.args(), boolFlags: ["v", "verbose", "h", "help"])
+
+    if args.hasAnyFlag(["h", "help"]) {
+        println("Usage: myapp <file> [-v|--verbose] [--port <num>]")
+        return ok()
     }
-    println("Target: ${parsed.positional(0) ?? "default"}")
+
+    let target = args.requirePositional(0, label: "input file")?
+    let port = args.getIntOr("port", 8080)
+    let verbose = args.hasAnyFlag(["v", "verbose"])
+
+    println("target=${target}, port=${port}, verbose=${verbose}")
+    return ok()
 }
 ```
 
-<Callout type="info">
-`parseArgs` supports `--key=value`, `--key value`, negative numbers as option values (`--offset -5`), combined short flags (`-vf`), and `--` to stop flag parsing.
-</Callout>
+---
 
-## API Reference
+## 2. API Reference
 
-- **`cli.parseArgs(argv: List<string>, boolFlags: List<string> = []) -> ParsedArgs`** — Pass known boolean flag names in `boolFlags` so they do not consume the following positional argument.
-- **`ParsedArgs`**:
-  - `positionals: List<string>`
-  - `flags: Map<string, bool>`
-  - `options: Map<string, string>`
-  - `hasFlag(name: string) -> bool` / `hasAnyFlag(names: List<string>) -> bool`
-  - `getOption(name: string) -> string?` / `getOptionOr(name: string, fallback: string) -> string`
-  - `getAnyOption(names: List<string>) -> string?`
-  - `getInt(name: string) -> int?` / `getIntOr(name: string, fallback: int) -> int`
-  - `requireOption(name: string) -> Result<string, string>`
-  - `positional(index: int) -> string?` / `requirePositional(index: int) -> Result<string, string>`
-  - `subcommand() -> string?`
+### `parseArgs`
+
+`parseArgs(argv: List<string>, boolFlags: List<string> = []) -> ParsedArgs`
+
+Supports `--flag`, `-abc` (bundled short flags), `--key=value`, `--key value`, `-k value`, negative numbers as values, and `--` to stop flag parsing.
+
+### `ParsedArgs` Members
+
+| Signature | Description |
+| :--- | :--- |
+| `positionals: List<string>` | Positional arguments in order |
+| `flags: Map<string, bool>` | Present boolean flags |
+| `options: Map<string, string>` | Key-value options |
+| `hasFlag(name: string) -> bool` | `true` if flag is set |
+| `hasAnyFlag(names: List<string>) -> bool` | `true` if any flag in `names` is set |
+| `getOption(name: string) -> string?` | Option value or `null` |
+| `getOptionOr(name: string, fallback: string) -> string` | Option value or `fallback` |
+| `getAnyOption(names: List<string>) -> string?` | First present option from `names` |
+| `getInt(name: string) -> int?` | Parses option as `int`, or `null` |
+| `getIntOr(name: string, fallback: int) -> int` | Parses option as `int`, or `fallback` |
+| `requireOption(name: string) -> Result<string, string>` | Returns value or missing-option error |
+| `positional(idx: int) -> string?` | Positional at `idx`, or `null` |
+| `requirePositional(idx: int, label: string = "") -> Result<string, string>` | Positional at `idx`, or descriptive error |
+| `subcommand() -> string?` | Alias for `positional(0)` |

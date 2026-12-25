@@ -1,31 +1,68 @@
 ---
-title: Time
-description: Measure monotonic elapsed time, sleep, Duration, and Stopwatch.
+title: std.time
+description: Wall-clock timestamps, monotonic clocks, fiber-aware sleep/yield, Duration arithmetic, and Stopwatch benchmarking helpers.
 ---
 
-The `std.time` module provides wall-clock and monotonic timestamps, sleeping, `Duration`, and `Stopwatch`.
+`std.time` provides wall-clock Unix timestamps, monotonic clocks for elapsed measurements, fiber-aware sleeping, signed `Duration` spans, and a `Stopwatch` helper.
 
 ```pace
 import std.time as time
-import std.time show Duration, Stopwatch
-
-let start = time.monotonicMs()
-time.sleepDuration(Duration.fromMs(25))
-let ms = time.elapsed(start)
-println("Elapsed: ${ms}ms")
-
-let sw = Stopwatch.startNew()
-time.sleep(10)
-sw.stop()
-println("Stopwatch: ${sw.elapsedMs()}ms")
+import std.time { Duration, Stopwatch }
 ```
 
-## API Reference
+---
 
-- **Clocks & Sleep**:
-  - `now()`, `nowSeconds()`, `monotonicMs()`, `elapsed(startMs)`
-  - `sleep(ms)` / `sleepDuration(d)` — Fiber-aware: yields via the reactor when called inside an `async fn` fiber instead of blocking the worker thread
-  - `yieldMs(ms)` — Yields the current fiber for `ms` milliseconds
-  - `async sleepAsync(ms) -> Future<Unit>` — Cooperative async sleep returning a `Future<Unit>`
-- **`Duration`**: `fromMs`, `fromSeconds`, `fromMinutes`, `fromHours`, `fromDays`, `inMs`, `inSeconds`, `inMinutes`, `inHours`, `inDays`, `add`, `sub`, `mul`, `div`, `abs`, `compareTo`, `isNegative`, `isZero`, `toString`
-- **`Stopwatch`**: `startNew()`, `start()`, `stop()`, `reset()`, `elapsedMs()`, `elapsed()`
+## 1. Measuring Time & Sleeping
+
+```pace title="src/timing.pace"
+import std.time as time
+import std.time { Duration, Stopwatch }
+
+fn main() {
+    let sw = Stopwatch.startNew()
+    let t = Duration.fromMs(25)
+    time.sleepDuration(t)
+    sw.stop()
+
+    println("Elapsed: ${sw.elapsedMs()}ms (${sw.elapsed().toString()})")
+}
+```
+
+### Fiber-Aware Sleeping
+
+When called inside an `async fn` fiber, `sleep(ms)`, `sleepDuration(d)`, `yieldMs(ms)`, and `sleepAsync(ms)` **yield cooperatively to the reactor** instead of blocking the worker thread:
+
+```pace
+async fn delayedGreeting() -> Future<Unit> {
+    await time.sleepAsync(50)
+    println("Woke up cooperatively!")
+}
+```
+
+---
+
+## 2. Module Functions
+
+| Signature | Description |
+| :--- | :--- |
+| `now() -> int` | Wall-clock Unix timestamp in milliseconds |
+| `nowSeconds() -> int` | Wall-clock Unix timestamp in seconds |
+| `monotonicMs() -> int` | Monotonic clock timestamp in milliseconds |
+| `monotonicNs() -> int` | Monotonic clock timestamp in nanoseconds |
+| `sleep(ms: int) -> Unit` | Sleeps `ms` ms (fiber-aware inside `async fn`) |
+| `sleepDuration(d: Duration) -> Unit` | Sleeps for `d` when `d.ms > 0` |
+| `yieldMs(ms: int) -> Unit` | Yields fiber for at least `ms` ms (blocking fallback outside fibers) |
+| `async fn sleepAsync(ms: int) -> Future<Unit>` | Awaitable cooperative sleep |
+| `elapsed(startMs: int) -> int` | Milliseconds elapsed since `monotonicMs()` |
+| `elapsedNs(startNs: int) -> int` | Nanoseconds elapsed since `monotonicNs()` |
+
+---
+
+## 3. `Duration` & `Stopwatch`
+
+- **`Duration` constructors:** `fromMs`, `fromSeconds`, `fromMinutes`, `fromHours`, `fromDays`.
+- **`Duration` conversions:** `inMs`, `inSeconds`, `inMinutes`, `inHours`, `inDays`, `toString`.
+- **`Duration` ops:** `add`, `sub`, `mul`, `div`, `compareTo`, `abs`, `isNegative`, `isZero`.
+- **`Stopwatch`:** `Stopwatch.startNew()`, `start()`, `stop()`, `reset()`, `elapsedMs()`, `elapsed() -> Duration`.
+
+> Use `monotonicMs()` / `monotonicNs()` (not `now()`) for elapsed durations and benchmarks so NTP wall-clock adjustments cannot skew measurements.

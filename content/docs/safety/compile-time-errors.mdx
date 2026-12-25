@@ -1,72 +1,101 @@
 ---
 title: Understanding Compile-Time Errors
-description: Why Pace yells at you before you even run your code (and why that's a good thing).
+description: Complete guide to Pace's error codes (E001–E011, W001–W002), common compile-time mistakes, and compact --json output for tooling and AI agents.
 ---
 
-If you are coming from interpreted languages like JavaScript or Python, you might be used to writing code, running it, and waiting to see if it crashes.
-
-In Pace, the experience is different. Pace uses a very strict **Compiler**. Before your code is allowed to run, the compiler scans every single line and analyzes all possible paths the data could take.
-
-If it finds anything ambiguous, unsafe, or contradictory, it stops immediately and throws a **Compile-Time Error**.
+Pace checks types, nullability, exhaustiveness, immutability, visibility, and `Sendable` isolation **before emitting a binary**. Every error fixed at compile time is a crash your users never hit.
 
 <CompileErrorTerminal />
 
-## Why is this good?
+---
 
-At first, a strict compiler can feel frustrating. It feels like it's getting in your way. But the compiler is actually your best friend. 
+## 1. Error & Warning Code Reference
 
-**Every compile-time error you fix is a bug that a user will never experience.**
+These codes are emitted consistently in both human terminal output and `pace check --json` / `pace build --json`:
 
-Instead of deploying a broken app and waking up at 3 AM to fix a crash, the compiler forces you to fix the crash at 3 PM on a Tuesday while you are comfortably writing the code.
+| Code | Name | Meaning |
+| :--- | :--- | :--- |
+| **`E001`** | `TypeMismatch` | Expression type does not match the expected type (including `T?` vs `T` or `Result<T, E>` vs `T`). |
+| **`E002`** | `NonExhaustiveReturn` | Function or `match` path does not handle every variant or return value. |
+| **`E003`** | `ImmutableAssignment` | Attempted to reassign a `let` binding or mutate a `let` field. |
+| **`E004`** | `UninitializedVariable` | Local variable read before it is assigned. |
+| **`E005`** | `MissingFields` | Struct or class construction omitted required fields. |
+| **`E006`** | `UnknownField` | Accessed a field or method that does not exist on the target type. |
+| **`E007`** | `ArityMismatch` | Wrong number of arguments passed to a function or method. |
+| **`E008`** | `InvalidArguments` | Invalid named argument, ordering, or argument combination. |
+| **`E009`** | `UndefinedType` | Referenced a type name that is not declared or imported. |
+| **`E010`** | `UnresolvedImport` | Module or symbol in `import` could not be found or is `private`. |
+| **`E011`** | `CircularImport` | Cycle detected in the module import graph. |
+| **`W001`** | `UnusedVariable` | Declared variable or symbol is never read. |
+| **`W002`** | `SnakeCaseName` | Function or variable uses `snake_case` instead of `camelCase`. |
 
-## Common Compiler Errors
+---
 
-Here are a few friendly examples of the compiler protecting you.
+## 2. Common Mistakes & Fixes
 
-### 1. The "Type Mismatch" Error
-
-Pace is statically typed. It needs to know what shape your data is so it can optimize memory perfectly. If you try to mix shapes, it will stop you.
+### `E001` — Type Mismatch (`T?` or `Result<T, E>`)
 
 ```pace
-var age = 25
-age = "Twenty Five" // ❌ ERROR: Cannot assign type 'string' to variable of type 'int'
+// Broken: cannot assign null to non-optional int
+let id: int = null
+
+// Fixed: opt in to nullability and handle it
+let id: int? = null
+let safeId = id ?? 0
 ```
-**Why it protects you:** If another part of your code tries to do math on `age`, it would completely fail if it suddenly became a string. The compiler prevents this silent corruption.
-
-### 2. The "Unhandled State" Error
-
-When you use Pattern Matching, the compiler checks if you have accounted for *every possible scenario*. 
 
 ```pace
-enum NetworkStatus {
-    Connected,
-    Disconnected,
+// Broken: cannot treat Result<int, string> as int
+let port: int = "8080".toInt()
+
+// Fixed: handle explicitly with ?, catch, or match
+let port = "8080".toInt() catch err {
+    println("Bad port: ${err}")
+    return
+}
+```
+
+### `E002` — Non-Exhaustive `match`
+
+```pace
+enum Status {
+    Connected
+    Disconnected
     Connecting
 }
 
-fn handleStatus(status: NetworkStatus) {
-    match status {
-        Connected => println("Online!"),
-        Disconnected => println("Offline!")
+fn label(s: Status) -> string {
+    return match s {
+        Connected => "online",
+        Disconnected => "offline",
+        Connecting => "connecting", // removing this triggers E002
     }
 }
-// ❌ ERROR: Non-exhaustive match. You forgot to handle 'Connecting'.
 ```
-**Why it protects you:** If the network is connecting, what should your app do? If you don't define it, the app would freeze or crash. The compiler forces you to define a behavior for *everything*.
 
-### 3. The "Unsafe Null" Error
-
-As covered in the [Strict Null Safety](/docs/safety/null-safety) section, Pace will not let you blindly guess that a value exists. 
+### `E003` — Mutating a `let` Binding
 
 ```pace
-userId: int? = getId() // Might be null!
-
-var nextId = userId + 1
-// ❌ ERROR: Cannot add 'int' to 'int?'. Handle the null case first.
+let count = 0
+count = count + 1 // E003: use `var count = 0` for mutable bindings
 ```
 
-**Why it protects you:** Adding `1` to `null` makes no mathematical sense. The compiler makes you prove the ID exists before doing math on it.
+---
 
-## The Takeaway
+## 3. Machine-Readable Diagnostics (`--json`)
 
-When the Pace compiler throws an error, don't get frustrated. Read the error message carefully. It is pointing exactly to a place where your program would have eventually failed in the real world. By fixing it now, your final application will be incredibly robust.
+Use `--json` for editor integrations, CI scripts, and AI coding agents:
+
+```bash
+pace check --json
+```
+
+When everything passes, Pace outputs `[]`. When errors exist, Pace emits a compact single-line JSON array:
+
+```json
+[{"severity":"error","code":"E001","message":"Type mismatch: expected 'string', found 'string?'.","file":"src/user.pace","line":8,"column":10,"hint":"unwrap with ?? or change return type to string?","fixes":[],"labels":[]}]
+```
+
+Each entry includes `severity`, `code`, `message`, `file`, `line`, `column`, `end_line`, `end_column`, `hint`, `fixes`, and `labels`.
+
+> See [Null Safety](/docs/safety/null-safety), [Error Handling](/docs/safety/error-handling), and [Memory & Concurrency Safety Spec](/docs/safety/safety-and-concurrency-spec) for the full contract behind these checks.

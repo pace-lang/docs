@@ -1,30 +1,69 @@
 ---
-title: TLS
-description: Fiber-aware TLS client streams for encrypted TCP connections.
+title: std.tls
+description: Fiber-aware TLS client connections and safe in-place StartTLS socket upgrades over std.net.TcpStream.
 ---
 
-Import `std.tls` to open encrypted TLS connections over TCP.
+`std.tls` provides fiber-aware TLS client streams backed by Rust `rustls` / `ring` inside `pace-rt`. Calls yield cooperatively inside `async fn` fibers without blocking worker threads.
 
 ```pace
-import std.tls
+import std.tls { TlsStream }
+```
+
+---
+
+## 1. Connecting Over TLS
+
+```pace title="src/tls_client.pace"
+import std.tls { TlsStream }
 
 fn main() -> Result<Unit, string> {
-    let stream = TlsStream.connect("example.com", 443, 5000)?
-    defer {
-        stream.close()
-    }
-    stream.sendAll("GET / HTTP/1.1\r\nHost: example.com\r\nConnection: close\r\n\r\n")?
-    let chunk = stream.recv(4096, 5000)?
+    let conn = TlsStream.connect("example.com", port: 443, timeoutMs: 10000)?
+    defer conn.close()
+
+    conn.sendAll("GET / HTTP/1.1\r\nHost: example.com\r\nConnection: close\r\n\r\n")?
+    let chunk = conn.recv(4096, timeoutMs: 10000)?
     println(chunk)
     return ok()
 }
 ```
 
-## API Reference
+`TlsStream` also implements `fn deinit()`, so sockets close deterministically on scope exit even without `defer`.
 
-- **`TlsStream.connect(host: string, port: int = 443, timeoutMs: int = 10000) -> Result<TlsStream, string>`**
-- **`TlsStream.upgrade(stream: TcpStream, host: string, timeoutMs: int = 10000) -> Result<TlsStream, string>`** — Performs a StartTLS handshake over an existing `TcpStream`. On success, `stream` is marked closed and ownership moves to the returned `TlsStream`; on failure, ownership remains with the caller's `TcpStream` to avoid double-close.
-- **`stream.send(data: string) -> Result<int, string>`**
-- **`stream.sendAll(data: string) -> Result<Unit, string>`**
-- **`stream.recv(maxBytes: int, timeoutMs: int = 10000) -> Result<string, string>`**
-- **`stream.close() -> Unit`**
+---
+
+## 2. In-Place Upgrade (StartTLS / PostgreSQL `SSLRequest`)
+
+Use `TlsStream.upgrade` to upgrade an already-open `TcpStream` to TLS:
+
+```pace title="src/starttls.pace"
+import std.net { TcpStream }
+import std.tls { TlsStream }
+
+fn connectWithStartTls(host: string, port: int) -> Result<TlsStream, string> {
+    let tcp = TcpStream.connect(host, port)?
+    // Perform protocol handshake (e.g. SSLRequest / STARTTLS) here...
+
+    // On success, ownership transfers to tls and tcp.closed becomes true
+    let tls = TlsStream.upgrade(tcp, host, timeoutMs: 10000)?
+    return ok(tls)
+}
+```
+
+> **Ownership Guarantee:** On success, `stream.closed` is set to `true` so the original `TcpStream` will not double-close the descriptor. On failure, ownership remains with the caller's `TcpStream`.
+
+---
+
+## 3. `TlsStream` API Reference
+
+| Signature | Description |
+| :--- | :--- |
+| `static fn connect(host: string, port: int = 443, timeoutMs: int = 10000) -> Result<TlsStream, string>` | Opens a TLS connection to `host:port` |
+| `static fn upgrade(stream: TcpStream, host: string, timeoutMs: int = 10000) -> Result<TlsStream, string>` | Upgrades an existing `TcpStream` to TLS |
+| `send(data: string) -> Result<int, string>` | Sends UTF-8 string bytes (may be partial) |
+| `sendAll(data: string) -> Result<Unit, string>` | Loops until all bytes of `data` are sent |
+| `sendBytes(bytes: Bytes) -> Result<int, string>` | Sends raw `Bytes` (may be partial) |
+| `sendAllBytes(bytes: Bytes) -> Result<Unit, string>` | Loops until all bytes are sent |
+| `recv(maxBytes: int, timeoutMs: int = 10000) -> Result<string, string>` | Reads up to `maxBytes` as `string` |
+| `recvBytes(maxBytes: int, timeoutMs: int = 10000) -> Result<Bytes, string>` | Reads up to `maxBytes` as `Bytes` |
+| `setNoDelay(enabled: bool) -> Result<Unit, string>` | Toggles `TCP_NODELAY` on the underlying socket |
+| `close() -> Unit` | Closes the TLS session and socket (idempotent) |

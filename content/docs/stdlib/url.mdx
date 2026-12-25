@@ -1,31 +1,61 @@
 ---
-title: URL
-description: Parse URLs (including IPv6), percent-encode/decode, and format query strings.
+title: std.url
+description: Parse, build, and format URLs with scheme, host, port, path, query maps, fragments, and percent-encoding helpers.
 ---
 
-Import `std.url` to parse URLs into structured components and encode or decode query strings.
+`std.url` provides RFC 3986-style URL parsing/formatting and form/query percent-encoding with zero external dependencies.
 
 ```pace
-import std.url as url
-import std.url show Url
+import std.url { Url, urlEncode, urlDecode, parseQuery, formatQuery }
+```
+
+---
+
+## 1. Parsing & Modifying URLs
+
+```pace title="src/urls.pace"
+import std.url { Url }
 
 fn main() -> Result<Unit, string> {
-    let u = Url.parse("https://api.pace.dev:8443/v1/items?q=hello+pace&page=2#top")?
-    println("Host: ${u.host}, Port: ${u.port ?? 443}")
-    println("Path: ${u.path}, Query q: ${u.query.get("q") ?? ""}")
+    var u = Url.parse("https://api.pacelang.dev:8443/v1/items?page=2#top")?
+    println("Scheme: ${u.scheme}, Host: ${u.host}, Port: ${u.port ?? 443}")
+    println("Path:   ${u.path}")
+    println("Page:   ${u.query.get("page") ?? "1"}")
+    println("Frag:   ${u.fragment ?? ""}")
 
-    let encoded = url.urlEncode("hello world!") // "hello+world%21"
-    let decoded = url.urlDecode(encoded)        // "hello world!"
-    println("${encoded} -> ${decoded}")
+    u.query["limit"] = "25"
+    println("Rebuilt: ${u.toString()}")
     return ok()
 }
 ```
 
-## API Reference
+---
 
-- **`Url.parse(raw: string) -> Result<Url, string>`** — Supports `http`/`https`/`ws`/`wss`, IPv6 literals (`[::1]:8080`), userinfo, query maps, and fragments.
-- **`Url.toString() -> string`**
-- **`url.urlEncode(s: string) -> string`**
-- **`url.urlDecode(s: string) -> string`**
-- **`url.parseQuery(qs: string) -> Map<string, string>`**
-- **`url.formatQuery(params: Map<string, string>) -> string`**
+## 2. Query & Percent-Encoding Helpers
+
+```pace
+let encoded = urlEncode("hello world & more") // "hello+world+%26+more"
+let decoded = urlDecode(encoded)              // "hello world & more"
+
+let params = parseQuery("?q=pace+lang&sort=desc")
+let qs = formatQuery(params)
+```
+
+---
+
+## 3. API Reference
+
+### Module Functions
+
+| Signature | Description |
+| :--- | :--- |
+| `urlEncode(s: string) -> string` | Percent-encodes for query/form bodies (`space` → `+`) |
+| `urlDecode(s: string) -> string` | Decodes percent escapes and `+` → space |
+| `parseQuery(qs: string) -> Map<string, string>` | Parses query string (leading `?` optional) |
+| `formatQuery(params: Map<string, string>) -> string` | Encodes a map as `k=v&...` |
+
+### `Url` Class
+
+- **Fields:** `scheme: string`, `host: string`, `port: int?`, `path: string`, `query: Map<string, string>`, `fragment: string?`.
+- **`static fn parse(raw: string) -> Result<Url, string>`:** Parses scheme (lowercased), host (including IPv6 brackets), optional port, path (decoded), query map, and optional fragment.
+- **`fn toString() -> string`:** Serializes back to a percent-encoded URL string.

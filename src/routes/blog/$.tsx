@@ -5,8 +5,8 @@ import { useFumadocsLoader } from "fumadocs-core/source/client";
 import { InlineTOC } from "fumadocs-ui/components/inline-toc";
 import { DocsBody } from "fumadocs-ui/layouts/docs/page";
 import { HomeLayout } from "fumadocs-ui/layouts/home";
-import { ArrowLeft, ArrowRight } from "lucide-react";
-import { Suspense, use } from "react";
+import { ArrowLeft, ArrowRight, Check, Clock, Link2 } from "lucide-react";
+import { Suspense, use, useEffect, useState } from "react";
 import { useMDXComponents } from "@/components/mdx";
 import { Badge } from "@/components/ui/badge";
 import { baseOptions } from "@/lib/layout.shared";
@@ -56,6 +56,37 @@ const loader = createServerFn({
     };
   });
 
+function ReadingProgressBar() {
+  const [progress, setProgress] = useState(0);
+
+  useEffect(() => {
+    const onScroll = () => {
+      const doc = document.documentElement;
+      const total = doc.scrollHeight - doc.clientHeight;
+      if (total <= 0) {
+        setProgress(0);
+        return;
+      }
+      setProgress(Math.min(100, Math.max(0, (window.scrollY / total) * 100)));
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  return (
+    <div
+      aria-hidden="true"
+      className="fixed top-0 left-0 right-0 z-50 h-0.5 bg-transparent pointer-events-none"
+    >
+      <div
+        className="h-full bg-linear-to-r from-emerald-500 to-teal-400 transition-[width] duration-75"
+        style={{ width: `${progress}%` }}
+      />
+    </div>
+  );
+}
+
 function Content({
   path,
   newerPost,
@@ -70,95 +101,182 @@ function Content({
 
   const { toc } = use(page.load());
   const MDX = page.body;
+  const [copiedLink, setCopiedLink] = useState(false);
+
+  const tags: string[] = Array.isArray((page as any).data?.tags)
+    ? (page as any).data.tags.slice(0, 4)
+    : [];
+  const estMinutes = Math.max(2, Math.round(toc.length * 0.75 + 1));
+
+  const copyPostLink = () => {
+    if (typeof window === "undefined") return;
+    navigator.clipboard.writeText(window.location.href);
+    setCopiedLink(true);
+    setTimeout(() => setCopiedLink(false), 1800);
+  };
 
   return (
     <main className="flex-1 flex flex-col items-center overflow-x-hidden bg-background w-full pb-28">
-      <div className="w-full max-w-4xl mx-auto px-6 pt-16 pb-8 relative z-10">
-        <div className="mb-8 border-b border-border/50 pb-6">
-          <Link
-            to="/blog"
-            className="text-sm font-medium text-muted-foreground hover:text-emerald-500 transition-colors inline-flex items-center gap-2 mb-8"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            Back to Blog
-          </Link>
+      <ReadingProgressBar />
 
-          <div className="flex items-center gap-3 text-xs font-mono uppercase tracking-widest text-muted-foreground mb-5">
-            {(page as any).data?.tags && (
-              <Badge variant="emerald" className="font-mono uppercase tracking-wider">
-                {(page as any).data.tags[0] || "Release"}
-              </Badge>
-            )}
-            {(page as any).data?.date && (
-              <span>
-                {new Date((page as any).data.date).toLocaleDateString("en-US", {
-                  month: "short",
-                  day: "numeric",
-                  year: "numeric",
-                })}
-              </span>
-            )}
+      <div className="w-full max-w-6xl mx-auto px-6 pt-14 relative z-10">
+        {/* Post Header */}
+        <header className="max-w-3xl mb-10 border-b border-border/60 pb-8">
+          <div className="flex items-center justify-between gap-4 mb-8">
+            <Link
+              to="/blog"
+              className="text-sm font-medium text-muted-foreground hover:text-emerald-500 transition-colors inline-flex items-center gap-2"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              Back to Blog
+            </Link>
+            <button
+              type="button"
+              onClick={copyPostLink}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-border bg-card/60 px-2.5 py-1 text-xs font-mono text-muted-foreground hover:border-emerald-500/40 hover:text-emerald-400 transition-colors"
+            >
+              {copiedLink ? (
+                <>
+                  <Check className="w-3.5 h-3.5 text-emerald-400" />
+                  Copied link
+                </>
+              ) : (
+                <>
+                  <Link2 className="w-3.5 h-3.5" />
+                  Share
+                </>
+              )}
+            </button>
           </div>
 
-          <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold tracking-tight mb-5 leading-tight text-foreground text-balance">
+          <div className="flex flex-wrap items-center gap-2.5 text-xs font-mono uppercase tracking-widest text-muted-foreground mb-5">
+            {tags.map((tag, idx) => (
+              <Badge
+                key={tag}
+                variant={idx === 0 ? "emerald" : "outline"}
+                className="font-mono uppercase tracking-wider text-[11px]"
+              >
+                {tag}
+              </Badge>
+            ))}
+          </div>
+
+          <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold tracking-tight mb-5 leading-[1.12] text-foreground text-balance">
             {page.title}
           </h1>
 
-          <p className="text-lg text-muted-foreground mb-6 leading-relaxed text-balance">
+          <p className="text-lg md:text-xl text-muted-foreground mb-6 leading-relaxed text-balance">
             {page.description}
           </p>
 
-          <div className="flex items-center gap-3 text-sm text-muted-foreground">
-            <span>Pace Team</span>
+          <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground font-mono">
+            <span className="text-foreground/90 font-sans font-medium">
+              Pace Team
+            </span>
+            {(page as any).data?.date && (
+              <>
+                <span aria-hidden="true">&middot;</span>
+                <span>
+                  {new Date((page as any).data.date).toLocaleDateString(
+                    "en-US",
+                    {
+                      month: "short",
+                      day: "numeric",
+                      year: "numeric",
+                    },
+                  )}
+                </span>
+              </>
+            )}
+            <span aria-hidden="true">&middot;</span>
+            <span className="inline-flex items-center gap-1.5">
+              <Clock className="w-3.5 h-3.5" />~{estMinutes} min read
+            </span>
           </div>
-        </div>
+        </header>
 
-        {toc.length > 0 && <InlineTOC items={toc} className="mb-4" />}
-      </div>
-
-      <div className="w-full max-w-4xl mx-auto px-6 relative z-10">
-        <DocsBody>
-          <MDX components={useMDXComponents()} />
-        </DocsBody>
-
-        {(newerPost || olderPost) && (
-          <nav
-            aria-label="Blog post navigation"
-            className="mt-16 pt-8 border-t border-border/60 grid gap-4 sm:grid-cols-2"
-          >
-            {newerPost ? (
-              <Link
-                to={newerPost.url}
-                className="group rounded-xl border border-border/70 bg-card/50 p-4 hover:border-emerald-500/50 transition-colors"
-              >
-                <div className="flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-muted-foreground">
-                  <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
-                  Newer Post
-                </div>
-                <div className="mt-1.5 font-semibold text-sm text-foreground group-hover:text-emerald-500 transition-colors line-clamp-2">
-                  {newerPost.title}
-                </div>
-              </Link>
-            ) : (
-              <div />
+        {/* Main Article + Sticky Desktop TOC */}
+        <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,48rem)_240px] gap-12 items-start">
+          <article className="min-w-0">
+            {toc.length > 0 && (
+              <div className="xl:hidden mb-8">
+                <InlineTOC items={toc} />
+              </div>
             )}
 
-            {olderPost ? (
-              <Link
-                to={olderPost.url}
-                className="group rounded-xl border border-border/70 bg-card/50 p-4 text-right hover:border-emerald-500/50 transition-colors"
+            <DocsBody>
+              <MDX components={useMDXComponents()} />
+            </DocsBody>
+
+            {(newerPost || olderPost) && (
+              <nav
+                aria-label="Blog post navigation"
+                className="mt-16 pt-8 border-t border-border/60 grid gap-4 sm:grid-cols-2"
               >
-                <div className="flex items-center justify-end gap-1.5 text-xs font-mono uppercase tracking-wider text-muted-foreground">
-                  Older Post
-                  <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
-                </div>
-                <div className="mt-1.5 font-semibold text-sm text-foreground group-hover:text-emerald-500 transition-colors line-clamp-2">
-                  {olderPost.title}
-                </div>
-              </Link>
-            ) : null}
-          </nav>
-        )}
+                {newerPost ? (
+                  <Link
+                    to={newerPost.url}
+                    className="group rounded-xl border border-border/70 bg-card/50 p-4 hover:border-emerald-500/50 transition-colors"
+                  >
+                    <div className="flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-muted-foreground">
+                      <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
+                      Newer Post
+                    </div>
+                    <div className="mt-1.5 font-semibold text-sm text-foreground group-hover:text-emerald-500 transition-colors line-clamp-2">
+                      {newerPost.title}
+                    </div>
+                  </Link>
+                ) : (
+                  <div />
+                )}
+
+                {olderPost ? (
+                  <Link
+                    to={olderPost.url}
+                    className="group rounded-xl border border-border/70 bg-card/50 p-4 text-right hover:border-emerald-500/50 transition-colors"
+                  >
+                    <div className="flex items-center justify-end gap-1.5 text-xs font-mono uppercase tracking-wider text-muted-foreground">
+                      Older Post
+                      <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                    </div>
+                    <div className="mt-1.5 font-semibold text-sm text-foreground group-hover:text-emerald-500 transition-colors line-clamp-2">
+                      {olderPost.title}
+                    </div>
+                  </Link>
+                ) : null}
+              </nav>
+            )}
+          </article>
+
+          {/* Sticky Right-Side TOC on Desktop */}
+          {toc.length > 0 && (
+            <aside
+              aria-label="On this page"
+              className="hidden xl:block sticky top-24 border-l border-border/70 pl-5"
+            >
+              <p className="font-mono text-[11px] font-semibold uppercase tracking-widest text-muted-foreground mb-3">
+                On this page
+              </p>
+              <ul className="space-y-2 text-xs leading-snug">
+                {toc.map((item) => (
+                  <li
+                    key={item.url}
+                    style={{
+                      paddingLeft: item.depth > 2 ? `${(item.depth - 2) * 12}px` : undefined,
+                    }}
+                  >
+                    <a
+                      href={item.url}
+                      className="block text-muted-foreground hover:text-emerald-500 transition-colors"
+                    >
+                      {item.title}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </aside>
+          )}
+        </div>
       </div>
     </main>
   );

@@ -1,38 +1,66 @@
 ---
 title: std.signal
-description: Async-signal-safe OS signal trapping and cooperative fiber waiting for graceful shutdown.
+description: Async-signal-safe POSIX/Windows signal trapping and cooperative daemon shutdown waiting inside async fibers.
 ---
 
-`std.signal` provides async-signal-safe signal handling across POSIX (`sigaction` + `volatile sig_atomic_t`) and Windows (`SetConsoleCtrlHandler` / `signal` + atomic operations), plus cooperative `async` helpers for graceful daemon shutdown.
+`std.signal` provides async-signal-safe signal trapping (`sigaction` + `sig_atomic_t` on POSIX, `SetConsoleCtrlHandler` on Windows) and cooperative `async` waiting for graceful server/daemon shutdown.
 
 ```pace
 import std.signal as signal
+```
 
-async fn main() {
-    signal.trapShutdown()
+---
+
+## 1. Graceful Shutdown in an Async Server
+
+```pace title="src/daemon.pace"
+import std.signal as signal
+
+async fn main() -> Future<Unit> {
+    if !signal.trapShutdown() {
+        println("Warning: could not install shutdown signal handlers")
+    }
+
     println("Running... press Ctrl+C to stop")
-    let sig = await signal.waitShutdown()
-    println("Received signal ${sig}, shutting down")
+    let sig = await signal.waitShutdown(pollMs: 25)
+    println("Received signal ${sig}, shutting down cleanly")
 }
 ```
 
-## Constants
+---
 
-| Constant | Value | Notes |
+## 2. Polling Inside a Worker Loop
+
+For synchronous loops, check `shouldShutdown()` or atomically consume a signal with `take(sig)`:
+
+```pace
+signal.trap(signal.SIGINT)
+while !signal.shouldShutdown() {
+    // do work...
+}
+```
+
+---
+
+## 3. API Reference
+
+### Constants
+
+| Constant | Value | Description |
 | :--- | :--- | :--- |
 | `SIGHUP` | `1` | Hangup signal (POSIX only) |
-| `SIGINT` | `2` | Interrupt signal (e.g. `Ctrl+C`) |
+| `SIGINT` | `2` | Interrupt signal (`Ctrl+C`) |
 | `SIGTERM` | `15` | Termination signal |
 
-## API Reference
+### Functions
 
-| Function | Description |
+| Signature | Description |
 | :--- | :--- |
-| `trap(sig: int) -> bool` | Installs an async-signal-safe handler that records pending delivery of `sig` |
+| `trap(sig: int) -> bool` | Installs an async-signal-safe handler for `sig` |
 | `trapShutdown() -> bool` | Installs handlers for both `SIGINT` and `SIGTERM` |
-| `isPending(sig: int) -> bool` | Returns `true` if `sig` has been received since it was last cleared |
+| `isPending(sig: int) -> bool` | Returns `true` if `sig` was received since last clear |
 | `take(sig: int) -> bool` | Atomically checks and clears the pending flag for `sig` |
-| `shouldShutdown() -> bool` | Returns `true` if either `SIGINT` or `SIGTERM` is currently pending |
-| `reset(sig: int) -> bool` | Clears the pending flag and restores default OS signal behavior |
-| `async wait(sig: int, pollMs: int = 25) -> Future<Unit>` | Cooperatively waits inside an async fiber until `sig` is delivered, then clears it |
-| `async waitShutdown(pollMs: int = 25) -> Future<int>` | Cooperatively waits until `SIGINT` or `SIGTERM` arrives, clears it, and returns the signal number |
+| `shouldShutdown() -> bool` | Returns `true` if `SIGINT` or `SIGTERM` is pending |
+| `reset(sig: int) -> bool` | Clears the pending flag and restores default OS handling |
+| `async fn wait(sig: int, pollMs: int = 25) -> Future<Unit>` | Cooperatively waits until `sig` arrives and clears it |
+| `async fn waitShutdown(pollMs: int = 25) -> Future<int>` | Waits for `SIGINT` or `SIGTERM`, clears it, and returns the signal number |

@@ -1,42 +1,130 @@
 ---
 title: Structs
-description: Stack-allocated value types with copy semantics, zero heap allocation, and deterministic performance.
+description: Inline value types with copy semantics, methods, traits, @derive(Eq, Json, ToString), inline arrays, and C ABI layout attributes.
 ---
 
-When you want lightweight, pass-by-value data structures without heap allocation or ARC overhead, use `struct`.
+Use `struct` for data that should be **copied by value** instead of sharing a heap-allocated identity. Structs live inline on the stack (or directly inside enclosing arrays/structs) with zero GC or heap-object overhead.
 
-## Defining a Struct
+---
 
-```pace
+## 1. Defining & Constructing a Struct
+
+Fields are immutable by default (`let` semantics); mark a field `var` to allow mutation on a mutable (`var`) struct binding:
+
+```pace title="src/geometry.pace"
 struct Point {
-    x: float
-    y: float
-}
+    let x: float
+    let y: float
 
-fn distanceSq(a: Point, b: Point) -> float {
-    let dx = a.x - b.x
-    let dy = a.y - b.y
-    return dx * dx + dy * dy
+    fn distanceSq(other: Point) -> float {
+        let dx = self.x - other.x
+        let dy = self.y - other.y
+        return dx * dx + dy * dy
+    }
+
+    static fn origin() -> Point {
+        return Point(x: 0.0, y: 0.0)
+    }
 }
 
 fn main() {
-    let p1 = Point(x: 1.0, y: 2.0)
-    let p2 = Point(x: 4.0, y: 6.0)
-    println(distanceSq(p1, p2)) // 25.0
+    let p1 = Point.origin()
+    let p2 = Point(x: 3.0, y: 4.0)
+    println(p1.distanceSq(p2)) // 25.0
 }
 ```
 
-Structs can also hold mutable fields (`var x: int`) and methods, and implement traits via `with`.
+- **Default values** are supported on fields and `fn init(...)` parameters.
+- **Named construction** (`Point(x: 3.0, y: 4.0)`) is clear and self-documenting.
+- **No inheritance:** compose behavior with `trait` + `with`, or attach helpers with `extension Name on Point`.
 
-## Value Semantics vs Reference Semantics
+---
 
-- **`struct` (Value Type)**: Copying or passing a `struct` copies its fields inline on the stack. Mutating `var p2 = p1; p2.x = 99` leaves `p1.x` untouched.
-- **`class` (Reference Type)**: Passing a `class` shares a reference-counted pointer unless promoted by Escape Analysis, so mutations through one handle are visible through others.
+## 2. Value Semantics vs Reference Semantics
 
-## When to Choose `struct` vs `class`
+```pace
+struct Counter {
+    var count: int
+}
 
-| Choose `struct` when... | Choose `class` when... |
-| :--- | :--- |
-| Representing coordinates, colors, ranges, configs, or small payloads | You need shared mutable state or identity |
-| Passing data in hot math/graphics loops | You need shared mutable identity (`weak`) or custom cleanup (`fn deinit()`) |
-| Embedding inside `List<Point>` or `Result<Config, string>` | Building recursive object trees (`Node?`) |
+fn main() {
+    var a = Counter(count: 1)
+    var b = a          // copies the value inline
+    b.count = 99
+    println(a.count)   // 1 — untouched
+    println(b.count)   // 99
+}
+```
+
+- If a `struct` holds ARC fields (`string`, `List<T>`, `class` handles), copying retains those fields and dropping releases them deterministically.
+- Assigning a `class` copies the **handle**, so both variables point to the same instance.
+
+---
+
+## 3. Compile-Time Derives (`@derive`)
+
+Avoid repetitive boilerplate with `@derive(Eq, Json, ToString)`:
+
+```pace title="src/user.pace"
+@derive(Eq, Json, ToString)
+struct User {
+    let id: int
+    let name: string
+    @json(rename: "is_active")
+    let isActive: bool
+    @json(skip)
+    let internalTag: string = ""
+}
+
+fn main() -> Result<Unit, string> {
+    let u = User(id: 1, name: "Alice", isActive: true)
+    println(u.toString())
+    let raw = u.toJson()
+    let decoded = User.fromJson(raw)?
+    println("same=${u == decoded}") // true
+    return ok()
+}
+```
+
+You can override any derived method (`equals`, `toString`, `toJson`, `fromJson`) simply by writing it yourself — the derive skips generating that method automatically.
+
+---
+
+## 4. Inline Arrays & C ABI Layout Attributes
+
+For binary protocols, GPU buffers, and C FFI, combine `struct` with `[T; N]`, `@repr(C)`, `@packed`, and `@align(N)`:
+
+```pace
+@repr(C)
+@align(16)
+struct Vec4 {
+    let data: [f32; 4]
+}
+
+@packed
+struct PacketHeader {
+    let version: u8
+    let flags: u8
+    let length: u16
+}
+```
+
+See [C FFI & unsafe](/docs/advanced/c-ffi) for full ABI rules and `sizeOf<T>()` / `alignOf<T>()`.
+
+---
+
+## 5. When to Choose `struct` vs `class` vs `actor`
+
+| Choose `struct` | Choose `class` | Choose `actor` |
+| :--- | :--- | :--- |
+| Coordinates, configs, DTOs, math types, tokens | Shared mutable state, object graphs, caches | Cross-thread isolated mutable state |
+| Copy-by-value semantics | Single-thread ARC identity + `weak T?` | Serialized FIFO mailbox on worker pool |
+| Hot loops & inline `List<T>` storage | Custom deterministic cleanup via `fn deinit()` | `Sendable`-checked parallel concurrency |
+
+---
+
+## Gotchas
+
+- **Immutable binding freezes `var` fields:** If `let c = Counter(count: 1)`, you cannot mutate `c.count` — declare `var c = Counter(count: 1)`.
+- **No `fn deinit()` on structs:** Structs are value types; use a `class` or `defer` for resource cleanup (files, sockets, C handles).
+- **Recursive structs require indirection:** A `struct` cannot contain itself directly by value; use a `class` or `List<T>`.

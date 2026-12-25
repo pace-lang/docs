@@ -1,39 +1,71 @@
 ---
-title: Process
-description: CLI arguments, working directory, process exit, shell execution, and captured stdout/stderr via ProcessOutput.
+title: std.process
+description: Command-line arguments, working directory, exiting, running subprocesses safely, shell escaping, and PATH lookup.
 ---
 
-Import `process` to inspect CLI arguments, execute commands directly or capture output streams cleanly, and terminate with exit codes.
+`std.process` gives access to process metadata (`args`, `cwd`, `exit`), subprocess execution with captured stdout/stderr (`run`, `runArgs`), shell escaping, and executable lookup (`which`).
 
 ```pace
 import std.process as process
+```
 
-fn runSubprocesses() -> Result<Unit, string> {
-    let argv = process.args()
-    println("Executable: ${argv[0]}, CWD: ${process.cwd()}")
+---
 
-    // Execute command forwarding stdio and return its exit code
-    let code = process.exec("true")?
-    assert(code == 0)
+## 1. Running Subprocesses Safely
 
-    // Execute and capture exit code, stdout, and stderr separately
-    let out = process.run("echo hello_out && echo hello_err 1>&2")?
-    println("Exit=${out.code}, Out=${out.stdout.trim()}, Err=${out.stderr.trim()}")
+Prefer `runArgs` over `run` whenever passing user-provided arguments so values are never interpolated through a shell:
+
+```pace title="src/git_info.pace"
+import std.process as process
+
+fn main() -> Result<Unit, string> {
+    let out = process.runArgs(["git", "rev-parse", "--short", "HEAD"])?
+    out.ensureSuccess()?
+    println("Commit: ${out.stdout.trim()}")
+
+    let gitPath = process.which("git") ?? "not found"
+    println("git binary: ${gitPath}")
     return ok()
-}
-
-fn main() {
-    let res = runSubprocesses()
-    if res.isError() {
-        process.exit(1) // Return type: Never
-    }
 }
 ```
 
-## API Reference
-- `process.args() -> List<string>`
-- `process.cwd() -> string`
-- `process.exit(code: int) -> Never`
-- `process.exec(cmd: string) -> Result<int, string>`
-- `process.run(cmd: string) -> Result<ProcessOutput, string>` where `class ProcessOutput` exposes `code: int`, `stdout: string`, `stderr: string`, and `ensureSuccess() -> Result<ProcessOutput, string>`.
-- `process.shellEscape(arg: string) -> string` — Quotes/escapes an argument safely for shell invocation.
+---
+
+## 2. Shell Commands & `shellEscape`
+
+When you intentionally need shell features (pipes, globs), escape interpolated arguments with `shellEscape`:
+
+```pace
+let safe = process.shellEscape("my file's name.txt")
+let res = process.run("ls -l ${safe}")?
+if res.isSuccess() {
+    println(res.stdout)
+}
+```
+
+---
+
+## 3. API Reference
+
+### `ProcessOutput` Class
+
+| Member | Description |
+| :--- | :--- |
+| `code: int` | Exit status (`0` usually means success) |
+| `stdout: string` | Captured standard output |
+| `stderr: string` | Captured standard error |
+| `isSuccess() -> bool` | `true` if `code == 0` |
+| `ensureSuccess() -> Result<Unit, string>` | Returns `ok()` or an error including exit code and stderr |
+
+### Module Functions
+
+| Signature | Description |
+| :--- | :--- |
+| `args() -> List<string>` | Command-line arguments passed to the process |
+| `cwd() -> string` | Current working directory |
+| `exit(code: int) -> Never` | Terminates the process immediately with `code` |
+| `exec(cmd: string) -> Result<int, string>` | Runs a shell command inheriting stdio; returns exit code |
+| `run(cmd: string) -> Result<ProcessOutput, string>` | Runs a shell command and captures stdout/stderr |
+| `runArgs(args: List<string>) -> Result<ProcessOutput, string>` | Runs executable directly with explicit arguments (no shell) |
+| `shellEscape(arg: string) -> string` | Escapes one argument for POSIX or Windows shells |
+| `which(cmd: string) -> string?` | Searches `PATH` (respecting `.exe` on Windows) for `cmd` |

@@ -1,126 +1,230 @@
 ---
-title: "Pace v0.4.0"
-description: Pace v0.4.0 delivers the first self-hosting milestones (pace-lexer, pace-ast, pace-parser, pace-fmt), fixed-size inline arrays [T; N], layout attributes (@packed, @align, @repr(C) enums), multi-channel select, zero-copy slices, vectored I/O, Windows fast fiber context switching, global CLI installs, and a pure-Pace benchmark runner.
+title: "Pace v0.4.0 — The Self-Hosting Milestone"
+description: Pure-Pace lexer, AST, parser, and formatter verified with 0 diffs against Rust — plus inline arrays [T; N], layout attributes, multi-channel select, zero-copy slices, vectored I/O, Windows asm fiber switching, and global CLI installs.
 date: 2026-12-23
-tags: ["release", "v0.4.0", "selfhost", "arrays", "ffi", "concurrency", "stdlib", "performance"]
+tags: ["release", "v0.4.0", "selfhost", "performance", "stdlib", "ffi"]
 draft: false
 ---
 
-**Pace v0.4.0 is out.** This release hits a major milestone on the road to self-hosting—with pure-Pace **`pace-lexer`**, **`pace-ast`**, **`pace-parser`**, and **`pace-fmt`** all verified against the Rust toolchain—while expanding low-level control (`[T; N]` inline arrays, `@packed`, `@align(N)`, `@repr(C)` enums), concurrency (`select` and event-driven wakeups, fiber-aware sleep), standard library ergonomics (`std.slice`, `std.signal`, `TlsStream.upgrade`, vectored I/O), and packaging (`[[bin]]`, `pace install -g`, external `pace-<cmd>` subcommands).
+**Pace v0.4.0 is out.** Every release so far proved Pace can compile fast native binaries. This release proves something much harder: **Pace can now parse, represent, and format itself** — with zero diffs against our Rust toolchain across the entire standard library, examples, and test suite.
 
-### Highlights at a glance
+Alongside the self-hosting milestones, `v0.4.0` adds fixed-size inline arrays `[T; N]`, exact C ABI layout attributes (`@packed`, `@align(N)`, `@repr(C)` enums), event-driven multi-channel `select`, zero-copy `std.slice`, vectored HTTP I/O, native Windows `x86_64`/`ARM64` assembly fiber context switching, and global `pace install -g` CLI binaries.
 
-- **Self-Hosting Milestones in Pure Pace:** `pace-lexer` (128,887 tokens, 0 diffs across 162 files), `pace-ast` + `pace-parser` (1,210 declarations, 0 diffs across 185 files), and `pace-fmt` (127/127 files idempotent)
-- **Low-Level & FFI:** Fixed-size inline value arrays `[T; N]`, `@packed`, `@align(N)`, and `@repr(C)` enums
-- **Concurrency & Runtime:** Multi-channel `select` with event-driven `PaceNotify` wakeups, fiber-aware `std.time.sleep()`, native Windows `x86_64`/`ARM64` assembly `pace_ctx_swap`, immortal short-string singletons, and collection `reserve()` APIs
-- **Standard Library:** Zero-copy `std.slice` (`StringSlice` / `ByteSlice`), `std.signal`, `TlsStream.upgrade` (StartTLS), vectored I/O (`sendmsg` / `WSASend`), deep structural `Any` equality, unified path engine across `std.json` & `std.toml`, and modular `std.io`
-- **Tooling & Ecosystem:** `[[bin]]` targets, `pace install -g` / `pace uninstall`, external `pace-<cmd>` subcommands, parameter-name inlay hints in `pace-lsp`, line-width-aware wrapping in `pace-fmt`, and a pure-Pace benchmark runner (`benchmarks/pace_bench`)
+<Cards>
+  <Card
+    title="128,887 Tokens, 0 Diffs"
+    description="Pure-Pace pace-lexer matches Rust token-for-token and byte-for-byte across 162 files."
+  />
+  <Card
+    title="1,210 Declarations, 0 Diffs"
+    description="Pure-Pace pace-ast & pace-parser match Rust across 185 files."
+  />
+  <Card
+    title="127 / 127 Files Idempotent"
+    description="Pure-Pace pace-fmt formats selfhost/, examples/, and std/ with zero drift."
+  />
+  <Card
+    title="140–305 KB Native Binaries"
+    description="Zero GC pauses, ~1.4 ms startup, compiled to C11 (-O3) with mimalloc."
+  />
+</Cards>
 
 ---
 
 ## Install or Upgrade
 
-```bash
-pace upgrade
-```
-
-Or install fresh:
-
-**Linux & macOS:**
-```bash
-curl -fsSL https://pacelang.dev/install.sh | sh
-```
-
-**Windows (PowerShell):**
-```powershell
-irm https://pacelang.dev/install.ps1 | iex
-```
-
----
-
-## First Self-Hosting Milestones
-
-`v0.4.0` ships four pure-Pace packages under `selfhost/`:
-
-- **`pace-lexer`** — Built on `std.mem.Arena` and `std.slice.StringSlice`. Verified token-for-token and byte-span-for-byte-span against the Rust `pace-lexer` across all **162** `.pace` files in `test/` and `std/` (**128,887 tokens, 0 diffs**).
-- **`pace-ast` & `pace-parser`** — Index-based `AstStore` node pools with `StringInterner` and a recursive-descent parser. Verified against the Rust `pace-parser` across all **185** `.pace` files in `test/`, `std/`, and `examples/` (**1,210 top-level declarations, 0 diffs**).
-- **`pace-fmt`** — First self-hosted CLI tool in pure Pace (`--check` and in-place formatting, import sorting, comment preservation, `DEFAULT_MAX_LINE_WIDTH = 100`). Verified **127/127** files idempotent across `selfhost/`, `examples/`, and `std/`.
-
-Alongside them, the benchmark suite runner (`benchmarks/pace_bench`) was also ported from Python to modular pure Pace (`[[bin]] pace-bench`).
+<Tabs items={["Upgrade", "Linux & macOS", "Windows (PowerShell)"]}>
+  <Tab value="Upgrade">
+    ```bash
+    pace upgrade
+    ```
+  </Tab>
+  <Tab value="Linux & macOS">
+    ```bash
+    curl -fsSL https://pacelang.dev/install.sh | sh
+    ```
+  </Tab>
+  <Tab value="Windows (PowerShell)">
+    ```powershell
+    irm https://pacelang.dev/install.ps1 | iex
+    ```
+  </Tab>
+</Tabs>
 
 ---
 
-## Fixed-Size Inline Arrays & Layout Attributes
+## 1. Pace Can Now Lex, Parse & Format Itself
 
-For cache-friendly value types and exact C ABI matching, `v0.4.0` adds fixed-size inline arrays `[T; N]` and layout attributes:
+The best way to stress-test a young programming language isn't toy benchmarks — it's writing real compiler frontends in it. In `v0.4.0`, four core packages under `selfhost/` now ship in pure Pace:
 
-```pace
+| Package | Built With | Verified Against Rust |
+| :--- | :--- | :--- |
+| **`pace-lexer`** | `std.mem.Arena`, `std.slice.StringSlice` | **162 files · 128,887 tokens · 0 diffs** |
+| **`pace-ast`** | Index-based `AstStore` + `StringInterner` | Full AST parity |
+| **`pace-parser`** | Recursive-descent over `TokenBuffer` | **185 files · 1,210 top-level decls · 0 diffs** |
+| **`pace-fmt`** | `pace_ast` + `pace_parser` (`[[bin]] pace-fmt`) | **127 / 127 files idempotent** |
+
+Dogfooding immediately paid off: building `pace-ast` and `pace-parser` caught cross-package struct name collisions (two imported packages both exporting `Span`), which pushed us to implement proper **module-scoped type resolution in `pace-mir`**. It also surfaced two string-interpolation bugs inside `pace-parser` during formatter idempotency testing.
+
+We also ported our benchmark runner (`benchmarks/pace_bench`) from Python to pure Pace (`[[bin]] pace-bench`), adding IQR / stddev / CV% noise detection and `--compare <baseline.json>` regression tracking.
+
+---
+
+## 2. Fixed-Size Inline Arrays `[T; N]` & C ABI Layouts
+
+Previously, low-level structs talking to GPUs, network headers, or C libraries had to fall back to separate fields or heap-allocated `List<T>`. Now Pace supports true stack/inline value arrays `[T; N]` alongside `@packed`, `@align(N)`, and `@repr(C)` enums:
+
+```pace title="src/packet.pace"
 @repr(C)
 @align(16)
 struct Vertex {
-    let pos: [f32; 3]
-    let uv: [f32; 2]
+    let pos: [float; 3]
+    let uv: [float; 2]
 }
 
 @packed
 struct PacketHeader {
-    let version: u8
-    let flags: u8
-    let length: u16
+    let version: c_uint
+    let flags: c_uint
+    let length: c_uint
+}
+
+fn main() {
+    let coords: [int; 4] = [10, 20, 30, 40]
+    println("len=${coords.len}, bytes=${sizeOf<[int; 4]>()}")
 }
 ```
 
-- **`[T; N]`** compiles to a value-type `struct PaceArr_<sig> { <elem> data[<n>]; }` with bounds-checked indexing, `.len`/`.isEmpty`/`.isNotEmpty`, `sizeOf<[T; N]>`/`alignOf<[T; N]>`, and `memcmp` equality.
-- **`@packed`**, **`@align(N)`**, and **`@repr(C)` enums** (`int32_t tag`) are validated in `pace-ty` and emitted for both MSVC and GCC/Clang backends.
+Under the hood, `[T; N]` lowers directly to a value-type C struct (`struct PaceArr_<sig> { <elem> data[<n>]; }`) with bounds-checked indexing, `memcmp` equality, and `sizeOf` / `alignOf` support. Layout attributes are validated in `pace-ty` and emit portable directives for both GCC/Clang and MSVC.
 
 ---
 
-## Tuples, Patterns & Hashable Keys
+## 3. Multi-Channel `select` & Event-Driven Wakeups
 
-Building on `v0.3.0` tuples, `v0.4.0` adds:
+Previously, `Channel<T>.send()` and `recv()` polled with `pace_fiber_yield_ms(1)`, and `HttpServer` drained active fibers on a `10 ms` timer loop. Under high concurrency or idle servers, polling wastes CPU and adds tail latency.
 
-- **Nested destructuring** (`let ((a, b), _) = nested`)
-- **Tuple and range patterns** in `match` (`0..=9`, `80..90`, `-5..=-1`)
-- **Hashable tuple keys** for `Map<(int, string), int>` and `Set<(int, int)>` via the new `PaceKeyOps` runtime vtable
+`v0.4.0` introduces the runtime `PaceNotify` waiter queue and true event-driven wakeups — plus Go-style multi-channel `select`:
+
+```pace title="src/select_demo.pace"
+import std.sync show Channel, selectRecv, select
+import std.time show sleepAsync
+
+async fn main() -> Future<Unit> {
+    let jobs = Channel<string>(4)
+    let cancel = Channel<bool>(1)
+
+    let cases = [
+        selectRecv(jobs),
+        selectRecv(cancel),
+    ]
+
+    match select(cases, timeoutMs: 250) {
+        0 => println("Got job: ${await jobs.recv()}"),
+        1 => println("Shutdown signal received"),
+        _ => println("Timed out with 0% CPU polling"),
+    }
+}
+```
+
+`std.time.sleep()` is now **fiber-aware**: when called inside an `async fn`, it yields via the reactor instead of blocking the worker thread. `TaskGroup<T>` also gains cooperative `cancel()`, `isCancelled()`, and `reset()`.
 
 ---
 
-## Multi-Channel `select` & Event-Driven Wakeups
+## 4. Zero-Copy Slices, Vectored I/O & StartTLS
 
-`Channel<T>.send()` / `recv()` and `HttpServer` drain loops now use the runtime `PaceNotify` waiter queue instead of polling. `std.sync` also gains:
+A major theme of `v0.4.0` is **cutting avoidable allocations on hot paths**:
 
-- `selectRecv<T>`, `selectSend<T>`, and `select(cases, timeoutMs)` (blocking, non-blocking poll, or timeout)
-- Cooperative `cancel()`, `isCancelled()`, and `reset()` on `TaskGroup<T>`
-- Fiber-aware `std.time.sleep()`, `yieldMs()`, and `async fn sleepAsync()` (no longer blocking worker threads inside `async fn`)
-
----
-
-## Standard Library & Runtime Highlights
-
-- **Zero-copy `std.slice`:** Value-type `StringSlice` and `ByteSlice` views with clamped slicing, scanning, trimming, and `splitOnce`.
+- **`std.slice` (`StringSlice` & `ByteSlice`):** Value-type byte-range views with clamped slicing, `indexOf`, `trim`, `stripPrefix`, `stripSuffix`, and `splitOnce` — zero heap copies until you call `.toString()` / `.toBytes()`.
+- **Vectored I/O (`sendmsg` / `WSASend`):** `TcpStream.sendAllPair(headers, body)` and `sendAllVec(parts)` let `std.http.server` write HTTP response headers and bodies in a single syscall instead of concatenating buffers.
+- **StartTLS (`TlsStream.upgrade`):** Upgrade an existing `TcpStream` to TLS safely (leaving ownership with the caller on failure so sockets can never double-close).
 - **`std.signal`:** Async-signal-safe `trap`, `trapShutdown`, `wait`, and `waitShutdown` across POSIX (`sigaction`) and Windows.
-- **StartTLS (`TlsStream.upgrade`):** Upgrade an existing `TcpStream` to TLS without double-closing on failure.
-- **Vectored I/O (`sendmsg` / `WSASend`):** `TcpStream.sendAllPair` and `sendAllVec` eliminate response header+body concatenation in `std.http.server`.
-- **Deep structural `Any` equality:** Depth-guarded recursive equality across nested `List<Any>`, `Map<string, Any>`, and concrete collections.
-- **Unified path engine & `require*` helpers:** Consistent dot/bracket/quoted path lookup across `std.json` and `std.toml` (`getPath`, `getString`, `requireInt`, etc.).
-- **Modular `std.io`:** Split into `stdio`, `mime`, `file`, `handle`, and `dir`, adding `withOpen`, `Directory.walkAll`, `Directory.walkExt`, `createTemp`, and `withTempDir`.
-- **Runtime speedups:** Windows `x86_64` and `ARM64` assembly `pace_ctx_swap`, immortal short-string singletons (`""`, `"true"`, `"false"`, `"0"`–`"99"`), `memchr`-accelerated string scanning, `pace_alloc_uninit()`, and `reserve()` APIs on `List`/`Map`/`Set`.
+- **Faster strings & collections:** Immortal short-string singletons (`""`, `"true"`, `"false"`, `"0"`–`"99"`), `memchr`-accelerated splitting/scanning, `pace_alloc_uninit()`, and `reserve()` APIs on `List`/`Map`/`Set`.
+- **Windows fast fiber context switching:** Native `x86_64` and `ARM64` assembly `pace_ctx_swap` implementations replace slower Windows Fibers API overhead, with guarded stacks and fiber pooling (`FIBER_POOL_MAX = 64`).
 
 ---
 
-## Packaging & Tooling
+## 5. Tuples, Nested Destructuring & Hashable Tuple Keys
 
-- **`[[bin]]` targets & global installs:** Declare hyphenated CLI binaries in `pace.toml` and manage them with `pace install -g <pkg[@ver]>`, `pace install --path <dir>`, `pace install --list`, and `pace uninstall <name>` under `~/.pace/bin/`.
-- **External `pace-<cmd>` subcommands:** Any executable `pace-<cmd>` on `PATH` or `~/.pace/bin/` is automatically callable as `pace <cmd> [args...]`.
-- **LSP & Formatter:** Parameter-name inlay hints (range-filtered) in `pace-lsp`, and line-width-aware wrapping (`DEFAULT_MAX_LINE_WIDTH = 100`) in `pace-fmt`.
+Building on `v0.3.0` tuples, you can now match ranges, destructure deeply, and use tuples directly as `Map` / `Set` keys:
+
+```pace title="src/grid.pace"
+fn classify(port: int) -> string {
+    return match port {
+        80 | 443 => "web",
+        1024..=49151 => "registered",
+        _ => "other",
+    }
+}
+
+fn main() {
+    var grid: Map<(int, int), string> = {}
+    grid[(0, 1)] = "spawn"
+    grid[(3, 4)] = "goal"
+
+    let ((x, y), label) = ((3, 4), grid[(3, 4)] ?? "empty")
+    println("(${x}, ${y}) -> ${label} (${classify(443)})")
+}
+```
 
 ---
 
-## Security & Reliability Fixes
+## 6. Global CLI Installs (`[[bin]]`) & External Subcommands
 
-- Hardened HTTP head parsing against bare `\r`, `\n`, `NUL`, duplicate `Content-Length`, and conflicting `Transfer-Encoding: chunked` + `Content-Length` headers (RFC 9112 smuggling checks).
-- Enforced `DEFAULT_MAX_JSON_SIZE` (16 MiB) input bounds in `std.json`.
-- Fixed cross-module generic template scoping, deferred generic body checking across modules, module-scoped type resolution in MIR, missing ARC retains on tuple elements, and `PaceArena` overflow checks.
-- Replaced `strerror()` with thread-safe `pace_strerror_buf` / `pace_strerror_string`, fixed the Windows `pace_net_init_once()` race, and dropped the redundant `sha1` crate from `pace-rt` in favor of `ring`.
+You can now ship real command-line tools written in Pace and install them globally into `~/.pace/bin/`:
 
-For the full list of changes, see the [Changelog](/docs/releases/changelog).
+```toml title="pace.toml"
+[[bin]]
+name = "pace-fmt"
+path = "src/main.pace"
+```
+
+```bash
+pace install --path .         # build & install locally into ~/.pace/bin/
+pace install -g my_tool@0.2.0 # install from registry
+pace install --list           # inspect installed binaries
+pace fmt --check              # external pace-<cmd> auto-discovered!
+```
+
+`pace-lsp` also adds range-filtered **parameter-name inlay hints** at positional call sites, and `pace-fmt` adds line-width-aware wrapping (`DEFAULT_MAX_LINE_WIDTH = 100`).
+
+---
+
+## 7. Real Hardware Benchmarks
+
+Measured via our new pure-Pace `benchmarks/pace_bench` runner:
+
+<BenchmarkShowcase />
+
+---
+
+## Security, Hardening & Compiler Fixes
+
+<Accordions>
+  <Accordion title="View key security & reliability fixes in v0.4.0">
+    - **HTTP request-smuggling hardening (`pace-rt`, `std.http`):** Rejected bare `\r`, `\n`, and `NUL` bytes (RFC 9112 §2.2), duplicate `Content-Length`, and conflicting `Transfer-Encoding: chunked` + `Content-Length` headers with `400 Bad Request`.
+    - **JSON size limits (`std.json`):** Added `DEFAULT_MAX_JSON_SIZE` (16 MiB) and optional `maxSize` bounds checks across `parse`, `decode`, and `isValid`.
+    - **Cross-module generics & ARC safety (`pace-ty`, `pace-mir`):** Added deferred generic body checking, module-scoped type resolution, generic template module scoping, and fixed missing ARC `Retain` for RC elements inside tuples (caught under ASan).
+    - **Runtime safety (`pace-rt`):** Replaced non-thread-safe `strerror()` with `pace_strerror_buf`/`pace_strerror_string`, fixed the Windows `pace_net_init_once()` race with `InitOnceExecuteOnce`, guarded `PaceArena` against integer overflow, and dropped the redundant `sha1` crate in favor of `ring`.
+    - **Package publishing:** `pace publish` now rejects packages whose `[environment].sdk` is incompatible with the installed SDK version.
+  </Accordion>
+</Accordions>
+
+---
+
+## Breaking Changes
+
+<Callout type="warn" title="Removed legacy module-level JSON constructor aliases">
+  Duplicate exports (`nullVal`, `obj`, `arr`, `boolVal`, `numberVal`, `intVal`, `stringVal`, `arrayVal`, `objectVal`) were removed from `std.json.value`. Use `JsonValue.of*`, `json.object()`, `json.array()`, and `json.nullValue()` instead.
+</Callout>
+
+---
+
+## What's Next (`v0.5.0`)
+
+For `v0.5.0`, we are freezing non-essential syntax changes to focus on **stability, compile speed, and offline AI-agent workflows**:
+
+- **AI-agent toolchain:** `pace api --lang` (embedded cheat-sheet), `pace context`, compact `.api` signature stubs (`pace api std.<mod>` / `<pkg>`), API diffs on `pace update`, and `pace check --fix`.
+- **Faster compile loop:** `opt-level = 3` for the compiler binary, in-memory AST cache across multi-entry runs, `prune_dir_lru()` throttling, and per-module C headers.
+- **Core & `std` polish:** Expression-bodied `Result` lambda fix, per-test `pace test --json` with `file:line`, structured `assertEq` diffs, and adopting `std.slice` + `withCapacity` across `std.http`, `std.json`, `std.path`, and `std.encoding`.
+
+For the full line-by-line history, see the [Changelog](/docs/releases/changelog).

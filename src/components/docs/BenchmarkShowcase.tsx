@@ -197,10 +197,10 @@ export function BenchmarkShowcase() {
               key={s.id}
               type="button"
               onClick={() => setSelected(s.id)}
-              className={`rounded-lg px-3 py-1.5 font-mono text-xs transition-colors ${
+              className={`cursor-pointer rounded-lg border px-3 py-1.5 font-mono text-xs transition-all duration-200 ${
                 selected === s.id
-                  ? "bg-emerald-500 text-white font-semibold shadow-sm"
-                  : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                  ? "border-emerald-500/45 bg-emerald-500/12 text-emerald-500 dark:text-emerald-400 font-semibold shadow-sm"
+                  : "border-transparent text-muted-foreground hover:text-foreground hover:bg-background/60"
               }`}
             >
               {s.label}
@@ -212,9 +212,9 @@ export function BenchmarkShowcase() {
           <button
             type="button"
             onClick={() => setMetric("exec")}
-            className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+            className={`cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition-all duration-200 ${
               metric === "exec"
-                ? "bg-muted text-foreground"
+                ? "bg-muted text-foreground shadow-sm"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
@@ -223,9 +223,9 @@ export function BenchmarkShowcase() {
           <button
             type="button"
             onClick={() => setMetric("table")}
-            className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+            className={`cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition-all duration-200 ${
               metric === "table"
-                ? "bg-muted text-foreground"
+                ? "bg-muted text-foreground shadow-sm"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
@@ -234,7 +234,7 @@ export function BenchmarkShowcase() {
         </div>
       </div>
 
-      <div className="p-6">
+      <div key={`${selected}-${metric}`} className="p-6 animate-pace-panel-in">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-2 mb-6">
           <div>
             <h3 className="text-lg font-bold tracking-tight text-foreground m-0">

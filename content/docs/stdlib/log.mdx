@@ -1,27 +1,83 @@
 ---
-title: Log
-description: Level-filtered structured logging with a shared default logger or custom Logger instances.
+title: std.log
+description: Lightweight leveled logging with configurable Logger instances, timestamps, and stderr routing for warnings and errors.
 ---
 
-Import `std.log as log` for leveled logging (`DEBUG`, `INFO`, `WARN`, `ERROR`, `SILENT`).
+`std.log` provides a zero-dependency leveled logger with both module-level convenience functions and configurable `Logger` instances.
 
 ```pace
 import std.log as log
+```
+
+---
+
+## 1. Quick Start
+
+```pace title="src/main.pace"
+import std.log as log
 
 fn main() {
-    log.setLevel(log.LEVEL_INFO)
-    log.debug("suppressed")
-    log.info("server listening on :8080")
-    log.warn("retrying connection")
-    log.error("request failed")
-
-    let httpLog = log.Logger("http", log.LEVEL_DEBUG, true)
-    httpLog.info("GET /health 200")
+    log.setLevel(log.LEVEL_DEBUG)
+    log.debug("Loading config")
+    log.info("Server listening on :8080")
+    log.warn("Using default timeout")
+    log.error("Failed to connect to database")
 }
 ```
 
-## API Reference
+- `LEVEL_DEBUG` and `LEVEL_INFO` write to **stdout**.
+- `LEVEL_WARN` and `LEVEL_ERROR` write to **stderr**.
+- The default module logger starts at `LEVEL_INFO` without timestamps.
 
-- **Levels**: `LEVEL_DEBUG` (`0`), `LEVEL_INFO` (`1`), `LEVEL_WARN` (`2`), `LEVEL_ERROR` (`3`), `LEVEL_SILENT` (`4`)
-- **Default logger**: `log.setLevel(level)`, `log.getLevel()`, `log.debug(msg)`, `log.info(msg)`, `log.warn(msg)`, `log.error(msg)`
-- **`Logger(name = "app", level = LEVEL_INFO, includeTimestamp = true)`**: `.log(level, msg)`, `.debug(msg)`, `.info(msg)`, `.warn(msg)`, `.error(msg)`
+---
+
+## 2. Named `Logger` Instances
+
+Use `Logger` to tag subsystems with their own name, threshold, and timestamp setting:
+
+```pace title="src/worker.pace"
+import std.log { Logger, LEVEL_DEBUG, LEVEL_SILENT }
+
+fn main() {
+    let logger = Logger(name: "worker", level: LEVEL_DEBUG, includeTimestamp: true)
+    logger.info("Started job #42")
+    logger.warn("Retrying request")
+
+    // Mute completely (useful in tests)
+    logger.level = LEVEL_SILENT
+    logger.error("This will not print")
+}
+```
+
+---
+
+## 3. API Reference
+
+### Log Level Constants
+
+| Constant | Value | Output Stream |
+| :--- | :--- | :--- |
+| `LEVEL_DEBUG` | `0` | stdout |
+| `LEVEL_INFO` | `1` | stdout |
+| `LEVEL_WARN` | `2` | stderr |
+| `LEVEL_ERROR` | `3` | stderr |
+| `LEVEL_SILENT` | `4` | Disabled |
+
+### Module Functions
+
+| Signature | Description |
+| :--- | :--- |
+| `setLevel(level: int) -> Unit` | Sets minimum level on the default logger |
+| `getLevel() -> int` | Returns current minimum level on the default logger |
+| `debug(msg: string) -> Unit` | Logs at `LEVEL_DEBUG` |
+| `info(msg: string) -> Unit` | Logs at `LEVEL_INFO` |
+| `warn(msg: string) -> Unit` | Logs at `LEVEL_WARN` (stderr) |
+| `error(msg: string) -> Unit` | Logs at `LEVEL_ERROR` (stderr) |
+
+### `Logger` Class
+
+| Member | Description |
+| :--- | :--- |
+| `fn init(name: string = "app", level: int = LEVEL_INFO, includeTimestamp: bool = true)` | Creates a named logger |
+| `log(level: int, msg: string) -> Unit` | Logs at an explicit level |
+| `debug(msg)` / `info(msg)` / `warn(msg)` / `error(msg)` | Level-specific helpers |

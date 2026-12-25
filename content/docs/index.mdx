@@ -3,19 +3,13 @@ title: Welcome to Pace
 description: A fast, natively compiled language built to ship—with zero GC pauses, strict null safety, direct C FFI, and an all-in-one toolchain.
 ---
 
-**Pace** (`v0.4.0`) is a statically typed, natively compiled programming language built to ship. You write clean, expressive code; Pace compiles it to a standalone native binary with **deterministic ARC** (no tracing GC pauses), **strict null and `Result` error handling**, **effortless C FFI**, and a **single-binary toolchain**.
+**Pace** (`v0.4.0`) is a statically typed, natively compiled programming language built to ship. You write clean, expressive code; Pace compiles it to a standalone native binary with **deterministic ARC** (no tracing GC pauses), **strict null and `Result` error handling**, **direct C FFI**, and a **single-binary toolchain**.
 
-```pace title="hello.pace"
-fn greet(name: string, role: string? = null) -> string {
-    return "Hello, ${name} (${role ?? "builder"})!"
-}
+Don't just read static docs — poke at real Pace code below. Switch scenarios to compare **valid code**, **how things break at compile time**, compact **`--json` diagnostics** for AI agents, and **step-by-step execution flow**.
 
-fn main() {
-    for member in ["Alice", "Bob", "Cara"] {
-        println(greet(member))
-    }
-}
-```
+<AtGlancePlayground initialLesson="null-safety" />
+
+---
 
 ## Choose Your Path
 
@@ -36,46 +30,48 @@ fn main() {
     href="/docs/basics/datatypes-and-variables"
   />
   <Card
-    title="4. CLI & Migration Cheatsheet"
+    title="4. CLI Reference"
     description="Coming from Node/Bun, Python, Go, or Rust? Map your workflow in 30 seconds."
     href="/docs/getting-started/cli-reference"
   />
 </Cards>
 
+<Callout title="Using an AI coding agent?">
+  Point it at [`/llms.txt`](/llms.txt) (compact index) or [`/llms-full.txt`](/llms-full.txt) (full Markdown docs), click **Copy Markdown** at the top of any page, and use:
+
+  ```bash
+  pace check --json   # [] when clean; compact diagnostics + fixes on error
+  pace test --json    # structured pass/fail summary + duration
+  pace doc --json     # extracted API signatures without reading full source files
+  ```
+</Callout>
+
 ---
 
-## Why Pace?
+## Why Pace Feels Predictable
 
-Modern languages usually force a trade-off between **developer ergonomics** and **predictable native performance**:
-
-| Language Family | Strengths | The Trade-off |
+| Concept | Pace | What You Avoid |
 | :--- | :--- | :--- |
-| **Scripting** (Python, JS, Ruby) | Fast to write, low ceremony | Runtime type errors, slow compute loops, heavy runtime |
-| **Tracing GC** (Go, Java, Dart) | Memory-safe without manual frees | Stop-the-world GC latency spikes, larger baseline memory |
-| **Manual / Borrowed** (C, C++, Rust) | Bare-metal speed, zero GC | Steep learning curve, manual pointers or lifetime annotations |
-| **Pace** | **Scripting ergonomics + native `-O3` speed** | **Strict compile-time checks, deterministic ARC (no GC pauses)** |
+| **Nullability** | `T?`, `?.`, `??`, flow narrowing | Unexpected null-pointer crashes at runtime |
+| **Errors** | `Result<T, E>`, `?`, inline `catch`, `match` | Hidden exceptions and unchecked error returns |
+| **Memory** | Deterministic ARC + `weak T?` + value `struct`s | Stop-the-world GC pauses and lifetime annotations |
+| **Concurrency** | `actor` mailboxes + `async`/`await` fibers | Data races and manual mutex/lock boilerplate |
+| **Interop** | `extern fn`, `@link`, `@repr(C)`, `pace bindgen` | Heavy wrapper glue or slow FFI bridges |
 
 ---
 
-## Three Core Pillars
+## Compiler Diagnostics & Memory Model
 
-### 1. Strict Null Safety & Explicit Errors
-Variables cannot be `null` unless you opt in with `T?`. Safe chaining (`?.`), null coalescing (`??`), `Result<T, E>` with `?` propagation, inline `catch`, and exhaustive `match` eliminate entire classes of runtime crashes before your binary ever runs.
+<CompileErrorTerminal />
 
-### 2. Zero-Pause ARC + Escape Analysis
-Pace manages heap objects (`class`, `List<T>`, `Map<K, V>`, `Set<T>`, closures) deterministically with **Automatic Reference Counting (ARC)**—no tracing garbage collector, no stop-the-world pauses. Value `struct`s live inline on the stack, and Escape Analysis stack-promotes non-escaping primitive-only class instances.
-
-### 3. Actors & Stackful Fibers
-`actor` types dispatch methods onto a worker thread pool with isolated state, while `async fn` / `await` runs on cooperative stackful fibers with evented I/O and multi-channel `select`.
+<ArcVsGcAnimation />
 
 ---
 
-## Under the Hood: How Pace Compiles Your Code
+## Under the Hood: 5-Stage Rust Compiler Pipeline
 
 <Accordions>
-<Accordion title="Explore the 5-stage Rust compiler pipeline">
-
-Running `pace build` or `pace run` drives a five-stage compiler written in Rust:
+<Accordion title="Explore how Pace compiles to native machine code">
 
 1. **Lexing & Parsing (`pace-lexer`, `pace-parser`)**: Parses modules, `@annotation`s, `async`/`actor` constructs, `$var` / `${expr}` string interpolation, and selective `import ... show / hide` & `export import` declarations into a spanned AST.
 2. **HIR Lowering & Type Checking (`pace-hir`, `pace-ty`)**: Desugars `for ... in` loops, enforces strict `T?` null safety and smart flow narrowing, monomorphizes generic types/functions, checks `match` exhaustiveness, and validates module visibility.
@@ -88,6 +84,6 @@ Running `pace build` or `pace run` drives a five-stage compiler written in Rust:
 
 ## Next Steps
 
-- **New to Pace?** Start with [Installation](/docs/getting-started/installation) and the [5-Minute Quickstart](/docs/getting-started/quickstart).
 - **Want real-world code?** Browse the [Examples & Cookbook](/docs/guides/cookbook).
 - **Evaluating performance?** Check [Benchmarks](/docs/guides/benchmarks) and [Language Comparisons](/docs/guides/comparisons).
+- **Explore APIs:** Browse the [Standard Library](/docs/stdlib).
