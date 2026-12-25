@@ -32,7 +32,7 @@ export const Route = createRootRoute({
     ],
     links: [
       { rel: "stylesheet", href: appCss },
-      { rel: "icon", href: "/favicon.ico?v=2" },
+      { rel: "icon", href: "/favicon.ico?v=3" },
     ],
   }),
   component: RootComponent,

@@ -199,7 +199,7 @@ export function BenchmarkShowcase() {
               onClick={() => setSelected(s.id)}
               className={`cursor-pointer rounded-lg border px-3 py-1.5 font-mono text-xs transition-all duration-200 ${
                 selected === s.id
-                  ? "border-emerald-500/45 bg-emerald-500/12 text-emerald-500 dark:text-emerald-400 font-semibold shadow-sm"
+                  ? "border-orange-500/45 bg-orange-500/12 text-orange-500 dark:text-orange-400 font-semibold shadow-sm"
                   : "border-transparent text-muted-foreground hover:text-foreground hover:bg-background/60"
               }`}
             >
@@ -265,7 +265,7 @@ export function BenchmarkShowcase() {
                   <div
                     className={`font-mono text-xs truncate ${
                       entry.highlight
-                        ? "font-bold text-emerald-500"
+                        ? "font-bold text-orange-500"
                         : "text-foreground/85"
                     }`}
                   >
@@ -275,8 +275,8 @@ export function BenchmarkShowcase() {
                     <div
                       className={`h-full rounded-md transition-all duration-300 ${
                         entry.highlight
-                          ? "bg-linear-to-r from-emerald-500 to-teal-400"
-                          : "bg-slate-500/45 dark:bg-slate-400/35"
+                          ? "bg-linear-to-r from-amber-400 via-orange-500 to-rose-500"
+                          : "bg-stone-500/40 dark:bg-stone-400/30"
                       }`}
                       style={{ width: `${pct}%` }}
                     />
@@ -291,7 +291,7 @@ export function BenchmarkShowcase() {
                   <div
                     className={`text-right font-mono text-xs tabular-nums ${
                       entry.highlight
-                        ? "font-bold text-emerald-500"
+                        ? "font-bold text-orange-500"
                         : "text-muted-foreground"
                     }`}
                   >
@@ -320,7 +320,7 @@ export function BenchmarkShowcase() {
                     key={entry.lang}
                     className={
                       entry.highlight
-                        ? "bg-emerald-500/8 text-emerald-500 font-semibold"
+                        ? "bg-orange-500/8 text-orange-500 font-semibold"
                         : ""
                     }
                   >
@@ -343,8 +343,8 @@ export function BenchmarkShowcase() {
           </div>
         )}
 
-        <div className="mt-5 rounded-xl border border-emerald-500/25 bg-emerald-500/5 px-4 py-3 text-xs leading-relaxed text-foreground/90">
-          <span className="font-semibold text-emerald-500">Takeaway: </span>
+        <div className="mt-5 rounded-xl border border-orange-500/25 bg-orange-500/5 px-4 py-3 text-xs leading-relaxed text-foreground/90">
+          <span className="font-semibold text-orange-500">Takeaway: </span>
           {suite.takeaway}
         </div>
         <p className="mt-3 mb-0 text-[11px] font-mono text-muted-foreground">

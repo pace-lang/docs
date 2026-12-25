@@ -6,9 +6,13 @@ export function baseOptions(): BaseLayoutProps {
     nav: {
       title: (
         <div className="flex items-center gap-2">
-          <img src="/logo.png" alt="Pace Logo" className="w-6 h-6" />
+          <img
+            src="/logo.png"
+            alt="Pace Logo"
+            className="w-6 h-6 object-contain"
+          />
           <span className="font-semibold tracking-tight text-foreground">
-            Pace<span className="text-emerald-500">.</span>
+            Pace<span className="text-orange-500">.</span>
           </span>
         </div>
       ),

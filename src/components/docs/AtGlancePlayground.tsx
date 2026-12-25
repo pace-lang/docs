@@ -400,7 +400,7 @@ export function AtGlancePlayground({
   };
 
   return (
-    <div className="w-full rounded-2xl border border-border bg-card/50 shadow-2xl overflow-hidden not-prose transition-shadow hover:shadow-emerald-500/5">
+    <div className="w-full rounded-2xl border border-border bg-card/50 shadow-2xl overflow-hidden not-prose transition-shadow hover:shadow-orange-500/10">
       {/* Lesson Tabs */}
       <div className="flex items-center gap-1.5 overflow-x-auto border-b border-border bg-muted/40 px-3 py-2.5">
         {LESSONS.map((l) => {
@@ -412,7 +412,7 @@ export function AtGlancePlayground({
               onClick={() => selectLesson(l)}
               className={`shrink-0 inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs sm:text-sm font-medium transition-all ${
                 active
-                  ? "bg-background text-emerald-500 border border-emerald-500/40 shadow-sm"
+                  ? "bg-background text-orange-500 border border-orange-500/40 shadow-sm"
                   : "text-muted-foreground hover:text-foreground border border-transparent hover:bg-background/60"
               }`}
             >
@@ -420,7 +420,7 @@ export function AtGlancePlayground({
               <span
                 className={`hidden sm:inline rounded px-1.5 py-0.5 font-mono text-[10px] ${
                   active
-                    ? "bg-emerald-500/10 text-emerald-500"
+                    ? "bg-orange-500/10 text-orange-500"
                     : "bg-muted text-muted-foreground"
                 }`}
               >
@@ -476,7 +476,7 @@ export function AtGlancePlayground({
         } divide-y lg:divide-y-0 lg:divide-x divide-border animate-pace-panel-in`}
       >
         {/* Left: Highlighted Code Pane */}
-        <div className="bg-[#0d1117] text-[#e6edf3] flex flex-col min-w-0">
+        <div className="bg-[#0f0d0c] text-[#f4efe9] flex flex-col min-w-0">
           <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5 bg-white/5">
             <div className="flex items-center gap-2 text-xs font-mono text-zinc-400">
               <span className="h-2.5 w-2.5 rounded-full bg-[#ff5f56]" />
@@ -488,11 +488,11 @@ export function AtGlancePlayground({
             <button
               type="button"
               onClick={handleCopy}
-              className="inline-flex items-center gap-1 rounded border border-white/10 bg-white/5 px-2 py-1 text-[11px] font-mono text-zinc-300 hover:border-emerald-500/40 hover:text-emerald-400 transition-colors"
+              className="inline-flex items-center gap-1 rounded border border-white/10 bg-white/5 px-2 py-1 text-[11px] font-mono text-zinc-300 hover:border-orange-500/40 hover:text-orange-400 transition-colors"
             >
               {copied ? (
                 <>
-                  <Check className="w-3 h-3 text-emerald-400" />
+                  <Check className="w-3 h-3 text-orange-400" />
                   Copied
                 </>
               ) : (
@@ -510,7 +510,7 @@ export function AtGlancePlayground({
         </div>
 
         {/* Right: Output / JSON / Animated Flow Pane */}
-        <div className="bg-[#0b0f14] text-zinc-200 flex flex-col min-w-0">
+        <div className="bg-[#0a0908] text-zinc-200 flex flex-col min-w-0">
           <div className="flex items-center justify-between border-b border-white/10 px-4 py-2 bg-white/[0.03] gap-2">
             <div className="flex items-center gap-1">
               <button
@@ -538,7 +538,7 @@ export function AtGlancePlayground({
                     : "text-zinc-400 hover:text-zinc-200"
                 }`}
               >
-                <Bot className="w-3.5 h-3.5 text-sky-400" />
+                <Bot className="w-3.5 h-3.5 text-amber-400" />
                 --json
               </button>
               <button
@@ -557,7 +557,7 @@ export function AtGlancePlayground({
               <button
                 type="button"
                 onClick={() => setActiveStep(0)}
-                className="inline-flex items-center gap-1 text-[11px] font-mono text-zinc-400 hover:text-emerald-400 transition-colors"
+                className="inline-flex items-center gap-1 text-[11px] font-mono text-zinc-400 hover:text-orange-400 transition-colors"
               >
                 <RotateCcw className="w-3 h-3" />
                 Replay
@@ -586,7 +586,7 @@ export function AtGlancePlayground({
               </pre>
             )}
             {mode === "json" && (
-              <pre className="whitespace-pre-wrap break-all text-sky-300">
+              <pre className="whitespace-pre-wrap break-all text-amber-200">
                 {scenario.json}
               </pre>
             )}
@@ -601,7 +601,7 @@ export function AtGlancePlayground({
                       onClick={() => setActiveStep(idx)}
                       className={`cursor-pointer rounded-lg px-3.5 py-2.5 border transition-all duration-300 flex items-start gap-2.5 ${
                         current
-                          ? "bg-emerald-500/10 border-emerald-500/40 text-white"
+                          ? "bg-orange-500/10 border-orange-500/40 text-white"
                           : revealed
                             ? "bg-white/[0.04] border-white/10 text-zinc-200"
                             : "bg-white/[0.02] border-white/5 text-zinc-500 opacity-55"
@@ -610,7 +610,7 @@ export function AtGlancePlayground({
                       <span
                         className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-mono ${
                           revealed
-                            ? "bg-emerald-500/20 text-emerald-400"
+                            ? "bg-orange-500/20 text-orange-400"
                             : "bg-white/10 text-zinc-500"
                         }`}
                       >

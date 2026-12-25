@@ -92,15 +92,15 @@ function BlogIndex() {
       <main className="relative flex-1 flex flex-col items-center bg-background w-full pb-28 overflow-x-hidden">
         {/* Subtle ambient header glow */}
         <div className="absolute inset-x-0 top-0 h-80 overflow-hidden pointer-events-none z-0">
-          <div className="animate-pace-orb absolute -top-24 left-[18%] h-72 w-72 rounded-full bg-emerald-500/10 blur-[100px]" />
-          <div className="animate-pace-orb-alt absolute -top-16 right-[16%] h-64 w-64 rounded-full bg-sky-500/8 blur-[100px]" />
+          <div className="animate-pace-orb absolute -top-24 left-[18%] h-72 w-72 rounded-full bg-orange-500/12 blur-[100px]" />
+          <div className="animate-pace-orb-alt absolute -top-16 right-[16%] h-64 w-64 rounded-full bg-rose-500/8 blur-[100px]" />
         </div>
 
         <div className="w-full max-w-4xl mx-auto px-6 pt-16 relative z-10">
           {/* Header */}
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10 border-b border-border/60 pb-6 animate-pace-fade-up">
             <div>
-              <p className="font-mono text-xs font-semibold uppercase tracking-widest text-emerald-500 mb-2">
+              <p className="font-mono text-xs font-semibold uppercase tracking-widest text-orange-500 mb-2">
                 Updates &amp; Engineering
               </p>
               <h1 className="text-4xl md:text-5xl font-black tracking-tight text-foreground">
@@ -113,13 +113,13 @@ function BlogIndex() {
             <div className="flex items-center gap-4 text-sm font-medium text-muted-foreground">
               <a
                 href="/llms.txt"
-                className="hover:text-emerald-500 transition-colors font-mono text-xs"
+                className="hover:text-orange-500 transition-colors font-mono text-xs"
               >
                 llms.txt
               </a>
               <a
                 href="/rss.xml"
-                className="flex items-center gap-2 hover:text-emerald-500 transition-colors"
+                className="flex items-center gap-2 hover:text-orange-500 transition-colors"
               >
                 <Rss className="w-4 h-4" />
                 RSS
@@ -132,14 +132,14 @@ function BlogIndex() {
             {featuredPost && isDefaultView && (
               <Link
                 to={featuredPost.url}
-                className="animate-pace-fade-up-delay-1 group relative flex flex-col p-8 md:p-10 border border-border/80 rounded-2xl bg-card/55 backdrop-blur-sm hover:border-emerald-500/45 hover:bg-card/80 hover:shadow-[0_0_32px_-12px_rgba(16,185,129,0.3)] transition-all duration-300 w-full"
+                className="animate-pace-fade-up-delay-1 group relative flex flex-col p-8 md:p-10 border border-border/80 rounded-2xl bg-card/55 backdrop-blur-sm hover:border-orange-500/45 hover:bg-card/80 hover:shadow-[0_0_32px_-12px_rgba(249,115,22,0.3)] transition-all duration-300 w-full"
               >
                 <div className="mb-5 flex flex-wrap items-center gap-2.5 text-xs font-mono uppercase tracking-widest text-muted-foreground">
                   <Badge
-                    variant="emerald"
+                    variant="brand"
                     className="font-mono uppercase tracking-wider gap-1.5"
                   >
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                    <span className="h-1.5 w-1.5 rounded-full bg-orange-500 animate-pulse" />
                     Latest
                   </Badge>
                   <Badge variant="outline" className="font-mono text-[11px]">
@@ -150,7 +150,7 @@ function BlogIndex() {
                   )}
                 </div>
 
-                <h2 className="text-3xl md:text-4xl font-bold mb-4 text-foreground tracking-tight leading-tight group-hover:text-emerald-500 transition-colors text-balance">
+                <h2 className="text-3xl md:text-4xl font-bold mb-4 text-foreground tracking-tight leading-tight group-hover:text-orange-500 transition-colors text-balance">
                   {featuredPost.title}
                 </h2>
 
@@ -169,7 +169,7 @@ function BlogIndex() {
                       </span>
                     ))}
                   </div>
-                  <span className="inline-flex items-center gap-1.5 font-medium text-emerald-500">
+                  <span className="inline-flex items-center gap-1.5 font-medium text-orange-500">
                     Read post
                     <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                   </span>
@@ -190,7 +190,7 @@ function BlogIndex() {
                         onClick={() => setFilter(tab)}
                         className={`cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-mono transition-all duration-200 ${
                           active
-                            ? "border-emerald-500/45 bg-emerald-500/12 text-emerald-500 dark:text-emerald-400 font-semibold"
+                            ? "border-orange-500/45 bg-orange-500/12 text-orange-500 dark:text-orange-400 font-semibold"
                             : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/70"
                         }`}
                       >
@@ -209,7 +209,7 @@ function BlogIndex() {
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder="Search posts..."
-                    className="w-48 sm:w-56 rounded-lg border border-border bg-card/60 pl-8 pr-3 py-1.5 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-emerald-500/50 transition-colors"
+                    className="w-48 sm:w-56 rounded-lg border border-border bg-card/60 pl-8 pr-3 py-1.5 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-orange-500/50 transition-colors"
                   />
                 </div>
                 <span className="text-xs font-mono text-muted-foreground shrink-0">
@@ -228,7 +228,7 @@ function BlogIndex() {
                     <Link
                       key={post.url}
                       to={post.url}
-                      className="group flex flex-col sm:flex-row sm:items-start justify-between gap-4 rounded-xl border border-border/70 bg-card/40 p-6 hover:border-emerald-500/40 hover:bg-card/75 transition-all duration-200 animate-pace-panel-in"
+                      className="group flex flex-col sm:flex-row sm:items-start justify-between gap-4 rounded-xl border border-border/70 bg-card/40 p-6 hover:border-orange-500/40 hover:bg-card/75 transition-all duration-200 animate-pace-panel-in"
                     >
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2.5 text-xs font-mono text-muted-foreground mb-2">
@@ -241,7 +241,7 @@ function BlogIndex() {
                           {post.date && <span>{formatDate(post.date)}</span>}
                         </div>
 
-                        <h3 className="text-xl font-bold text-foreground group-hover:text-emerald-500 transition-colors leading-snug">
+                        <h3 className="text-xl font-bold text-foreground group-hover:text-orange-500 transition-colors leading-snug">
                           {post.title}
                         </h3>
 
@@ -263,7 +263,7 @@ function BlogIndex() {
                         )}
                       </div>
 
-                      <div className="hidden sm:flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border/70 bg-background/50 text-muted-foreground group-hover:border-emerald-500/40 group-hover:text-emerald-500 group-hover:translate-x-0.5 transition-all">
+                      <div className="hidden sm:flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border/70 bg-background/50 text-muted-foreground group-hover:border-orange-500/40 group-hover:text-orange-500 group-hover:translate-x-0.5 transition-all">
                         <ArrowRight className="w-4 h-4" />
                       </div>
                     </Link>
@@ -280,7 +280,7 @@ function BlogIndex() {
                       setFilter("Everything");
                       setQuery("");
                     }}
-                    className="mt-3 cursor-pointer text-xs font-mono text-emerald-500 hover:underline"
+                    className="mt-3 cursor-pointer text-xs font-mono text-orange-500 hover:underline"
                   >
                     Clear filters
                   </button>

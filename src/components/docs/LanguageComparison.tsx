@@ -193,7 +193,7 @@ export function LanguageComparison() {
               onClick={() => setCaseId(id)}
               className={`rounded-lg px-4 py-1.5 text-sm font-medium transition-all ${
                 caseId === id
-                  ? "bg-background text-emerald-500 shadow-sm border border-emerald-500/30"
+                  ? "bg-background text-orange-500 shadow-sm border border-orange-500/30"
                   : "text-muted-foreground hover:text-foreground border border-transparent"
               }`}
             >
@@ -213,7 +213,7 @@ export function LanguageComparison() {
               onClick={() => setOtherLang(lang)}
               className={`rounded-full border px-3 py-1 text-xs font-mono transition-all ${
                 otherLang === lang
-                  ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-500 font-semibold"
+                  ? "border-orange-500/50 bg-orange-500/10 text-orange-500 font-semibold"
                   : "border-border bg-card text-muted-foreground hover:text-foreground"
               }`}
             >
@@ -228,10 +228,10 @@ export function LanguageComparison() {
         className="grid gap-6 lg:grid-cols-2 animate-pace-panel-in"
       >
         {/* Pace */}
-        <div className="overflow-hidden rounded-2xl border border-emerald-500/40 bg-[#0d1117] shadow-xl flex flex-col">
-          <div className="flex items-center justify-between border-b border-emerald-500/20 bg-emerald-500/10 px-4 py-2.5 text-xs font-mono">
-            <span className="font-bold text-emerald-400">Pace</span>
-            <span className="text-emerald-300/80">
+        <div className="overflow-hidden rounded-2xl border border-orange-500/40 bg-[#0f0d0c] shadow-xl flex flex-col">
+          <div className="flex items-center justify-between border-b border-orange-500/20 bg-orange-500/10 px-4 py-2.5 text-xs font-mono">
+            <span className="font-bold text-orange-400">Pace</span>
+            <span className="text-amber-200/85">
               {active.snippets.pace.meta}
             </span>
           </div>
@@ -239,7 +239,7 @@ export function LanguageComparison() {
         </div>
 
         {/* Comparison Language */}
-        <div className="overflow-hidden rounded-2xl border border-border bg-[#0d1117] shadow-xl flex flex-col opacity-95">
+        <div className="overflow-hidden rounded-2xl border border-border bg-[#0f0d0c] shadow-xl flex flex-col opacity-95">
           <div className="flex items-center justify-between border-b border-white/10 bg-white/5 px-4 py-2.5 text-xs font-mono">
             <span className="font-semibold text-zinc-200">
               {active.snippets[otherLang].label}

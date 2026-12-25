@@ -9,8 +9,10 @@ const badgeVariants = {
   destructive:
     "border-transparent bg-destructive text-destructive-foreground hover:bg-destructive/80",
   outline: "text-foreground border-border",
+  brand:
+    "border-orange-500/25 bg-orange-500/10 text-orange-600 dark:text-orange-400",
   emerald:
-    "border-emerald-500/25 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+    "border-orange-500/25 bg-orange-500/10 text-orange-600 dark:text-orange-400",
 } as const;
 
 export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {

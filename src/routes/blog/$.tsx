@@ -80,7 +80,7 @@ function ReadingProgressBar() {
       className="fixed top-0 left-0 right-0 z-50 h-0.5 bg-transparent pointer-events-none"
     >
       <div
-        className="h-full bg-linear-to-r from-emerald-500 to-teal-400 transition-[width] duration-75"
+        className="h-full bg-linear-to-r from-amber-400 via-orange-500 to-rose-500 transition-[width] duration-75"
         style={{ width: `${progress}%` }}
       />
     </div>
@@ -116,8 +116,15 @@ function Content({
   };
 
   return (
-    <main className="flex-1 flex flex-col items-center overflow-x-hidden bg-background w-full pb-28">
+    <main className="relative flex-1 flex flex-col items-center overflow-x-hidden bg-background w-full pb-28">
       <ReadingProgressBar />
+
+      {/* Subtle ambient grid + warm header glow */}
+      <div className="absolute inset-x-0 top-0 h-96 overflow-hidden pointer-events-none z-0">
+        <div className="absolute inset-0 bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-size-[4rem_4rem] mask-[radial-gradient(ellipse_70%_75%_at_50%_0%,#fff_55%,transparent_100%)] dark:mask-[radial-gradient(ellipse_70%_75%_at_50%_0%,#000_55%,transparent_100%)]" />
+        <div className="animate-pace-orb absolute -top-28 left-[14%] h-72 w-72 rounded-full bg-orange-500/12 blur-[100px]" />
+        <div className="animate-pace-orb-alt absolute -top-20 right-[12%] h-64 w-64 rounded-full bg-rose-500/8 blur-[100px]" />
+      </div>
 
       <div className="w-full max-w-6xl mx-auto px-6 pt-14 relative z-10">
         {/* Post Header */}
@@ -125,7 +132,7 @@ function Content({
           <div className="flex items-center justify-between gap-4 mb-8">
             <Link
               to="/blog"
-              className="text-sm font-medium text-muted-foreground hover:text-emerald-500 transition-colors inline-flex items-center gap-2"
+              className="text-sm font-medium text-muted-foreground hover:text-orange-500 transition-colors inline-flex items-center gap-2"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               Back to Blog
@@ -133,11 +140,11 @@ function Content({
             <button
               type="button"
               onClick={copyPostLink}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-border bg-card/60 px-2.5 py-1 text-xs font-mono text-muted-foreground hover:border-emerald-500/40 hover:text-emerald-400 transition-colors"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-border bg-card/60 px-2.5 py-1 text-xs font-mono text-muted-foreground hover:border-orange-500/40 hover:text-orange-500 dark:hover:text-orange-400 transition-colors"
             >
               {copiedLink ? (
                 <>
-                  <Check className="w-3.5 h-3.5 text-emerald-400" />
+                  <Check className="w-3.5 h-3.5 text-orange-500 dark:text-orange-400" />
                   Copied link
                 </>
               ) : (
@@ -153,7 +160,7 @@ function Content({
             {tags.map((tag, idx) => (
               <Badge
                 key={tag}
-                variant={idx === 0 ? "emerald" : "outline"}
+                variant={idx === 0 ? "brand" : "outline"}
                 className="font-mono uppercase tracking-wider text-[11px]"
               >
                 {tag}
@@ -216,13 +223,13 @@ function Content({
                 {newerPost ? (
                   <Link
                     to={newerPost.url}
-                    className="group rounded-xl border border-border/70 bg-card/50 p-4 hover:border-emerald-500/50 transition-colors"
+                    className="group rounded-xl border border-border/70 bg-card/50 p-4 hover:border-orange-500/50 transition-colors"
                   >
                     <div className="flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-muted-foreground">
                       <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
                       Newer Post
                     </div>
-                    <div className="mt-1.5 font-semibold text-sm text-foreground group-hover:text-emerald-500 transition-colors line-clamp-2">
+                    <div className="mt-1.5 font-semibold text-sm text-foreground group-hover:text-orange-500 transition-colors line-clamp-2">
                       {newerPost.title}
                     </div>
                   </Link>
@@ -233,13 +240,13 @@ function Content({
                 {olderPost ? (
                   <Link
                     to={olderPost.url}
-                    className="group rounded-xl border border-border/70 bg-card/50 p-4 text-right hover:border-emerald-500/50 transition-colors"
+                    className="group rounded-xl border border-border/70 bg-card/50 p-4 text-right hover:border-orange-500/50 transition-colors"
                   >
                     <div className="flex items-center justify-end gap-1.5 text-xs font-mono uppercase tracking-wider text-muted-foreground">
                       Older Post
                       <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
                     </div>
-                    <div className="mt-1.5 font-semibold text-sm text-foreground group-hover:text-emerald-500 transition-colors line-clamp-2">
+                    <div className="mt-1.5 font-semibold text-sm text-foreground group-hover:text-orange-500 transition-colors line-clamp-2">
                       {olderPost.title}
                     </div>
                   </Link>
@@ -267,7 +274,7 @@ function Content({
                   >
                     <a
                       href={item.url}
-                      className="block text-muted-foreground hover:text-emerald-500 transition-colors"
+                      className="block text-muted-foreground hover:text-orange-500 transition-colors"
                     >
                       {item.title}
                     </a>

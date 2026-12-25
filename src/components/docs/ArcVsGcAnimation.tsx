@@ -76,7 +76,7 @@ export function ArcVsGcAnimation() {
             onClick={() => setMode("arc")}
             className={`flex-1 text-center px-4 py-2 rounded-md text-sm font-semibold transition-all ${
               mode === "arc"
-                ? "bg-emerald-500/20 text-emerald-400"
+                ? "bg-orange-500/20 text-orange-400"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
@@ -93,14 +93,14 @@ export function ArcVsGcAnimation() {
             frees.map((pos, i) => (
               <div
                 key={i}
-                className="absolute top-1/2 -translate-y-1/2 w-1.5 h-4 bg-emerald-400 rounded-full animate-out fade-out slide-out-to-top-4 duration-1000"
+                className="absolute top-1/2 -translate-y-1/2 w-1.5 h-4 bg-orange-400 rounded-full animate-out fade-out slide-out-to-top-4 duration-1000"
                 style={{ left: `${pos}%` }}
               />
             ))}
 
           {/* The moving execution block */}
           <div
-            className={`absolute top-1/2 -translate-y-1/2 h-6 w-6 rounded-md shadow-sm transition-colors ${isPaused ? "bg-rose-500" : mode === "arc" ? "bg-emerald-500" : "bg-indigo-500"}`}
+            className={`absolute top-1/2 -translate-y-1/2 h-6 w-6 rounded-md shadow-sm transition-colors ${isPaused ? "bg-rose-500" : mode === "arc" ? "bg-orange-500" : "bg-indigo-500"}`}
             style={{
               left: `${progress}%`,
               transition: isPaused ? "none" : "left 0s linear",
@@ -119,7 +119,7 @@ export function ArcVsGcAnimation() {
               Execution running... (Allocating garbage)
             </span>
           ) : (
-            <span className="text-emerald-400 font-medium text-sm">
+            <span className="text-orange-400 font-medium text-sm">
               Smooth predictable execution (Deterministic free)
             </span>
           )}

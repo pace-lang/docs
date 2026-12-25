@@ -3,22 +3,24 @@
 @import "fumadocs-ui/css/preset.css";
 
 :root {
-  --color-fd-primary: hsl(158, 64%, 42%);
+  --color-fd-primary: hsl(22, 92%, 48%);
+  --color-fd-ring: hsl(22, 92%, 48%);
 }
 
 .dark {
-  --color-fd-background: hsl(215, 16%, 9%);
-  --color-fd-card: hsl(215, 16%, 12%);
-  --color-fd-popover: hsl(215, 16%, 12%);
-  --color-fd-muted: hsl(215, 15%, 16%);
-  --color-fd-border: hsl(215, 15%, 19%);
-  --color-fd-accent: hsl(215, 15%, 17%);
-  --color-fd-secondary: hsl(215, 15%, 16%);
-  --color-fd-primary: hsl(158, 68%, 50%);
+  --color-fd-background: hsl(24, 10%, 7%);
+  --color-fd-card: hsl(24, 9%, 10%);
+  --color-fd-popover: hsl(24, 9%, 10%);
+  --color-fd-muted: hsl(24, 8%, 14%);
+  --color-fd-border: hsl(24, 8%, 17%);
+  --color-fd-accent: hsl(24, 10%, 15%);
+  --color-fd-secondary: hsl(24, 8%, 14%);
+  --color-fd-primary: hsl(24, 96%, 56%);
+  --color-fd-ring: hsl(24, 96%, 56%);
 }
 
 .dark #nd-sidebar {
-  background-color: hsl(215, 16%, 8%);
+  background-color: hsl(24, 10%, 6%);
 }
 
 html {
