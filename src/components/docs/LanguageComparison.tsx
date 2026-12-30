@@ -107,7 +107,7 @@ try {
       pace: {
         label: "Pace",
         meta: "1 import • Native binary",
-        code: `import std.http show fetch
+        code: `import std.http { fetch }
 
 fn main() -> Result<Unit, string> {
   let res = fetch(

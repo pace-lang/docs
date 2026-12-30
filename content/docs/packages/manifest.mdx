@@ -69,3 +69,43 @@ Declared binaries are built by `pace build` / `pace run` and installed globally 
 - `pace.lock` pins exact resolved versions and **SHA-256 tarball checksums** for every direct and transitive dependency.
 - Downloaded tarballs are verified against their SHA-256 checksum and extracted to `~/.pace/cache/` (`$PACE_HOME/cache`).
 - Use `--locked` in CI to fail if `pace.lock` is missing or out of sync with `pace.toml`, `--frozen` to also forbid network access, or `--offline` to resolve strictly from `~/.pace/cache/`.
+
+## Monorepo Workspaces (`[workspace]`)
+
+Multiple related packages can share a single `<workspace_root>/pace.lock` and inherit dependencies from the root manifest. A workspace root can be **virtual** (no `[package]`) or also define a root package.
+
+```toml title="pace.toml (workspace root)"
+[workspace]
+members = ["packages/*"]
+
+[workspace.environment]
+sdk = ">=0.5.0"
+
+[workspace.dependencies]
+ws_greet = { path = "packages/greet" }
+```
+
+Member packages opt into shared dependencies with `{ workspace = true }` (relative paths are rebased automatically):
+
+```toml title="packages/app/pace.toml"
+[package]
+name = "ws_app"
+version = "0.1.0"
+
+[environment]
+sdk = ">=0.5.0"
+
+[dependencies]
+ws_greet = { workspace = true }
+```
+
+Target individual members or the whole workspace from the CLI:
+
+```bash title="Terminal"
+pace check --workspace
+pace test --workspace
+pace build --workspace
+pace run -p ws_app
+```
+
+When run inside a virtual workspace root without `-p`, `check`, `test`, and `build` automatically operate on all workspace members. See `examples/workspace_demo/` for a complete runnable setup.

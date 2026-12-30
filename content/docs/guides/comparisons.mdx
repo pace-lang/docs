@@ -1,13 +1,13 @@
 ---
 title: Comparing Pace to Other Languages
-description: Technical comparison of Pace v0.4.0 against Rust, Go, Zig, Dart, Java, and Python across memory, safety, generics, concurrency, and syntax.
+description: Technical comparison of Pace v0.5.0 against Rust, Go, Zig, Dart, Java, and Python across memory, safety, generics, concurrency, and syntax.
 ---
 
 Pace combines ideas proven in modern systems and application languages while keeping day-to-day code clean and predictable. This guide breaks down how Pace compares to the ecosystems developers know best.
 
 ## High-Level Feature Matrix
 
-| Dimension | **Pace v0.4.0** | **Rust** | **Go** | **Zig** | **Dart AOT** | **Java 27** | **Python 3.15** |
+| Dimension | **Pace v0.5.0** | **Rust** | **Go** | **Zig** | **Dart AOT** | **Java 27** | **Python 3.15** |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Execution** | Native binary (via C11 `-O3`) | Native binary (LLVM) | Native binary | Native binary | Native AOT snapshot | JVM JIT bytecode | Bytecode interpreter |
 | **Memory Safety** | Deterministic ARC + `weak T?` + Escape Analysis | Compile-time borrow checker | Tracing GC | Manual (`allocator`) | Tracing generational GC | Tracing GC | Refcounting + cycle GC |
@@ -35,7 +35,7 @@ Pace combines ideas proven in modern systems and application languages while kee
   - **Faster raw compute**: Pace runs tight loops (`0.887 ms` vs `4.222 ms` — **4.8x faster**), recursion (`17.9 ms` vs `51.4 ms` — **2.9x faster**), and classes/structs (`0.96 ms` vs `2.65 ms` — **2.8x faster**) significantly faster than Go while using `Result<T, E>` + `?` instead of repeating `if err != nil`.
 
 ### Pace vs Dart / TypeScript / Java
-- **Coming from Dart or TypeScript**: Pace feels immediately familiar (`$var` interpolation, `import ... show / hide`, `class`, `async`/`await`, `?.` and `??`). Unlike TypeScript, Pace compiles straight to native machine code without V8/Node/JVM bloat (**0.96 ms startup**, **15.5 MB RSS** vs Java's **25.6 ms / 38+ MB**), and is **2–7x faster** than Dart AOT and **10–30x faster** than Java on loops, maps, classes, and recursion.
+- **Coming from Dart or TypeScript**: Pace feels immediately familiar (`$var` interpolation, `import mod { ... }`, `class`, `async`/`await`, `?.` and `??`). Unlike TypeScript, Pace compiles straight to native machine code without V8/Node/JVM bloat (**0.96 ms startup**, **15.5 MB RSS** vs Java's **25.6 ms / 38+ MB**), and is **2–7x faster** than Dart AOT and **10–30x faster** than Java on loops, maps, classes, and recursion.
 
 ### Pace vs Python
 - **Developer feel**: Clean indentation-friendly C-style syntax with full type inference (`let x = 42`), built-in `List`, `Map`, `Set`, strings, `File`/`Path`/`process.run`/`OS`, and `pace test`.

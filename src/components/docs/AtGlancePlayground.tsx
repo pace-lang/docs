@@ -303,7 +303,7 @@ dropped root`,
         id: "http",
         label: "HTTP JSON client",
         status: "pass",
-        code: `import std.http show fetch
+        code: `import std.http { fetch }
 
 fn main() -> Result<Unit, string> {
   let res = fetch(

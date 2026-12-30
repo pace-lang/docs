@@ -1,0 +1,134 @@
+---
+title: "Pace v0.5.0 — Workspaces, Agent-Friendly Tooling & Faster Builds"
+description: Monorepo [workspace] support with shared pace.lock, offline AI-agent tooling, five new std modules (regex, compress, csv, diff, rand), single-binary batch testing, TreeShaker pre-pass pruning, and defer fixes.
+date: 2026-12-30
+tags: ["release", "v0.5.0", "workspaces", "tooling", "stdlib", "performance"]
+draft: false
+---
+
+**Pace v0.5.0 is out.** After `v0.4.0` proved Pace can self-host its lexer, AST, parser, and formatter, `v0.5.0` focuses on **shipping real multi-package projects and making the toolchain effortless for both humans and AI agents**.
+
+This release introduces monorepo `[workspace]` support with shared `pace.lock`, a complete offline agent-friendly CLI (`pace context`, `pace doc --lang`/`--search`/`--guide`, `.pace/api` stubs, `pace check --fix`, expanded `--json`), five new standard library modules, compile-time file embedding (`includeString`/`includeBytes`), a single-binary batch test harness, and major compile-time and correctness improvements.
+
+<Cards>
+  <Card
+    title="Monorepo [workspace]"
+    description="Virtual and root-package workspaces, member globs, shared pace.lock, and -p / --workspace flags."
+  />
+  <Card
+    title="1.58×–1.96× Faster Tests"
+    description="Single-binary batch test harness + in-memory source & AST cache."
+  />
+  <Card
+    title="5 New std Modules"
+    description="std.regex (ReDoS-proof), std.compress (gzip/deflate), std.csv, std.diff, and std.rand."
+  />
+  <Card
+    title="#1 Overall Benchmarks"
+    description="2,250.9 ms total vs Foundation 1.7.7 (2,389.5 ms), C (2,991.1 ms), and Rust (3,398.7 ms)."
+  />
+</Cards>
+
+---
+
+## Install or Upgrade
+
+<Tabs items={["Upgrade", "Linux & macOS", "Windows (PowerShell)"]}>
+  <Tab value="Upgrade">
+    ```bash
+    pace upgrade
+    ```
+  </Tab>
+  <Tab value="Linux & macOS">
+    ```bash
+    curl -fsSL https://pacelang.dev/install.sh | sh
+    ```
+  </Tab>
+  <Tab value="Windows (PowerShell)">
+    ```powershell
+    irm https://pacelang.dev/install.ps1 | iex
+    ```
+  </Tab>
+</Tabs>
+
+---
+
+## Monorepo `[workspace]` Support
+
+You can now organize multi-package projects in a single repository with either a **virtual root** (no `[package]`) or a **root-package workspace**:
+
+```toml title="pace.toml"
+[workspace]
+members = ["packages/*"]
+
+[workspace.environment]
+sdk = ">=0.5.0"
+
+[workspace.dependencies]
+ws_greet = { path = "packages/greet" }
+```
+
+Members inherit dependencies with `{ workspace = true }` (paths are rebased automatically), and external dependencies resolve into a single shared `<workspace_root>/pace.lock`:
+
+```bash
+pace check --workspace
+pace test --workspace
+pace build --workspace
+pace run -p ws_app
+```
+
+See the runnable demo in `examples/workspace_demo/`.
+
+---
+
+## Offline, Agent-Friendly Toolchain
+
+`v0.5.0` makes every toolchain question answerable offline, version-locked, and token-compact:
+
+- **`pace context [--json]`**: Emits a compact project snapshot (SDK, entry points, files, locked deps).
+- **`pace doc --lang` / `--search <term>` / `--guide`**: Embedded language cheat-sheet, cross-package public signature search, and optional 4 KB `AGENT.md` guides.
+- **`.pace/api/<pkg>.api` stubs & automatic diffs**: Synced on `pace add`/`update`/`remove` with `.pace/diffs/<pkg>.diff` summaries.
+- **`pace check --fix` & expanded `--json`**: Deterministic machine-applicable quick fixes plus JSON output across `fmt`, `run`, `add`, `install`, `update`, `remove`, `uninstall`, `clean`, `bindgen`, and `publish`.
+- **Per-test `--json` locations**: Failing cases now emit `file`, `line`, and `location`.
+
+---
+
+## Five New Standard Library Modules
+
+- **`std.regex`**: Pure-Pace Thompson NFA engine with guaranteed `O(text_len * states)` execution (ReDoS-proof).
+- **`std.compress`**: RFC 1952 `gzip`/`gunzip`/`deflate`/`inflate` with CRC-32 + ISIZE verification and a 64 MiB zip-bomb guard.
+- **`std.csv`**: RFC 4180 CSV parsing and encoding with custom delimiters and quoted fields.
+- **`std.diff`**: Pure-Pace LCS line diffing and unified output (also powering `std.test` multiline assertion diffs).
+- **`std.rand`**: Seeded PRNG (`Rng.fromSeed`, `fromOs`, `range`, `shuffle`, `choice`).
+
+Plus `path.matchGlob`, `Directory.glob`, `includeString`/`includeBytes` compile-time embedding, HTTP per-connection `Arena` + handler deadlines, and Happy Eyeballs dual-stack TCP connect (RFC 8305).
+
+---
+
+## Faster Builds & Tests
+
+- **Single-binary batch test harness**: Compiles test files per `(package_root, is_async_main)` group into one binary, cutting cold-start CPU by **1.58×** on `pace/std` and **1.96×** on `pace/test`.
+- **`TreeShaker` pre-pass & vtable/trait pruning**: Runs `TreeShaker` before the optimization loop and drops unreferenced `class_vtables` slots and `trait_impls` (preserving `*_deinit` destructors), cutting `http_json_service --release` from `2,408.8 ms` to **`1,650.0 ms`** (emitted C **−34%**).
+- **Compiler speed**: `[profile.release]` now uses `opt-level = 3` for faster CLI/LSP execution.
+
+---
+
+## 12-Program Benchmarks (vs Foundation `1.7.7`)
+
+On `AMD Ryzen 7 7730U` (pinned core `15`, 1 warmup + 3 rounds, **72/72 SHA-256 outputs verified**):
+
+- **Pace `0.5.0`:** **2,250.9 ms** (#1 overall)
+- **Foundation `1.7.7`:** 2,389.5 ms (1.06× slower)
+- **C (`gcc -O3`):** 2,991.1 ms (1.33× slower)
+- **Rust (`-C opt-level=3`):** 3,398.7 ms (1.51× slower)
+- **Zig (`-O ReleaseFast`):** 4,766.4 ms (2.12× slower)
+- **Zev:** 5,537.8 ms (2.46× slower)
+
+See the full breakdown on the [Benchmarks](/docs/guides/benchmarks) page.
+
+---
+
+## Key Fixes
+
+- **Fixed `defer` handling with `?`, `catch`, `match`, and `&&`/`||` ([#27](https://github.com/pace-lang/pace/issues/27)):** Defers now run on both `Result` and `Optional` `?` propagation, and `scope_stack`/`defer_stack` parity is enforced across all divergence paths with a `debug_assert_eq!` guard.
+- **Refactored 12 oversized compiler and self-hosted parser files** into focused submodules with zero behavior changes.

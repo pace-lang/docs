@@ -1,9 +1,9 @@
 ---
 title: Examples & Cookbook
-description: Complete, real-world Pace v0.4.0 examples showcasing stdlib APIs, selective imports, generics/traits, and isolated multi-actor pipelines.
+description: Complete, real-world Pace v0.5.0 examples showcasing stdlib APIs, selective imports, generics/traits, and isolated multi-actor pipelines.
 ---
 
-Every example below uses verified **Pace v0.4.0** syntax and standard library modules.
+Every example below uses verified **Pace v0.5.0** syntax and standard library modules.
 
 ---
 
@@ -90,7 +90,7 @@ private fn internalSecretHash(s: string) -> int {
 
 ```pace title="src/domain.pace"
 // Re-export only User and UserConfig as the public barrel surface
-export import domain.user show User, UserConfig
+export import domain.user { User, UserConfig }
 
 fn packageTag() -> string {
     return "domain-v1"

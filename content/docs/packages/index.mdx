@@ -71,7 +71,7 @@ pace new my_lib --lib  # Library template (includes example/, LICENSE, CHANGELOG
 - **External Packages:** `import some_pkg` (matches the `name` in `[package]` of that dependency)
 - **Current Package (`src/`):** `import my_app.http.routes` or `import http.routes`
 - **Relative to Current File:** `import routes` (for sibling `routes.pace`)
-- **Selective & Re-export:** `import std.io show File, Directory` and `export import http` inside `src/lib.pace`
+- **Selective & Re-export:** `import std.io { File, Directory }` and `export import http` inside `src/lib.pace`
 
 <Callout type="tip">
 Internal standard library modules prefixed with `_` (such as `std._internal`) are encapsulated inside `pace_std` and cannot be imported by external packages.

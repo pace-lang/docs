@@ -6,7 +6,7 @@ description: RFC 9562 / RFC 4122 128-bit UUID generation (v4, v7), parsing, and 
 `std.uuid` provides the `Uuid` class for generating, parsing, inspecting, and formatting RFC 9562 / RFC 4122 128-bit UUIDs.
 
 ```pace
-import std.uuid show Uuid
+import std.uuid { Uuid }
 
 fn main() -> Result<Unit, string> {
     let id = Uuid.v4()?

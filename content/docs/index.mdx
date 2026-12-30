@@ -3,7 +3,7 @@ title: Welcome to Pace
 description: A fast, natively compiled language built to ship—with zero GC pauses, strict null safety, direct C FFI, and an all-in-one toolchain.
 ---
 
-**Pace** (`v0.4.0`) is a statically typed, natively compiled programming language built to ship. You write clean, expressive code; Pace compiles it to a standalone native binary with **deterministic ARC** (no tracing GC pauses), **strict null and `Result` error handling**, **direct C FFI**, and a **single-binary toolchain**.
+**Pace** (`v0.5.0`) is a statically typed, natively compiled programming language built to ship. You write clean, expressive code; Pace compiles it to a standalone native binary with **deterministic ARC** (no tracing GC pauses), **strict null and `Result` error handling**, **monorepo `[workspace]` support**, **direct C FFI**, and a **single-binary, agent-friendly toolchain**.
 
 Don't just read static docs — poke at real Pace code below. Switch scenarios to compare **valid code**, **how things break at compile time**, compact **`--json` diagnostics** for AI agents, and **step-by-step execution flow**.
 
@@ -73,7 +73,7 @@ Don't just read static docs — poke at real Pace code below. Switch scenarios t
 <Accordions>
 <Accordion title="Explore how Pace compiles to native machine code">
 
-1. **Lexing & Parsing (`pace-lexer`, `pace-parser`)**: Parses modules, `@annotation`s, `async`/`actor` constructs, `$var` / `${expr}` string interpolation, and selective `import ... show / hide` & `export import` declarations into a spanned AST.
+1. **Lexing & Parsing (`pace-lexer`, `pace-parser`)**: Parses modules, `@annotation`s, `async`/`actor` constructs, `$var` / `${expr}` string interpolation, and selective `import mod { ... }` & `export import` declarations into a spanned AST.
 2. **HIR Lowering & Type Checking (`pace-hir`, `pace-ty`)**: Desugars `for ... in` loops, enforces strict `T?` null safety and smart flow narrowing, monomorphizes generic types/functions, checks `match` exhaustiveness, and validates module visibility.
 3. **MIR Optimization (`pace-mir`)**: Lowers typed HIR to Control-Flow MIR and runs `@inline` expansion, Escape Analysis & stack promotion, Constant Folding, Dead Store Elimination, Tail-Call Optimization, Loop-Invariant Code Motion, Devirtualization, Tree Shaking, and lexical RAII / ARC insertion.
 4. **C Code Generation (`pace-codegen`)**: Emits portable C with in-place heap object initialization and links against `libpace_rt.a` (`mimalloc`, pthreads, POSIX/Win32 fibers, open-addressing hash collections).

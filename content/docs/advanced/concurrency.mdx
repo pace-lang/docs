@@ -16,7 +16,7 @@ Pace separates **suspending control flow** from **isolated mutable state** so yo
 Declare asynchronous functions with `async fn ... -> Future<T>` and suspend cleanly with `await`. Fibers allocate `64 KiB` stacks lazily (pooled up to `FIBER_POOL_MAX = 64`), so programs that never `await` incur zero fiber overhead.
 
 ```pace title="src/async_demo.pace"
-import std.time show sleepAsync
+import std.time { sleepAsync }
 
 async fn fetchUser(id: int) -> Future<string> {
     await sleepAsync(25)
@@ -92,7 +92,7 @@ Only `Sendable` values may cross `actor` method parameters or return values (enf
 Use `std.sync` for event-driven coordination across tasks without polling loops:
 
 ```pace title="src/select_demo.pace"
-import std.sync show Channel, selectRecv, select
+import std.sync { Channel, selectRecv, select }
 
 async fn main() -> Future<Unit> {
     let jobs = Channel<string>(4)

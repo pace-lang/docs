@@ -6,7 +6,7 @@ description: Fiber-aware Channel<T> queues and structured concurrency TaskGroup<
 `std.sync` provides fiber-aware synchronization and structured concurrency primitives: `Channel<T>` for bounded or unbounded FIFO message passing, and `TaskGroup<T>` for managing groups of `Future<T>` tasks.
 
 ```pace
-import std.sync show Channel, TaskGroup
+import std.sync { Channel, TaskGroup }
 
 async fn main() {
     let ch = Channel<int>(4)

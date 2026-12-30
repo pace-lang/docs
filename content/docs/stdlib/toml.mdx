@@ -7,7 +7,7 @@ description: Parse, inspect, construct, and encode TOML documents with TomlValue
 
 ```pace
 import std.toml as toml
-import std.toml show TomlValue
+import std.toml { TomlValue }
 
 fn main() -> Result<Unit, string> {
     let raw = """

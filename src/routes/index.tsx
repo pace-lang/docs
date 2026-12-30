@@ -1,7 +1,3 @@
-import { AtGlancePlayground } from "@/components/docs/AtGlancePlayground";
-import { BenchmarkShowcase } from "@/components/docs/BenchmarkShowcase";
-import { CliExplorer } from "@/components/docs/CliExplorer";
-import { LanguageComparison } from "@/components/docs/LanguageComparison";
 import { PaceCode } from "@/components/docs/PaceCode";
 import { Badge } from "@/components/ui/badge";
 import { baseOptions } from "@/lib/layout.shared";
@@ -17,7 +13,28 @@ import {
   Sparkles,
   Terminal,
 } from "lucide-react";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
+
+const AtGlancePlayground = lazy(() =>
+  import("@/components/docs/AtGlancePlayground").then((m) => ({
+    default: m.AtGlancePlayground,
+  })),
+);
+const BenchmarkShowcase = lazy(() =>
+  import("@/components/docs/BenchmarkShowcase").then((m) => ({
+    default: m.BenchmarkShowcase,
+  })),
+);
+const CliExplorer = lazy(() =>
+  import("@/components/docs/CliExplorer").then((m) => ({
+    default: m.CliExplorer,
+  })),
+);
+const LanguageComparison = lazy(() =>
+  import("@/components/docs/LanguageComparison").then((m) => ({
+    default: m.LanguageComparison,
+  })),
+);
 
 export const Route = createFileRoute("/")({
   component: Home,
@@ -57,7 +74,7 @@ Hello, Cara (builder)!`,
     file: "fetch.pace",
     label: "HTTP JSON",
     meta: "305 KB binary",
-    code: `import std.http show fetch
+    code: `import std.http { fetch }
 
 fn main() -> Result<Unit, string> {
   let res = fetch(
@@ -113,8 +130,20 @@ function Home() {
         {/* Ambient grid + floating spotlights */}
         <div className="absolute inset-0 overflow-hidden pointer-events-none z-0">
           <div className="absolute inset-0 bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-size-[4rem_4rem] mask-[radial-gradient(ellipse_65%_50%_at_50%_0%,#fff_65%,transparent_100%)] dark:mask-[radial-gradient(ellipse_65%_50%_at_50%_0%,#000_65%,transparent_100%)]" />
-          <div className="animate-pace-orb absolute -top-24 left-[12%] h-[420px] w-[420px] rounded-full bg-orange-500/14 blur-[110px]" />
-          <div className="animate-pace-orb-alt absolute top-16 right-[8%] h-[360px] w-[360px] rounded-full bg-rose-500/10 blur-[110px]" />
+          <div
+            className="absolute -top-24 left-[12%] h-[420px] w-[420px] rounded-full"
+            style={{
+              background:
+                "radial-gradient(circle, rgba(249,115,22,0.14) 0%, transparent 70%)",
+            }}
+          />
+          <div
+            className="absolute top-16 right-[8%] h-[360px] w-[360px] rounded-full"
+            style={{
+              background:
+                "radial-gradient(circle, rgba(244,63,94,0.10) 0%, transparent 70%)",
+            }}
+          />
         </div>
 
         {/* Hero Section */}
@@ -126,14 +155,14 @@ function Home() {
                 <Link
                   className="animate-pace-fade-up group inline-flex max-w-full items-center gap-2.5 rounded-full border border-border/80 bg-card/80 py-1 pl-1 pr-3.5 text-xs sm:text-sm leading-none text-muted-foreground backdrop-blur-sm hover:border-orange-500/40 hover:bg-card transition-all"
                   to="/blog/$"
-                  params={{ _splat: "v0-4-0-release" }}
+                  params={{ _splat: "v0-5-0-release" }}
                 >
                   <Badge
                     variant="brand"
                     className="shrink-0 gap-1.5 py-1 font-mono text-[0.72rem] tracking-tight"
                   >
                     <span className="h-1.5 w-1.5 rounded-full bg-orange-500 animate-pulse" />
-                    v0.4.0
+                    v0.5.0
                   </Badge>
                   <span className="min-w-0 truncate font-medium text-foreground/90 group-hover:text-foreground transition-colors">
                     Release notes
@@ -384,7 +413,9 @@ function Home() {
             </div>
 
             <div className="mt-12">
-              <AtGlancePlayground initialLesson="null-safety" compact />
+              <Suspense fallback={null}>
+                <AtGlancePlayground initialLesson="null-safety" compact />
+              </Suspense>
             </div>
           </div>
         </section>
@@ -404,7 +435,9 @@ function Home() {
               </p>
             </div>
 
-            <LanguageComparison />
+            <Suspense fallback={null}>
+              <LanguageComparison />
+            </Suspense>
           </div>
         </section>
 
@@ -425,7 +458,9 @@ function Home() {
               </p>
             </div>
 
-            <CliExplorer />
+            <Suspense fallback={null}>
+              <CliExplorer />
+            </Suspense>
           </div>
         </section>
 
@@ -448,7 +483,9 @@ function Home() {
               </p>
             </div>
 
-            <BenchmarkShowcase />
+            <Suspense fallback={null}>
+              <BenchmarkShowcase />
+            </Suspense>
 
             <div className="mt-8 flex justify-center gap-6">
               <Link
@@ -701,10 +738,10 @@ function Home() {
                   <li>
                     <Link
                       to="/blog/$"
-                      params={{ _splat: "v0-4-0-release" }}
+                      params={{ _splat: "v0-5-0-release" }}
                       className="hover:text-foreground transition-colors"
                     >
-                      v0.4.0 Release
+                      v0.5.0 Release
                     </Link>
                   </li>
                   <li>
@@ -721,7 +758,7 @@ function Home() {
 
             <div className="mt-14 pt-6 border-t border-border/60 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-muted-foreground">
               <p>&copy; 2026 Pace Language Contributors. All rights reserved.</p>
-              <span className="font-mono text-muted-foreground/80">v0.4.0</span>
+              <span className="font-mono text-muted-foreground/80">v0.5.0</span>
             </div>
           </div>
         </footer>

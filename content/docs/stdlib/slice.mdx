@@ -6,7 +6,7 @@ description: Zero-copy StringSlice and ByteSlice views for allocation-free slici
 `std.slice` provides lightweight value-type views over immutable `string` (`StringSlice`) and `Bytes` (`ByteSlice`) buffers. Slicing, trimming, scanning, and splitting return new views without allocating substrings or copying buffers—call `toString()` or `toBytes()` only when you need an owned copy.
 
 ```pace
-import std.slice show StringSlice, ByteSlice
+import std.slice { StringSlice, ByteSlice }
 
 fn main() {
     let view = StringSlice.from("  content-type: application/json  ").trim()

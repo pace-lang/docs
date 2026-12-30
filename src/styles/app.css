@@ -78,10 +78,11 @@ html > body[data-scroll-locked] {
 }
 
 .prose :where(table) {
-  display: block;
-  overflow-x: auto;
+  display: table;
+  width: 100%;
   border-collapse: collapse;
   font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .prose :where(thead th) {

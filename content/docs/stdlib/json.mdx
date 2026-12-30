@@ -33,7 +33,7 @@ For production apps, map decoded JSON to strongly-typed classes with a static `f
 
 ```pace
 import std.json as json
-import std.json show JsonSerializable
+import std.json { JsonSerializable }
 
 class User with JsonSerializable {
     var name: string
@@ -99,7 +99,7 @@ When you want typed getters on a `JsonValue` tree:
 
 ```pace
 import std.json as json
-import std.json show JsonValue
+import std.json { JsonValue }
 
 fn inspectUser(raw: string) -> Result<Unit, string> {
     let root = json.parse(raw)?

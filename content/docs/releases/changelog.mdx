@@ -5,6 +5,29 @@ description: Release notes and notable changes for the Pace programming language
 
 All notable changes to the **Pace** programming language and toolchain are documented here.
 
+## `v0.5.0` — 2026-12-30
+
+Monorepo `[workspace]` support with shared `pace.lock`, offline AI-agent tooling (`pace context`, `pace doc --lang`/`--search`/`--guide`, `.pace/api` stubs, `pace check --fix`, expanded `--json`), five new `std` modules (`std.regex`, `std.compress`, `std.csv`, `std.diff`, `std.rand`), compile-time `includeString`/`includeBytes`, single-binary batch test harness, faster `TreeShaker` compilation, and `defer`/`?`/`catch`/`match` fixes.
+
+### Added
+- **Monorepo `[workspace]` Support (`pace-pkg`, `pace-cli`, `examples/workspace_demo`):** Virtual and root-package workspaces with `members` globs (`packages/*`), `[workspace.environment]`, `[workspace.dependencies]` (`{ workspace = true }` with path rebasing), shared `<workspace_root>/pace.lock`, and `-p` / `--workspace` flags across `build`, `check`, `test`, and `run`.
+- **Offline AI-Agent Toolchain (`pace-cli`, `pace-driver`, `pace-pkg`, `pace-errors`):** `pace context [--json]`, unified `pace doc --lang` / `--search` / `--guide`, gitignored `.pace/api/<pkg>.api` stubs with automatic `.pace/diffs/<pkg>.diff`, `pace check --fix`, optional 4 KB `AGENT.md` validation on `pace publish`, `AGENTS.md` scaffolding in `pace new`/`pace init`, and expanded `--json` coverage across CLI commands.
+- **New Standard Library Modules (`std`):** Linear-time ReDoS-proof `std.regex`, RFC 1952 `std.compress` (gzip/deflate via `miniz_oxide`), RFC 4180 `std.csv`, pure-Pace LCS `std.diff`, and seeded PRNG `std.rand` — plus `path.matchGlob`, `Directory.glob`, `bench()`, `assertSnapshot()`, `FakeClock`/`Spy<T>`/`StubQueue<T>`, and per-test tags/timeouts/`only`.
+- **Compile-Time File Embedding:** `includeString` and `includeBytes` resolved relative to the calling `.pace` file with `.deps` cache tracking.
+- **Diagnostics & Networking:** Live fuzzy similar-signature hints, `@deprecated(..., since, replace)` warnings with quick fixes, Happy Eyeballs dual-stack TCP connect (RFC 8305), per-connection HTTP `Arena` + handler deadlines, and SHA-256 checksums for `local+` path dependencies.
+
+### Performance
+- **Single-Binary Batch Test Harness:** Cuts cold-start CPU by **1.58×** on `pace/std` and **1.96×** on `pace/test`.
+- **`TreeShaker` Pre-Pass & Vtable/Trait Pruning:** Cuts `http_json_service --release` from `2,408.8 ms → 1,650.0 ms` (emitted C `-34%`) and `http_ws_test.pace --release` from `2,595.5 ms → 2,072.1 ms` (`-19%`).
+- **In-Memory Source & AST Cache:** Avoids re-reading/re-parsing unchanged `std` and dependency files in multi-entry runs.
+- **Updated 12-Program Benchmarks:** Pace `#1` overall at **2,250.9 ms** vs Foundation `1.7.7` **2,389.5 ms**, C **2,991.1 ms**, and Rust **3,398.7 ms**.
+
+### Fixed
+- **`defer` Handling Across `?`, `catch`, `match`, and `&&`/`||` ([#27](https://github.com/pace-lang/pace/issues/27)):** Ran active defers on `Result`/`Optional` `?` propagation and enforced `scope_stack`/`defer_stack` parity across `catch`, `match`, and short-circuit `&&`/`||` (plus `*_deinit` preservation during `TreeShaker` vtable pruning).
+
+### Refactored
+- Split 12 oversized compiler and self-hosted parser source/test files into focused submodules with zero behavior changes.
+
 ## `v0.4.0` — 2026-12-23
 
 First self-hosting milestones (`pace-lexer`, `pace-ast`, `pace-parser`, `pace-fmt`), fixed-size inline arrays `[T; N]`, layout attributes (`@packed`, `@align(N)`, `@repr(C)` enums), multi-channel `select`, zero-copy `std.slice`, vectored I/O, Windows assembly fiber context switching, global CLI installs, and a pure-Pace benchmark runner.

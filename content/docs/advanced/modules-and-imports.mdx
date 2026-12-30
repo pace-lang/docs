@@ -73,7 +73,7 @@ Restrict which exported symbols enter scope or pass through a module alias using
 
 ```pace
 // Bring only `greet` and `Config` into direct scope
-import helper show greet, Config
+import helper { greet, Config }
 
 // Import everything public EXCEPT `doubleVal`
 import helper hide doubleVal
@@ -94,7 +94,7 @@ To build clean "barrel" modules that re-export symbols from submodules, use `exp
 
 ```pace title="src/domain.pace"
 // Re-export only User and Config from domain.user
-export import domain.user show User, Config
+export import domain.user { User, Config }
 
 fn moduleBanner() -> string {
     return "Domain Ready"
