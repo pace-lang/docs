@@ -5,6 +5,7 @@ import { LanguageComparison } from "@/components/docs/LanguageComparison";
 import { PaceCode } from "@/components/docs/PaceCode";
 import { Badge } from "@/components/ui/badge";
 import { baseOptions } from "@/lib/layout.shared";
+import { discordUrl } from "@/lib/shared";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { HomeLayout } from "fumadocs-ui/layouts/home";
 import {
@@ -499,6 +500,14 @@ function Home() {
                     GitHub
                   </a>
                   <a
+                    href={discordUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-foreground transition-colors text-xs font-mono"
+                  >
+                    Discord
+                  </a>
+                  <a
                     href="https://pkg.pacelang.dev/"
                     target="_blank"
                     rel="noopener noreferrer"
@@ -652,6 +661,16 @@ function Home() {
                       className="hover:text-foreground transition-colors"
                     >
                       GitHub
+                    </a>
+                  </li>
+                  <li>
+                    <a
+                      href={discordUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="hover:text-foreground transition-colors"
+                    >
+                      Discord
                     </a>
                   </li>
                 </ul>

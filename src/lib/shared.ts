@@ -1,6 +1,7 @@
 export const appName = "Pace Lang";
 export const docsRoute = "/docs";
 export const docsImageRoute = "/og/docs";
+export const discordUrl = "https://discord.gg/NZdbN5NbT";
 
 // fill this with your actual GitHub info, for example:
 export const gitConfig = {
